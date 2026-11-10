@@ -11,6 +11,7 @@ export const ecosystemSources={
  news:{host:'news.bittrees.org',roles:['moderator','editor','admin','super_admin']},
  crm:{host:'crm.bittrees.org',roles:[]},autonote:{host:'autonote.bittrees.org',roles:[]},
  insights:{host:'insights.bittrees.org',roles:['administrator']},
+ kioski:{host:'kioski.bittrees.org',roles:['owner','admin','catalog_manager']},
  mercado:{host:'mercado.bittrees.org',roles:['owner','admin','dealer_manager','support','catalog_manager','offer_manager','vendor_manager']},
  mail:{host:'mail.bittrees.org',roles:['super_admin','mail_admin','auditor']},
  tld:{host:'bittrees-tld.vercel.app',roles:[]},mcp:{host:'mcp.bittrees.org',roles:[]},

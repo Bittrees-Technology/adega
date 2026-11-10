@@ -1,0 +1,229 @@
+import assert from 'node:assert/strict';
+import {generateKeyPairSync, randomUUID, sign} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {test} from 'node:test';
+import {privateKeyToAccount, generatePrivateKey} from 'viem/accounts';
+import {createSiweMessage} from 'viem/siwe';
+import pg from 'pg';
+import {createApp} from '../lib/app.mjs';
+import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
+
+const origin = 'https://kioski.bittrees.org';
+const pgBin = process.env.PG_BIN || '';
+const dbTool = (name, args, options = {}) =>
+  execFileSync(pgBin ? join(pgBin, name) : name, args, {encoding: 'utf8', ...options});
+const migration = 'migrations/001_marketplace.sql';
+
+test('Kioski marketplace runs against real Postgres with restricted runtime grants', async t => {
+  const dir = mkdtempSync('/tmp/kioski-test-');
+  const data = join(dir, 'data');
+  const owner = process.env.USER || process.env.LOGNAME;
+  const db = ['-h', dir, '-U', owner, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
+  let started = false;
+  let pool;
+  try {
+    dbTool('initdb', ['-D', data, '-U', owner, '-A', 'trust', '--encoding=UTF8', '--no-locale']);
+    dbTool('pg_ctl', ['-D', data, '-l', join(dir, 'server.log'), '-o', "-c listen_addresses='' -k " + dir, '-w', 'start']);
+    started = true;
+    dbTool('psql', [...db, '-f', migration]);
+    assert.match(dbTool('psql', [...db, '-f', migration]), /already applied/);
+    dbTool('psql', [...db, '-c', 'CREATE ROLE kioski_test LOGIN; CREATE SCHEMA mercado_fixture; CREATE TABLE mercado_fixture.private_data (value text);']);
+    dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
+    pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
+    const sql = async (strings, ...values) => {
+      const query = strings.reduce((text, piece, index) => text + (index ? '$' + index : '') + piece, '');
+      return (await pool.query(query, values)).rows;
+    };
+    const keys = generateKeyPairSync('ed25519');
+    const rolesRequestKey = generateKeyPairSync('ed25519');
+    const wallet = () => privateKeyToAccount(generatePrivateKey());
+    const sellerWallet = wallet(), buyerWallet = wallet(), strangerWallet = wallet();
+    let authority = 'absent';
+    let code;
+    const authTime = Date.now() - 90000;
+    const app = createApp({sql, origin, env: {
+      KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'test', KIOSKI_EMAIL_FROM: 'test@example.org',
+      KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
+      BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
+      ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
+      ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
+    }, fetcher: async (url, options) => {
+      if (url === 'https://api.resend.com/emails') {
+        code = JSON.parse(options.body).text.match(/\b[0-9]{8}\b/)[0];
+        return Response.json({id: 'synthetic'});
+      }
+      if (url.endsWith('/api/sso/redeem')) {
+        const {client_id, code_verifier, redirect_uri} = JSON.parse(options.body);
+        assert.equal(client_id, 'kioski');
+        assert.equal(redirect_uri, origin + '/api/sso/callback');
+        assert.match(code_verifier, /^[A-Za-z0-9_-]{43}$/);
+        return Response.json({issuer: 'https://roles.bittrees.org', audience: client_id,
+          identity: 'shared@example.org', auth_time: authTime});
+      }
+      assert.equal(url, 'https://roles.bittrees.org/api/authority/ecosystem-decision');
+      if (authority === 'absent') return Response.json({}, {status: 503});
+      const {request} = JSON.parse(options.body);
+      assert.equal(request.project, 'kioski');
+      assert.equal(request.source, 'kioski.bittrees.org');
+      const checkedAt = Date.now() - (authority === 'expired' ? 6000 : 0);
+      const decision = {version: 1, issuer: 'https://roles.bittrees.org',
+        audience: authority === 'mercado' ? 'mercado.bittrees.org' : 'kioski.bittrees.org',
+        request, checkedAt, expiresAt: checkedAt + 5000, requiresPrivateOwnership: true,
+        authoritative: true, enrolled: true, actions: ['role.catalog-manager']};
+      const signature = sign(null, Buffer.from(ecosystemDecisionMessage(decision)), keys.privateKey).toString('base64');
+      return Response.json({decision, signature});
+    }});
+    const client = (ip) => {
+      const jar = new Map();
+      return async (route, body, expected = 200, overrides = {}) => {
+        const headers = new Headers({'x-vercel-forwarded-for': ip});
+        for (const [key, value] of Object.entries(overrides)) headers.set(key, value);
+        headers.set('cookie', [...jar].map(pair => pair.join('=')).join('; '));
+        if (body !== undefined) {
+          if (!headers.has('origin')) headers.set('origin', origin);
+          if (!headers.has('content-type')) headers.set('content-type', 'application/json');
+        }
+        const response = await app(new Request(origin + '/api/' + route, {
+          method: body === undefined ? 'GET' : 'POST', headers,
+          body: body === undefined ? undefined : JSON.stringify(body)
+        }));
+        for (const cookie of response.headers.getSetCookie()) {
+          const [name, value] = cookie.split(';')[0].split('=');
+          if (value) jar.set(name, value);
+          else jar.delete(name);
+        }
+        const value = response.status === 303 ? null : await response.json();
+        assert.equal(response.status, expected, route + ': ' + JSON.stringify(value));
+        assert.match(response.headers.get('cache-control'), /no-store/);
+        return {value, response};
+      };
+    };
+    const anon = client('192.0.2.1'), seller = client('192.0.2.2'), buyer = client('192.0.2.3'),
+      stranger = client('192.0.2.4'), email = client('192.0.2.5'), shared = client('192.0.2.6');
+    async function signIn(c, signer) {
+      const {value: challenge, response} = await c('auth/nonce', {});
+      assert.match(response.headers.get('set-cookie'), /__Host-kioski-wallet=.*HttpOnly.*Secure/);
+      const message = createSiweMessage({address: signer.address, domain: challenge.domain, uri: challenge.uri,
+        nonce: challenge.nonce, version: '1', chainId: 1, issuedAt: new Date(challenge.issuedAt), statement: 'Sign in to Kioski.'});
+      const signature = await signer.signMessage({message});
+      await c('auth/wallet', {message: message.replace('kioski.bittrees.org', 'mercado.bittrees.org'), signature}, 401);
+      const signed = await c('auth/wallet', {message, signature});
+      assert.match(signed.response.headers.get('set-cookie'), /__Host-kioski=.*HttpOnly.*SameSite=Lax.*Secure/);
+      await c('auth/wallet', {message, signature}, 401);
+    }
+    await t.test('schema grants, session privacy, origin and authentication proofs', async () => {
+      await assert.rejects(pool.query('SELECT * FROM mercado_fixture.private_data'), {code: '42501'});
+      await assert.rejects(pool.query('UPDATE kioski.schema_version SET version=5'), {code: '42501'});
+      await anon('health');
+      assert.equal((await anon('session')).value.account, null);
+      await anon('listings', {fake: true}, 401);
+      await anon('auth/nonce', {}, 403, {origin: 'https://mercado.bittrees.org'});
+      await anon('auth/nonce', {}, 403, {'sec-fetch-site': 'cross-site'});
+      await anon('auth/nonce', {}, 415, {'content-type': 'text/plain'});
+      await anon('auth/nonce', {payload: 'x'.repeat(16385)}, 413);
+      await signIn(seller, sellerWallet);
+      await signIn(buyer, buyerWallet);
+      await signIn(stranger, strangerWallet);
+      await buyer('listings', {}, 403);
+      const issued = (await email('auth/email', {email: 'buyer@example.org'})).value;
+      await email('auth/verify-email', {challenge: issued.challenge, code: code === '00000000' ? '11111111' : '00000000'}, 401);
+      await email('auth/verify-email', {...issued, code});
+      await email('auth/verify-email', {...issued, code}, 401);
+      await email('auth/logout', {});
+      assert.equal((await email('session')).value.account, null);
+      assert.equal((await email('sso/status')).value.action, null);
+      const start = await shared('sso/start?mode=resume&return_to=//another.example', undefined, 303);
+      const state = new URL(start.response.headers.get('location')).searchParams.get('state');
+      const finished = await shared('sso/callback?state=' + state + '&code=synthetic', undefined, 303);
+      assert.equal(finished.response.headers.get('location'), origin + '/');
+      assert.deepEqual((await shared('session')).value.account, {seller_name: null});
+      const [record] = await sql`SELECT s.auth_time FROM kioski.sessions s JOIN kioski.accounts a
+        ON a.id=s.account_id WHERE a.identity='shared@example.org'`;
+      assert.equal(record.auth_time.getTime(), authTime);
+    });
+
+    let market, category, listing;
+    const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
+      price: '125.00', currency: 'EUR', condition: 'used'};
+    await t.test('seller accounts, independent markets, indexed browse and listing ownership', async () => {
+      await seller('seller', {name: 'Tool Exchange'});
+      await stranger('seller', {name: 'Another Shop'});
+      market = (await seller('markets', {slug: 'tools', name: 'Tools', description: 'Workshop and hand tools.'}, 201)).value;
+      assert.equal((await anon('market?slug=tools')).value.id, market.id);
+      assert.equal((await anon('markets?q=tools')).value.items[0].id, market.id);
+      await seller('markets', {slug: 'tools', name: 'Tools again', description: 'Workshop and hand tools.'}, 409);
+      await stranger('categories', {market: market.id, name: 'Owned category'}, 404);
+      category = (await seller('categories', {market: market.id, name: 'Machines'}, 201)).value;
+      await seller('categories', {market: market.id, name: 'machines'}, 409);
+      const another = (await stranger('markets', {slug: 'music', name: 'Music', description: 'Musical gear.'}, 201)).value;
+      await seller('listings', {...details, market: another.id, category: category.id}, 400);
+      await seller('listings', {...details, price: '5e2', market: market.id, category: category.id}, 400);
+      listing = (await seller('listings', {...details, market: market.id, category: category.id, seller_id: randomUUID()}, 201)).value;
+      const card = (await anon('listing?id=' + listing.id)).value;
+      assert.equal(card.seller_name, 'Tool Exchange');
+      assert.equal(card.seller_id, undefined);
+      assert.equal(card.identity, undefined);
+      const query = 'listings?market=' + market.id + '&category=' + category.id + '&q=lathe';
+      assert.deepEqual((await anon(query)).value.items.map(item => item.id), [listing.id]);
+      assert.deepEqual((await anon('listings?q=clarinet')).value.items, []);
+      const own = (await stranger('my-listings')).value.items;
+      assert.equal(own.length, 0);
+      const update = {...details, ...listing, status: 'paused', market: market.id, category: category.id};
+      await stranger('update-listing', update, 409);
+      const paused = (await seller('update-listing', update)).value;
+      await anon('listing?id=' + listing.id, undefined, 404);
+      await seller('update-listing', {...update, status: 'active'}, 409);
+      listing = (await seller('update-listing', {...update, ...paused, status: 'active'})).value;
+    });
+
+    await t.test('contacts stay private, support concurrent safe retries, and respect visibility', async () => {
+      const data = {listing: listing.id, message: 'Can I pick it up on Saturday?', messageId: randomUUID()};
+      await seller('contact', data, 404);
+      const [first, second] = await Promise.all([buyer('contact', data, 201), buyer('contact', data, 201)]);
+      const thread = first.value.thread_id;
+      assert.equal(second.value.thread_id, thread);
+      await anon('thread?id=' + thread, undefined, 401);
+      await stranger('thread?id=' + thread, undefined, 404);
+      await stranger('reply', {thread, message: 'Can I read this?', messageId: randomUUID()}, 404);
+      assert.equal((await stranger('inbox')).value.items.length, 0);
+      assert.equal((await seller('inbox')).value.items[0].id, thread);
+      const received = (await seller('thread?id=' + thread)).value.items;
+      assert.equal(received.length, 1);
+      assert.equal(received[0].body, data.message);
+      assert.equal(received[0].mine, false);
+      await seller('reply', {thread, message: 'Saturday works.', messageId: randomUUID()}, 201);
+      const messages = (await buyer('thread?id=' + thread)).value.items;
+      assert.deepEqual(messages.map(m => m.mine), [false, true]);
+      for (const mode of ['absent','mercado','expired']) {
+        authority = mode;
+        await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'}, 403);
+      }
+      authority = 'valid';
+      await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'});
+      await anon('listing?id=' + listing.id, undefined, 404);
+      await email('contact', data, 401);
+      await buyer('contact', {...data, messageId: randomUUID()}, 404);
+      await seller('thread?id=' + thread);
+      await stranger('moderate', {id: listing.id, hidden: false, reason: 'Review complete'});
+      await anon('listing?id=' + listing.id);
+      assert.equal((await sql`SELECT count(*)::int AS n FROM kioski.moderation_audit`)[0].n, 2);
+    });
+
+    await t.test('page cursors yield nonoverlapping results without a catalog-wide response', async () => {
+      await Promise.all(Array.from({length: 25}, (_, i) => seller('listings',
+        {...details, title: 'Tool listing ' + i, market: market.id, category: category.id}, 201)));
+      const first = (await anon('listings')).value;
+      assert.equal(first.items.length, 24);
+      const second = (await anon('listings?before=' + first.next)).value;
+      assert.equal(second.items.length, 2);
+      assert.equal(new Set([...first.items, ...second.items].map(item => item.id)).size, 26);
+      await anon('listings?before=9999999999999999999', undefined, 400);
+    });
+  } finally {
+    await pool?.end();
+    if (started) dbTool('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);
+    rmSync(dir, {recursive: true, force: true});
+  }
+});

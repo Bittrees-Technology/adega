@@ -1,0 +1,88 @@
+# Kioski
+
+Kioski is a Bittrees marketplace for goods. Markets and categories live in
+PostgreSQL and the storefront loads them in pages. Buyers and sellers can
+arrange a sale in a private conversation. Checkout, shipping, and payment
+custody are outside this release.
+
+## Local validation
+
+Use Node 24 and PostgreSQL 16. Install the locked dependencies with `npm ci`.
+Run `npm test` and `npm run build`. The test suite starts a disposable Postgres
+instance over a private Unix socket, applies the migration twice, then exercises
+the app as a restricted runtime role. Set `PG_BIN` to the PostgreSQL binary
+directory if the binaries are outside PATH. Email and Roles responses in tests
+are simulated. The tests use freshly generated wallets.
+
+To use the UI locally, run the migration on an isolated local database, apply
+the runtime grants to its test login, then run `npm run dev` with
+`KIOSKI_LOCAL_DATABASE_URL` pointing at that login. Open
+`http://127.0.0.1:5173`. Local development enables wallet sign-in and leaves
+email and Roles integrations disabled.
+
+## Authority
+
+| Account or authority | Access |
+| --- | --- |
+| Visitor | Browse and search public markets and active listings |
+| Verified buyer | Contact a seller, read and reply in their own conversations |
+| Seller profile | Create markets, manage listings owned by the account, and read conversations for those listings |
+| Market owner | Add categories to the market |
+| Kioski catalog manager, admin, or owner | Hide or restore listings with an audit reason and a fresh signed Roles decision |
+
+A verified identity creates a Kioski account at first sign-in. Email and wallet
+identities are separate unless the user arrives through the same verified
+identity. A seller cannot assign roles, edit another seller's listing, or undo
+moderation. Staff roles do not grant access to private conversations. Kioski
+stores session token digests, preserves original authentication time, and keeps
+account identities out of public catalog responses.
+
+## Deployment
+
+1. Confirm spending authorization for Kioski on the existing Vercel and Neon
+   accounts. Use a dedicated database or separate schema and a dedicated
+   restricted login. The runtime login must have no privileges on Mercado
+   or other application schemas. Never use an owner credential at runtime.
+2. Apply the versioned migration and runtime grants with the authorized
+   migration owner and the direct database connection.
+
+   ```sh
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/001_marketplace.sql
+   psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
+   ```
+
+3. Start and finish the Mac checkout using `nasdev`. Publish the tested
+   commit from NAS to `Bittrees-Technology/kioski` with the reviewed upstream
+   tip using `nasdev publish --repo CHECKOUT --branch main --expected SHA --release-approved`.
+   Link only that repository to a separate project in the `bittrees-tech`
+   Vercel team, with Node 24,
+   the committed Vite settings, and a pooled `KIOSKI_DATABASE_URL`. Bind
+   `kioski.bittrees.org` to that project. The API uses that hostname for
+   cookie and origin checks. Enable native wallet sign-in for verified
+   Ethereum externally owned accounts. Optional email sign-in requires an
+   approved Kioski sender and a bounded daily limit from 1 to 100. Keep the
+   provider integration off until its usage and billing controls are approved.
+4. Register client ID `kioski`, origin `https://kioski.bittrees.org`, and the
+   exact callback `https://kioski.bittrees.org/api/sso/callback` with the
+   Roles issuer. The current issuer allowlist needs a reviewed change for
+   this client. Use a dedicated Kioski client secret and put only its digest
+   in the broker registration. Enable shared sign-in after verifying both
+   session directions and logout. The app can sign in locally while the broker
+   registration is pending.
+5. For moderation, add `kioski.bittrees.org` to the Roles ecosystem source
+   registry with roles `owner`, `admin`, and `catalog_manager`. Register the
+   dedicated Kioski request public key, verify the Roles decision public key,
+   and have authorized Roles operators approve Kioski assignments separately.
+   Decisions must apply to `ecosystem.kioski` and `project:kioski`. The
+   Mercado scope and credentials are independent.
+6. Check the Vercel production commit and build output against the NAS release.
+   Check the domain and `GET /api/health`, then exercise sign-in, publish a
+   test listing, exchange a private message between two test accounts, verify
+   a third account is denied, and verify moderation only after enrollment.
+   Pause the test listing afterward. Verify the release with the deploy owner.
+
+For maintenance, a scoped migration operator can remove expired sessions,
+challenges, and quota rows from the Kioski schema. Schedule maintenance only
+through an approved existing workflow. Preserve listings, accounts, messages,
+and moderation history. If a release fails, roll back the Kioski deployment
+and retain the schema and data for reconciliation.

@@ -1,4 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
+import {useLocale} from './locale.jsx';
 
 export async function api(path, {data, signal} = {}) {
   const response = await fetch('/api/' + path, {
@@ -32,6 +33,7 @@ export function useResource(url, revision = 0, keep = false) {
 }
 
 export function Paged({route, query = {}, cursor = 'before', empty, render, revision = 0}) {
+  const {t} = useLocale();
   const [next, setNext] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState('');
@@ -69,15 +71,16 @@ export function Paged({route, query = {}, cursor = 'before', empty, render, revi
       if (!signal.aborted) setBusy(false);
     }
   }
-  return <>{error && <p role="alert" className="error">{error}</p>}
-    {!loaded && !error && <p role="status">Loading…</p>}
-    {loaded && rows.length === 0 && <p className="muted">{empty}</p>}
+  return <>{error && <p role="alert" className="error">{t(error)}</p>}
+    {!loaded && !error && <p role="status">{t('Loading…')}</p>}
+    {loaded && rows.length === 0 && <p className="muted">{t(empty)}</p>}
     {rows.length > 0 && render(rows)}
-    {next && <button type="button" onClick={more} disabled={busy}>{busy ? 'Loading…' : 'Load more'}</button>}
+    {next && <button type="button" onClick={more} disabled={busy}>{t(busy ? 'Loading…' : 'Load more')}</button>}
   </>;
 }
 
 export function ActionForm({children, onSubmit, className, button, complete}) {
+  const {t} = useLocale();
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [error, setError] = useState(false);
@@ -100,21 +103,22 @@ export function ActionForm({children, onSubmit, className, button, complete}) {
   }
   return <form onSubmit={submit} className={className || 'form'}>
     {children}
-    <button className="primary" disabled={busy}>{busy ? 'Please wait…' : button}</button>
-    {feedback && <p role={error ? 'alert' : 'status'} className={error ? 'error' : 'success'}>{feedback}</p>}
+    <button className="primary" disabled={busy}>{t(busy ? 'Please wait…' : button)}</button>
+    {feedback && <p role={error ? 'alert' : 'status'} className={error ? 'error' : 'success'}>{t(feedback)}</p>}
   </form>;
 }
 
 export function Search({label, onSearch, maxLength = 80}) {
+  const {t} = useLocale();
   return <form className="search" onSubmit={event => {
     event.preventDefault();
     onSearch(new FormData(event.currentTarget).get('search').trim());
   }}>
     <label>{label}<input name="search" type="search" maxLength={maxLength} /></label>
-    <button type="submit">Search</button>
+    <button type="submit">{t('Search')}</button>
   </form>;
 }
 
-export function price(item) {
-  return new Intl.NumberFormat(undefined, {style: 'currency', currency: item.currency}).format(Number(item.price));
+export function price(item, locale) {
+  return new Intl.NumberFormat(locale, {style: 'currency', currency: item.currency}).format(Number(item.price));
 }

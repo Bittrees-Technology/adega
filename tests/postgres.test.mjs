@@ -9,6 +9,7 @@ import {createSiweMessage} from 'viem/siwe';
 import pg from 'pg';
 import {createApp} from '../lib/app.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
+import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 
 const origin = 'https://kioski.bittrees.org';
 const pgBin = process.env.PG_BIN || '';
@@ -31,6 +32,15 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     assert.match(dbTool('psql', [...db, '-f', migration]), /already applied/);
     dbTool('psql', [...db, '-c', 'CREATE ROLE kioski_test LOGIN; CREATE SCHEMA mercado_fixture; CREATE TABLE mercado_fixture.private_data (value text);']);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
+    const categoryMigration = 'migrations/002_category_templates.sql';
+    dbTool('psql', [...db, '-c', `WITH a AS (
+      INSERT INTO kioski.accounts(identity) VALUES ('legacy@example.org') RETURNING id
+    ), m AS (
+      INSERT INTO kioski.markets(owner_id,slug,name,description)
+        SELECT id,'legacy','Legacy market','Preexisting market' FROM a RETURNING id
+    ) INSERT INTO kioski.categories(market_id,name) SELECT id,'Custom label' FROM m`]);
+    dbTool('psql', [...db, '-f', categoryMigration]);
+    assert.match(dbTool('psql', [...db, '-f', categoryMigration]), /already applied/);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
       const query = strings.reduce((text, piece, index) => text + (index ? '$' + index : '') + piece, '');
@@ -52,7 +62,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     }, fetcher: async (url, options) => {
       if (url === 'https://api.resend.com/emails') {
         assert.equal(options.headers.authorization, 'Bearer synthetic-resend-key');
-        code = JSON.parse(options.body).text.match(/\b[0-9]{8}\b/)[0];
+        const email = JSON.parse(options.body);
+        assert.equal(email.subject, 'O seu código de acesso ao Kioski');
+        code = email.text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});
       }
       if (url.endsWith('/api/sso/redeem')) {
@@ -129,7 +141,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await signIn(buyer, buyerWallet);
       await signIn(stranger, strangerWallet);
       await buyer('listings', {}, 403);
-      const issued = (await email('auth/email', {email: 'buyer@example.org'})).value;
+      const issued = (await email('auth/email', {email: 'buyer@example.org', locale: 'pt-PT'})).value;
       await email('auth/verify-email', {challenge: issued.challenge, code: code === '00000000' ? '11111111' : '00000000'}, 401);
       await email('auth/verify-email', {...issued, code});
       await email('auth/verify-email', {...issued, code}, 401);
@@ -150,6 +162,11 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
       price: '125.00', currency: 'EUR', condition: 'used'};
     await t.test('seller accounts, independent markets, indexed browse and listing ownership', async () => {
+      assert.equal(Object.keys(categoryTemplates).length, 12);
+      const legacy = (await anon('market?slug=legacy')).value;
+      const legacyCategory = (await anon('categories?market=' + legacy.id)).value.items[0];
+      assert.equal(legacyCategory.template_key, null);
+      assert.equal(categoryLabel(legacyCategory.name, legacyCategory.template_key, 'pt-PT'), 'Custom label');
       await seller('seller', {name: 'Tool Exchange'});
       await stranger('seller', {name: 'Another Shop'});
       market = (await seller('markets', {slug: 'tools', name: 'Tools', description: 'Workshop and hand tools.'}, 201)).value;
@@ -157,18 +174,27 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal((await anon('markets?q=tools')).value.items[0].id, market.id);
       await seller('markets', {slug: 'tools', name: 'Tools again', description: 'Workshop and hand tools.'}, 409);
       await stranger('categories', {market: market.id, name: 'Owned category'}, 404);
-      category = (await seller('categories', {market: market.id, name: 'Machines'}, 201)).value;
+      await stranger('categories', {market: market.id, template: 'tools-diy'}, 404);
+      const custom = (await seller('categories', {market: market.id, name: 'Machines'}, 201)).value;
+      assert.equal(custom.template_key, null);
       await seller('categories', {market: market.id, name: 'machines'}, 409);
+      await seller('categories', {market: market.id, template: 'unknown'}, 400);
+      category = (await seller('categories', {market: market.id, template: 'tools-diy'}, 201)).value;
+      assert.equal(category.name, 'Tools & DIY');
+      assert.equal(categoryLabel(category.name, category.template_key, 'pt-PT'), 'Ferramentas e Bricolage');
+      await seller('categories', {market: market.id, template: 'tools-diy'}, 409);
       const another = (await stranger('markets', {slug: 'music', name: 'Music', description: 'Musical gear.'}, 201)).value;
       await seller('listings', {...details, market: another.id, category: category.id}, 400);
       await seller('listings', {...details, price: '5e2', market: market.id, category: category.id}, 400);
       listing = (await seller('listings', {...details, market: market.id, category: category.id, seller_id: randomUUID()}, 201)).value;
       const card = (await anon('listing?id=' + listing.id)).value;
+      assert.equal(card.category_template, 'tools-diy');
       assert.equal(card.seller_name, 'Tool Exchange');
       assert.equal(card.seller_id, undefined);
       assert.equal(card.identity, undefined);
       const query = 'listings?market=' + market.id + '&category=' + category.id + '&q=lathe';
-      assert.deepEqual((await anon(query)).value.items.map(item => item.id), [listing.id]);
+      assert.deepEqual((await anon(query)).value.items.map(item => [item.id,item.category_template]),
+        [[listing.id,'tools-diy']]);
       assert.deepEqual((await anon('listings?q=clarinet')).value.items, []);
       const own = (await stranger('my-listings')).value.items;
       assert.equal(own.length, 0);

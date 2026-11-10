@@ -81,3 +81,10 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .hero-note { padding: 1rem 1.5rem; }
   .hero-note p { margin: .35rem 0 0; }
 }
+.language-select {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  font-size: .875rem;
+}
+.language-select select { width: auto; padding: .45rem .55rem; }

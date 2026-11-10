@@ -5,11 +5,17 @@ PostgreSQL and the storefront loads them in pages. Buyers and sellers can
 arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
+The language menu switches between English and European Portuguese and
+remembers the selection in the browser. Market owners can add any of the
+12 suggested categories or enter a custom name. Suggested categories have
+labels in both languages. Custom names, listings, and messages keep their
+original wording.
+
 ## Local validation
 
 Use Node 24 and PostgreSQL 16. Install the locked dependencies with `npm ci`.
 Run `npm test` and `npm run build`. The test suite starts a disposable Postgres
-instance over a private Unix socket, applies the migration twice, then exercises
+instance over a private Unix socket, applies each migration twice, then exercises
 the app as a restricted runtime role. Set `PG_BIN` to the PostgreSQL binary
 directory if the binaries are outside PATH. Email and Roles responses in tests
 are simulated. The tests use freshly generated wallets.
@@ -48,6 +54,7 @@ account identities out of public catalog responses.
 
    ```sh
    psql "$KIOSKI_MIGRATION_URL" -f migrations/001_marketplace.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/002_category_templates.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

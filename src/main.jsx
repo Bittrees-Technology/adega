@@ -337,7 +337,7 @@ function App() {
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
       {view === 'moderate' && account && session.moderation && <Moderation />}
     </main>
-    <footer className="site-footer">Kioski <span>·</span> A Bittrees marketplace</footer>
+    <footer className="site-footer">Kioski</footer>
   </>;
 }
 

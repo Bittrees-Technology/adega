@@ -44,13 +44,14 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     let code;
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
-      KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'test', KIOSKI_EMAIL_FROM: 'test@example.org',
+      KIOSKI_WALLET_ENABLED: '1', RESEND_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'test@example.org',
       KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
       ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
     }, fetcher: async (url, options) => {
       if (url === 'https://api.resend.com/emails') {
+        assert.equal(options.headers.authorization, 'Bearer synthetic-resend-key');
         code = JSON.parse(options.body).text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});
       }
@@ -118,6 +119,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await assert.rejects(pool.query('UPDATE kioski.schema_version SET version=5'), {code: '42501'});
       await anon('health');
       assert.equal((await anon('session')).value.account, null);
+      assert.deepEqual((await anon('session')).value.signIn, {wallet: true, email: true});
       await anon('listings', {fake: true}, 401);
       await anon('auth/nonce', {}, 403, {origin: 'https://mercado.bittrees.org'});
       await anon('auth/nonce', {}, 403, {'sec-fetch-site': 'cross-site'});

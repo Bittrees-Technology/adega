@@ -60,8 +60,11 @@ account identities out of public catalog responses.
    `kioski.bittrees.org` to that project. The API uses that hostname for
    cookie and origin checks. Enable native wallet sign-in for verified
    Ethereum externally owned accounts. Optional email sign-in requires an
-   approved Kioski sender and a bounded daily limit from 1 to 100. Keep the
-   provider integration off until its usage and billing controls are approved.
+   approved Kioski sender and a bounded daily limit from 1 to 100. Set
+   `KIOSKI_EMAIL_FROM` and `KIOSKI_EMAIL_DAILY_LIMIT` after verifying the
+   sender domain and billing plan. Use the project-specific `RESEND_API_KEY`
+   supplied by the Vercel integration or provide `KIOSKI_EMAIL_API_KEY`
+   directly for Kioski.
 4. Register client ID `kioski`, origin `https://kioski.bittrees.org`, and the
    exact callback `https://kioski.bittrees.org/api/sso/callback` with the
    Roles issuer. The current issuer allowlist needs a reviewed change for

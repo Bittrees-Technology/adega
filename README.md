@@ -5,10 +5,10 @@ PostgreSQL and the storefront loads them in pages. Buyers and sellers can
 arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
-The language menu switches between English and European Portuguese and
-remembers the selection in the browser. Market owners can add any of the
+The language menu supports English, European Portuguese, Spanish, French,
+and German. It remembers the selection in the browser. Market owners can add any of the
 12 suggested categories or enter a custom name. Suggested categories have
-labels in both languages. Custom names, listings, and messages keep their
+labels in every supported language. Custom names, listings, and messages keep their
 original wording.
 
 ## Local validation

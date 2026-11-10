@@ -1,19 +1,19 @@
 import React, {createContext, useContext, useEffect, useState} from 'react';
-import {portuguese} from './portuguese.mjs';
+import {languages, translate} from './translations.mjs';
 
 const Locale = createContext(null);
 const preference = 'kioski-language';
-const languages = {en: 'English', 'pt-PT': 'Português'};
 
 export function LocaleProvider({children}) {
   const [locale, setLocale] = useState(() => {
     try {
-      return localStorage.getItem(preference) === 'pt-PT' ? 'pt-PT' : 'en';
+      const saved = localStorage.getItem(preference);
+      return Object.hasOwn(languages, saved) ? saved : 'en';
     } catch {
       return 'en';
     }
   });
-  const t = text => locale === 'pt-PT' && Object.hasOwn(portuguese, text) ? portuguese[text] : text;
+  const t = text => translate(locale, text);
   useEffect(() => {
     document.documentElement.lang = locale;
     document.title = t('Kioski · Marketplace for goods');

@@ -170,6 +170,9 @@ function ListingForm({current, market, category, onSave}) {
   const marketId = current?.market_id || market?.id;
   const categoryId = category?.id || current?.category_id;
   if (!marketId || !categoryId) return null;
+  const priceInput = current ? new Intl.NumberFormat(locale, {
+    useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2
+  }).format(Number(current.price)) : undefined;
   return <ActionForm button={current ? 'Save listing' : 'Publish listing'} complete="Listing saved."
     onSubmit={async (data, form) => {
       await api(current ? 'update-listing' : 'listings', {data: {
@@ -181,7 +184,7 @@ function ListingForm({current, market, category, onSave}) {
     <label>{t('Title')}<input name="title" required minLength={2} maxLength={120} defaultValue={current?.title} /></label>
     <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={3000} rows={5} defaultValue={current?.description} /></label>
     <div className="fields">
-      <label>{t('Price')}<input name="price" inputMode="decimal" pattern="(0|[1-9][0-9]{0,9})([.,][0-9]{1,2})?" required defaultValue={locale === 'pt-PT' ? current?.price.replace('.', ',') : current?.price} /></label>
+      <label>{t('Price')}<input name="price" inputMode="decimal" pattern="(0|[1-9][0-9]{0,9})([.,][0-9]{1,2})?" required defaultValue={priceInput} /></label>
       <label>{t('Currency')}<select name="currency" defaultValue={current?.currency || 'EUR'}><option>EUR</option><option>USD</option><option>GBP</option></select></label>
       <label>{t('Condition')}<select name="condition" defaultValue={current?.condition || 'used'}>
         <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>

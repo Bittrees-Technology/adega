@@ -71,6 +71,16 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const socialMigration = 'migrations/011_social_contact_proofs.sql';
     dbTool('psql',[...db,'-f',socialMigration]);
     assert.match(dbTool('psql',[...db,'-f',socialMigration]),/already applied/);
+    const currenciesMigration = 'migrations/012_listing_currencies.sql';
+    dbTool('psql',[...db,'-c',`INSERT INTO kioski.listings
+      (seller_id,market_id,category_id,title,description,price,currency,condition,status)
+      SELECT m.owner_id,m.id,c.id,'Legacy price fixture','Legacy price fixture',4999999999.99,'EUR','used','paused'
+      FROM kioski.markets m JOIN kioski.categories c ON c.market_id=m.id WHERE m.slug='legacy'`]);
+    dbTool('psql',[...db,'-f',currenciesMigration]);
+    assert.match(dbTool('psql',[...db,'-f',currenciesMigration]),/already applied/);
+    assert.equal(dbTool('psql',[...db,'-At','-c',
+      "SELECT price::text||' '||currency FROM kioski.listings WHERE title='Legacy price fixture'"]).trim(),
+      '4999999999.99 EUR');
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -650,6 +660,32 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.deepEqual((await anon('cart-items')).value,{items:[]});
       await anon('cart-items?ids=bad-id',undefined,400);
       await anon('cart-items?ids='+Array(41).fill(listing.id).join(','),undefined,400);
+    });
+
+    await t.test('currency and precision survive draft, publication, cart and discovery',async()=>{
+      const currencySeller = client('192.0.2.8');
+      await signIn(currencySeller,wallet());
+      await currencySeller('seller',{name:'Currency test shop'});
+      const placement = {market:market.id,category:category.id};
+      const draft = (await currencySeller('create-draft',{id:randomUUID()},201)).value;
+      const input = {...details,...placement,...draft,currency:'ETH',price:'0.000000000000000001'};
+      await currencySeller('save-draft',{...input,price:'0.0000000000000000001'},400);
+      const saved = (await currencySeller('save-draft',input)).value;
+      assert.equal((await currencySeller('my-listing?id='+draft.id)).value.price,input.price);
+      const published = (await currencySeller('publish-draft',{...input,...saved})).value;
+      const btc = (await currencySeller('listings',{...details,...placement,currency:'BTC',price:'0.00000001'},201)).value;
+      const sats = (await currencySeller('listings',{...details,...placement,currency:'SATS',price:'2100000000000000'},201)).value;
+      const yen = (await currencySeller('listings',{...details,...placement,currency:'JPY',price:'1000'},201)).value;
+      await currencySeller('listings',{...details,...placement,currency:'SATS',price:'2.5'},400);
+      await currencySeller('listings',{...details,...placement,currency:'BTC',price:'0.000000001'},400);
+      const cart = (await anon('cart-items?ids='+[published.id,btc.id,sats.id,yen.id].join(','))).value;
+      assert.deepEqual(Object.fromEntries(cart.items.map(item=>[item.currency,item.price])),
+        {ETH:input.price,BTC:'0.00000001',SATS:'2100000000000000',JPY:'1000'});
+      const ethPage = await (await discover('/listings/'+published.id)).text();
+      assert.ok(ethPage.includes(input.price+' ETH'));
+      assert.doesNotMatch(ethPage,/"priceCurrency":"ETH"/);
+      const yenPage = await (await discover('/listings/'+yen.id)).text();
+      assert.match(yenPage,/"priceCurrency":"JPY"/);
     });
   } finally {
     await pool?.end();

@@ -3,6 +3,7 @@ import {api,Paged,path,price,Search,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {ipfsPhotoUrl,photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-media.mjs';
 import {listingPath} from '../shared/public-routes.mjs';
+import {currencyPrecision,fiatCurrencies,maxPriceInputLength,priceUnits} from '../shared/currencies.mjs';
 import {listingTagLabel,maxListingTags,maxTagLength,tagLocales} from '../shared/listing-tags.mjs';
 import {languages} from './translations.mjs';
 
@@ -146,6 +147,21 @@ function rememberedCategory(){
   try{return JSON.parse(sessionStorage.getItem(recentKey))||{};}catch{return {};}
 }
 
+function CurrencySelect({value,onChange}) {
+  const {locale,t} = useLocale();
+  const names = new Intl.DisplayNames(locale,{type:'currency'});
+  return <select name="currency" value={value} onChange={onChange}>
+    <optgroup label={t('Fiat currencies')}>
+      {fiatCurrencies.map(code=><option key={code} value={code}>{code} · {names.of(code)}</option>)}
+    </optgroup>
+    <optgroup label={t('Cryptocurrencies')}>
+      <option value="BTC">{t('Bitcoin (BTC)')}</option>
+      <option value="SATS">{t('Satoshis (sats)')}</option>
+      <option value="ETH">{t('Ether (ETH)')}</option>
+    </optgroup>
+  </select>;
+}
+
 function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave}) {
   const {locale,t}=useLocale();
   const draft=item.status==='draft';
@@ -185,8 +201,9 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
     const {name,value,type,checked}=event.target;
     setFields(previous=>({...previous,[name]:type==='checkbox'?checked:value}));
   };
-  const missing=!market||!category||fields.title.trim().length<2||fields.description.trim().length<2||
-    !/^(0|[1-9][0-9]{0,9})([.,][0-9]{1,2})?$/.test(fields.price);
+  const amount=fields.price.replace(',','.');
+  const validAmount=priceUnits(amount,fields.currency)!==null;
+  const missing=!market||!category||fields.title.trim().length<2||fields.description.trim().length<2||!validAmount;
   async function save(publish) {
     if(busy||uploading)return;
     if(publish&&missing){setNotice({error:true,text:'Add a market, category, title, description, and valid price.'});return;}
@@ -196,7 +213,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
         Object.entries(tag.translations).filter(([,value])=>value.trim())
       )})).filter(tag=>tag.label || Object.keys(tag.translations).length);
       const response=await api(draft?(publish?'publish-draft':'save-draft'):'update-listing',{data:{
-        ...fields,price:fields.price.replace(',','.'),id:item.id,version,market:market?.id,category:category?.id,photos,tags:labels
+        ...fields,price:amount,id:item.id,version,market:market?.id,category:category?.id,photos,tags:labels
       }});
       setVersion(response.version);
       savedSnapshot.current=snapshot;
@@ -228,8 +245,9 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       <TagEditor tags={tags} change={setTags} locked={locked}/>
       <fieldset className="listing-fields" disabled={busy}><legend>{t('Price and delivery')}</legend>
         <div className="fields">
-          <label>{t('Price')}<input name="price" inputMode="decimal" value={fields.price} onChange={update} maxLength={13}/></label>
-          <label>{t('Currency')}<select name="currency" value={fields.currency} onChange={update}><option>EUR</option><option>USD</option><option>GBP</option></select></label>
+          <label>{t('Price')}<input name="price" inputMode={currencyPrecision(fields.currency)===0?'numeric':'decimal'}
+            value={fields.price} onChange={update} maxLength={maxPriceInputLength}/></label>
+          <label>{t('Currency')}<CurrencySelect value={fields.currency} onChange={update}/></label>
         </div>
         <label>{t('Pickup area')}<input name="pickup_area" value={fields.pickup_area} onChange={update} maxLength={120}/></label>
         <label className="shipping-choice"><input type="checkbox" name="shipping" checked={fields.shipping} onChange={update}/>{t('Shipping available')}</label>
@@ -251,7 +269,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       </div>
       {photos[0]&&<ListingPhoto photo={photos[0]} size="detail"/>}
       <h3>{fields.title||t('Untitled item')}</h3>
-      {fields.price&&!Number.isNaN(Number(fields.price.replace(',','.')))&&<strong>{price({...fields,price:fields.price.replace(',','.')},locale)}</strong>}
+      {validAmount&&<strong>{price({...fields,price:amount},locale)}</strong>}
       <p className="description">{fields.description}</p>
       <ListingTags tags={tags.filter(tag=>tag.label.trim())}/>
       {fields.pickup_area&&<p>{t('Pickup area')} {fields.pickup_area}</p>}

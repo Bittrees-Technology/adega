@@ -2,6 +2,7 @@ import React,{useEffect,useState} from 'react';
 import {cartStorageKey,maxCartItems} from '../shared/buyer-cart.mjs';
 import {uuid} from '../shared/identifiers.mjs';
 import {listingPath} from '../shared/public-routes.mjs';
+import {currencySymbol,formatPriceUnits,priceUnits} from '../shared/currencies.mjs';
 import {path,price,useResource} from './client.jsx';
 import {ListingPhoto} from './listing-workspace.jsx';
 import {useLocale} from './locale.jsx';
@@ -91,8 +92,8 @@ export function BuyerCart({cart,open,browse,revision}) {
     }
     const items = groups.get(item.seller_group) || [];
     groups.set(item.seller_group,[...items,item]);
-    const cents = Math.round(Number(item.price)*100);
-    totals.set(item.currency,(totals.get(item.currency)||0)+cents);
+    const units = priceUnits(item.price,item.currency);
+    if (units!==null) totals.set(item.currency,(totals.get(item.currency)||0n)+units);
   }
 
   return <section className="panel buyer-cart">
@@ -148,8 +149,8 @@ export function BuyerCart({cart,open,browse,revision}) {
       </section>}
       {totals.size>0&&<div className="cart-totals">
         <h2>{t('Listed prices')}</h2>
-        <ul className="cart-items">{[...totals].map(([currency,cents])=><li key={currency}>
-          <span>{currency}</span> <strong>{price({currency,price:cents/100},locale)}</strong>
+        <ul className="cart-items">{[...totals].map(([currency,units])=><li key={currency}>
+          <span>{currencySymbol(currency)}</span> <strong>{formatPriceUnits(units,currency,locale)}</strong>
         </li>)}</ul>
       </div>}
     </>}

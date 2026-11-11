@@ -1,5 +1,10 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Fiat currencies': ['Moedas fiduciárias','Monedas fiduciarias','Monnaies fiduciaires','Fiatwährungen','法定货币'],
+  Cryptocurrencies: ['Criptomoedas','Criptomonedas','Cryptomonnaies','Kryptowährungen','加密货币'],
+  'Bitcoin (BTC)': ['Bitcoin (BTC)','Bitcoin (BTC)','Bitcoin (BTC)','Bitcoin (BTC)','比特币（BTC）'],
+  'Satoshis (sats)': ['Satoshis (sats)','Satoshis (sats)','Satoshis (sats)','Satoshis (sats)','聪（sats）'],
+  'Ether (ETH)': ['Ether (ETH)','Ether (ETH)','Ether (ETH)','Ether (ETH)','以太币（ETH）'],
   Account: ['Conta','Cuenta','Compte','Konto','账户'],
   'Back to top': ['Voltar ao topo','Volver arriba','Retour en haut','Nach oben','返回顶部'],
   'Message seller': ['Enviar mensagem ao vendedor','Escribir al vendedor','Écrire au vendeur','Verkäufer kontaktieren','给卖家发消息'],

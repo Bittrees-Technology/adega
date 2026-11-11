@@ -5,6 +5,11 @@ PostgreSQL and the storefront loads them in pages. Buyers and sellers can
 arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
+Sellers can list prices in EUR, USD, GBP, AUD, BRL, CAD, CHF, CNY, HKD, INR,
+JPY, MXN, SGD, Bitcoin (BTC), satoshis (sats), or Ether (ETH). BTC supports
+eight decimal places and ETH eighteen. Sats and JPY use whole units.
+Cart totals are calculated separately for each denomination.
+
 The language menu supports English, European Portuguese, Spanish, French,
 German, and Simplified Chinese. Market owners can add any of the 32 suggested
 goods categories or enter a custom name. Buyers can browse suggested categories
@@ -99,6 +104,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/009_contact_email.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/010_seller_channel_verification.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/011_social_contact_proofs.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/012_listing_currencies.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

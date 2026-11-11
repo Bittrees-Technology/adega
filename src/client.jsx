@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {useLocale} from './locale.jsx';
+import {formatPriceUnits,priceUnits} from '../shared/currencies.mjs';
 
 export async function api(path, {data, signal} = {}) {
   const response = await fetch('/api/' + path, {
@@ -120,5 +121,6 @@ export function Search({label, onSearch, maxLength = 80}) {
 }
 
 export function price(item, locale) {
-  return new Intl.NumberFormat(locale, {style: 'currency', currency: item.currency}).format(Number(item.price));
+  const units = priceUnits(item.price,item.currency);
+  return units===null ? '' : formatPriceUnits(units,item.currency,locale);
 }

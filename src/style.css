@@ -94,6 +94,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .listing-list article p { margin: .4rem 0; }
 .listing-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .8rem; }
 .listing-meta strong { font-size: 1.3rem; }
+.listing-meta strong, .buyer-preview > strong, .cart-item > strong, .cart-totals strong, .inventory-row { overflow-wrap:anywhere; }
 .listing-meta span { text-transform: capitalize; color: var(--muted); }
 .description, .messages p { white-space: pre-wrap; }
 .plain-list li { display: flex; align-items: baseline; flex-wrap: wrap; gap: .7rem; padding: .6rem 0; border-bottom: 1px solid var(--edge); }

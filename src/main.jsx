@@ -7,6 +7,7 @@ import {useSharedSignIn} from '../shared/sso/useSharedSignIn.jsx';
 import {ActionForm, api, Paged, path, price, Search, useResource} from './client.jsx';
 import {LanguageSelect, LocaleProvider, useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
+import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -154,13 +155,15 @@ function Listing({listing, account, signIn, openThread, changed}) {
     <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
     <section className="subsection">
       <h2>{t('Contact seller')}</h2>
-      {account ? <ActionForm button="Send message" onSubmit={async data => {
+      {account ? <><ActionForm button="Send message" onSubmit={async data => {
         const value = await api('contact', {data: {listing, messageId, message: data.message}});
         changed(); openThread(value.thread_id);
       }}>
         <label>{t('Your message')}<textarea name="message" required minLength={2} maxLength={2000} rows={4} /></label>
         <p className="muted">{t('Your message goes to the seller’s Kioski inbox.')}</p>
-      </ActionForm> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
+      </ActionForm>
+        <ListingContactOptions listing={listing} />
+      </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
     </section>
   </article>;
 }
@@ -231,6 +234,7 @@ function Sell({account, revision, changed}) {
       </ActionForm>
     </section>
     {account.seller_name && <>
+      <SellerContactSettings />
       <section className="subsection"><h2>{t('Publish a listing')}</h2>
         <MarketPicker market={market} select={value => {setMarket(value); setCategory(null);}} revision={revision} />
         <CategoryPicker market={market} category={category} select={setCategory} revision={revision} />

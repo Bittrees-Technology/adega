@@ -6,7 +6,7 @@ GRANT SELECT ON ALL TABLES IN SCHEMA kioski TO :"runtime_role";
 GRANT INSERT ON kioski.accounts, kioski.sessions, kioski.challenges, kioski.quotas,
   kioski.markets, kioski.categories, kioski.listings, kioski.threads,
   kioski.messages, kioski.moderation_audit TO :"runtime_role";
-GRANT UPDATE (identity,seller_name) ON kioski.accounts TO :"runtime_role";
+GRANT UPDATE (identity,seller_name,contact_options,contact_version) ON kioski.accounts TO :"runtime_role";
 GRANT UPDATE (attempts) ON kioski.challenges TO :"runtime_role";
 GRANT UPDATE ON kioski.quotas TO :"runtime_role";
 GRANT UPDATE (title,description,price,currency,condition,category_id,status,moderated,version)

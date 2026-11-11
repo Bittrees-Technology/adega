@@ -88,3 +88,12 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   font-size: .875rem;
 }
 .language-select select { width: auto; padding: .45rem .55rem; }
+
+.contact-reload, .listing-contact-options { margin-top: 1rem; }
+.listing-contact-options li a, .listing-contact-options li span {
+  display: inline-block;
+  padding: .45rem .65rem;
+  border: 1px solid var(--control-edge);
+  border-radius: .45rem;
+  overflow-wrap: anywhere;
+}

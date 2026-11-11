@@ -11,6 +11,11 @@ German, and Simplified Chinese. It remembers the selection in the browser. Marke
 labels in every supported language. Custom names, listings, and messages keep their
 original wording.
 
+Sellers can add external contact details from **Sell → Seller contact
+options**. Signed-in buyers can reveal the saved options on an active
+listing. Clear a field and save to remove it. The settings are independent
+of the seller’s sign-in email. Kioski Chat remains available on listings.
+
 ## Local validation
 
 Use Node 24 and PostgreSQL 16. Install the locked dependencies with `npm ci`.
@@ -55,6 +60,7 @@ account identities out of public catalog responses.
    ```sh
    psql "$KIOSKI_MIGRATION_URL" -f migrations/001_marketplace.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/002_category_templates.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/003_seller_contact.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

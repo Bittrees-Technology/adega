@@ -31,7 +31,6 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     dbTool('psql', [...db, '-f', migration]);
     assert.match(dbTool('psql', [...db, '-f', migration]), /already applied/);
     dbTool('psql', [...db, '-c', 'CREATE ROLE kioski_test LOGIN; CREATE SCHEMA mercado_fixture; CREATE TABLE mercado_fixture.private_data (value text);']);
-    dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     const categoryMigration = 'migrations/002_category_templates.sql';
     dbTool('psql', [...db, '-c', `WITH a AS (
       INSERT INTO kioski.accounts(identity) VALUES ('legacy@example.org') RETURNING id
@@ -41,6 +40,10 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     ) INSERT INTO kioski.categories(market_id,name) SELECT id,'Custom label' FROM m`]);
     dbTool('psql', [...db, '-f', categoryMigration]);
     assert.match(dbTool('psql', [...db, '-f', categoryMigration]), /already applied/);
+    const contactMigration = 'migrations/003_seller_contact.sql';
+    dbTool('psql', [...db, '-f', contactMigration]);
+    assert.match(dbTool('psql', [...db, '-f', contactMigration]), /already applied/);
+    dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
       const query = strings.reduce((text, piece, index) => text + (index ? '$' + index : '') + piece, '');
@@ -206,6 +209,35 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       listing = (await seller('update-listing', {...update, ...paused, status: 'active'})).value;
     });
 
+    await t.test('external contact is opt-in, listing-scoped, and revocable', async () => {
+      const route = 'listing-contact?id=' + listing.id;
+      const shared = {
+        email: 'sales+shop@example.org', whatsapp: '+12025550123', telegram: 'tools_shop',
+        wechat: 'tools_shop', sms: '+12025550124'
+      };
+      await anon(route, undefined, 401);
+      await buyer('seller-contact', undefined, 403);
+      const initial = {options: {}, version: 0};
+      assert.deepEqual((await seller('seller-contact')).value, initial);
+      assert.deepEqual((await buyer(route)).value, {options: {}});
+      await seller('seller-contact', {version: 0, options: {email: 'bad@example.org?bcc=other@example.org'}}, 400);
+      await seller('seller-contact', {version: 0, options: {whatsapp: 'https://wa.me.invalid/12025550123'}}, 400);
+      await seller('seller-contact', {version: 0, options: {telegram: 'https://t.me/tools_shop?text=hello'}}, 400);
+      await seller('seller-contact', {version: 0, options: {wechat: 'not an id'}}, 400);
+      await seller('seller-contact', {version: 0, options: {sms: '+12025550124?body=hello'}}, 400);
+      const options = {...shared, whatsapp: 'https://wa.me/12025550123', telegram: 'https://t.me/tools_shop',
+        sms: '+1 (202) 555-0124'};
+      assert.deepEqual((await seller('seller-contact', {version: 0, options})).value, {options: shared, version: 1});
+      assert.deepEqual((await buyer(route)).value, {options: shared});
+      assert.equal((await anon('listing?id=' + listing.id)).value.contact_options, undefined);
+      assert.deepEqual((await stranger('seller-contact?id=' + listing.id)).value, initial);
+      await seller('seller-contact', {version: 1, options: {wechat: shared.wechat}});
+      await seller('seller-contact', {version: 1, options}, 409);
+      assert.deepEqual((await buyer(route)).value, {options: {wechat: shared.wechat}});
+      await seller('seller-contact', {version: 2, options: {}});
+      assert.deepEqual((await buyer(route)).value, {options: {}});
+    });
+
     await t.test('contacts stay private, support concurrent safe retries, and respect visibility', async () => {
       const data = {listing: listing.id, message: 'Can I pick it up on Saturday?', messageId: randomUUID()};
       await seller('contact', data, 404);
@@ -231,6 +263,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       authority = 'valid';
       await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'});
       await anon('listing?id=' + listing.id, undefined, 404);
+      await buyer('listing-contact?id=' + listing.id, undefined, 404);
       await email('contact', data, 401);
       await buyer('contact', {...data, messageId: randomUUID()}, 404);
       await seller('thread?id=' + thread);

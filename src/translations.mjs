@@ -207,7 +207,30 @@ const messages = {
   'Kioski is temporarily unavailable': ['Kioski no está disponible temporalmente', 'Kioski est temporairement indisponible', 'Kioski ist vorübergehend nicht verfügbar'],
   'Kioski is temporarily unavailable.': ['Kioski no está disponible temporalmente.', 'Kioski est temporairement indisponible.', 'Kioski ist vorübergehend nicht verfügbar.'],
   'Failed to fetch': ['No se pudo conectar con Kioski. Inténtalo de nuevo.', 'Impossible de joindre Kioski. Réessayez.', 'Kioski ist nicht erreichbar. Versuchen Sie es erneut.'],
-  'Load failed': ['No se pudo conectar con Kioski. Inténtalo de nuevo.', 'Impossible de joindre Kioski. Réessayez.', 'Kioski ist nicht erreichbar. Versuchen Sie es erneut.']
+  'Load failed': ['No se pudo conectar con Kioski. Inténtalo de nuevo.', 'Impossible de joindre Kioski. Réessayez.', 'Kioski ist nicht erreichbar. Versuchen Sie es erneut.'],
+
+  "Email": ["Correo electrónico","E-mail","E-Mail"],
+  "Contact email": ["Correo electrónico de contacto","E-mail de contact","Kontakt-E-Mail"],
+  "WhatsApp number or link": ["Número o enlace de WhatsApp","Numéro ou lien WhatsApp","WhatsApp-Nummer oder -Link"],
+  "Telegram username or link": ["Usuario o enlace de Telegram","Nom d’utilisateur ou lien Telegram","Telegram-Benutzername oder -Link"],
+  "WeChat ID": ["ID de WeChat","Identifiant WeChat","WeChat-Kennung"],
+  "SMS number": ["Número para SMS","Numéro pour les SMS","Nummer für SMS"],
+  "Text message (SMS)": ["Mensaje de texto (SMS)","SMS","SMS"],
+  "Seller contact options": ["Opciones de contacto del vendedor","Moyens de contact du vendeur","Kontaktmöglichkeiten für Verkäufer"],
+  "Signed-in buyers can see the details you save here from your active listings. Clear a field and save to remove it.": ["Los compradores que hayan iniciado sesión pueden ver los datos que guardes aquí desde tus anuncios activos. Para quitar un dato, borra el campo y guarda.","Les acheteurs connectés peuvent voir les coordonnées enregistrées ici depuis vos annonces actives. Pour en retirer une, videz le champ et enregistrez.","Angemeldete Käufer können die hier gespeicherten Kontaktdaten über Ihre aktiven Angebote aufrufen. Leeren Sie ein Feld und speichern Sie, um die Angabe zu entfernen."],
+  "Save contact options": ["Guardar opciones de contacto","Enregistrer les moyens de contact","Kontaktmöglichkeiten speichern"],
+  "Contact options saved.": ["Opciones de contacto guardadas.","Moyens de contact enregistrés.","Kontaktmöglichkeiten gespeichert."],
+  "Reload saved contact options": ["Volver a cargar las opciones guardadas","Recharger les moyens de contact enregistrés","Gespeicherte Kontaktmöglichkeiten neu laden"],
+  "Show other contact options": ["Mostrar otras formas de contacto","Afficher les autres moyens de contact","Weitere Kontaktmöglichkeiten anzeigen"],
+  "Hide other contact options": ["Ocultar otras formas de contacto","Masquer les autres moyens de contact","Weitere Kontaktmöglichkeiten ausblenden"],
+  "This seller uses Kioski Chat.": ["Este vendedor usa el chat de Kioski.","Ce vendeur utilise la messagerie Kioski.","Dieser Verkäufer nutzt den Kioski-Chat."],
+  "Enter a valid contact email.": ["Introduce un correo electrónico de contacto válido.","Saisissez une adresse e-mail de contact valide.","Geben Sie eine gültige Kontakt-E-Mail-Adresse ein."],
+  "Enter an international WhatsApp number or a wa.me link.": ["Introduce un número internacional de WhatsApp o un enlace wa.me.","Saisissez un numéro WhatsApp au format international ou un lien wa.me.","Geben Sie eine internationale WhatsApp-Nummer oder einen wa.me-Link ein."],
+  "Enter a Telegram username or a t.me profile link.": ["Introduce un usuario de Telegram o un enlace de perfil t.me.","Saisissez un nom d’utilisateur Telegram ou un lien de profil t.me.","Geben Sie einen Telegram-Benutzernamen oder einen t.me-Profillink ein."],
+  "Enter a valid WeChat ID.": ["Introduce un ID de WeChat válido.","Saisissez un identifiant WeChat valide.","Geben Sie eine gültige WeChat-Kennung ein."],
+  "Enter an international SMS number.": ["Introduce un número para SMS en formato internacional.","Saisissez un numéro pour les SMS au format international.","Geben Sie eine SMS-Nummer im internationalen Format ein."],
+  "Reload your contact options and try again.": ["Vuelve a cargar tus opciones de contacto e inténtalo de nuevo.","Rechargez vos moyens de contact et réessayez.","Laden Sie Ihre Kontaktmöglichkeiten neu und versuchen Sie es erneut."],
+  "Contact options changed. Reload and try again.": ["Las opciones de contacto han cambiado. Vuelve a cargarlas e inténtalo de nuevo.","Les moyens de contact ont changé. Rechargez-les et réessayez.","Die Kontaktmöglichkeiten wurden geändert. Laden Sie sie neu und versuchen Sie es erneut."]
 };
 
 export function translate(locale, text) {

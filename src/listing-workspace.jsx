@@ -2,6 +2,8 @@ import React,{useRef,useState} from 'react';
 import {api,Paged,path,price,Search,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {ipfsPhotoUrl,photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-media.mjs';
+import {listingTagLabel,maxListingTags,maxTagLength,tagLocales} from '../shared/listing-tags.mjs';
+import {languages} from './translations.mjs';
 
 const states=['draft','active','paused','sold','archived'];
 const labels={draft:'Draft',active:'Active',paused:'Paused',sold:'Sold',archived:'Archived'};
@@ -15,6 +17,41 @@ export function ListingPhoto({photo,size='thumb'}) {
   const fromGateway = gateway && gateway!==failed;
   return <img src={fromGateway?gateway:photoUrl(photo,size)} alt={photo.alt||''} loading="lazy"
     className={'photo-'+size} onError={fromGateway?()=>setFailed(gateway):undefined}/>;
+}
+
+export function ListingTags({tags}) {
+  const {locale,t}=useLocale();
+  if (!tags?.length) return null;
+  return <ul className="tags listing-tags" aria-label={t('Listing tags')}>
+    {tags.map(tag=><li key={tag.label}>{listingTagLabel(tag,locale)}</li>)}
+  </ul>;
+}
+
+function TagEditor({tags,change,locked}) {
+  const {t}=useLocale();
+  function update(index,patch) {
+    change(previous=>previous.map((tag,current)=>current===index?{...tag,...patch}:tag));
+  }
+  return <fieldset className="listing-fields" disabled={locked}>
+    <legend>{t('Listing tags')}</legend>
+    <p className="muted">{t('Add up to five tags. Buyers see the original label when a translation is missing.')}</p>
+    {tags.map((tag,index)=><div className="tag-editor" key={index}>
+      <label>{t('Tag label')}<input value={tag.label} maxLength={maxTagLength}
+        onChange={event=>update(index,{label:event.target.value})}/></label>
+      <details>
+        <summary>{t('Optional translations')}</summary>
+        <div className="fields">
+          {tagLocales.map(language=><label key={language} lang={language}>{languages[language]}
+            <input value={tag.translations[language]||''} maxLength={maxTagLength}
+              onChange={event=>update(index,{translations:{...tag.translations,[language]:event.target.value}})}/>
+          </label>)}
+        </div>
+      </details>
+      <button type="button" onClick={()=>change(previous=>previous.filter((_,current)=>current!==index))}>{t('Remove tag')}</button>
+    </div>)}
+    <button type="button" disabled={tags.length>=maxListingTags}
+      onClick={()=>change(previous=>[...previous,{label:'',translations:{}}])}>{t('Add tag')}</button>
+  </fieldset>;
 }
 
 function upload(id,file,onProgress) {
@@ -120,11 +157,12 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
   const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug}:recent.market||null);
   const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:recent.category||null);
   const [photos,setPhotos]=useState(item.photos||[]);
+  const [tags,setTags]=useState(item.tags||[]);
   const [preview,setPreview]=useState(false);
   const [busy,setBusy]=useState(false);
   const [uploading,setUploading]=useState(false);
   const [notice,setNotice]=useState(null);
-  const snapshot=JSON.stringify({fields,market:market?.id,category:category?.id,photos});
+  const snapshot=JSON.stringify({fields,market:market?.id,category:category?.id,photos,tags});
   const savedSnapshot=useRef(snapshot);
   function back(){
     if(busy||uploading)return;
@@ -142,8 +180,11 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
     if(publish&&missing){setNotice({error:true,text:'Add a market, category, title, description, and valid price.'});return;}
     setBusy(true);setNotice(null);
     try{
+      const labels=tags.map(tag=>({label:tag.label.trim(),translations:Object.fromEntries(
+        Object.entries(tag.translations).filter(([,value])=>value.trim())
+      )})).filter(tag=>tag.label || Object.keys(tag.translations).length);
       const response=await api(draft?(publish?'publish-draft':'save-draft'):'update-listing',{data:{
-        ...fields,price:fields.price.replace(',','.'),id:item.id,version,market:market?.id,category:category?.id,photos
+        ...fields,price:fields.price.replace(',','.'),id:item.id,version,market:market?.id,category:category?.id,photos,tags:labels
       }});
       setVersion(response.version);
       savedSnapshot.current=snapshot;
@@ -172,6 +213,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
           <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>
         </select></label>
       </fieldset>
+      <TagEditor tags={tags} change={setTags} locked={locked}/>
       <fieldset className="listing-fields" disabled={busy}><legend>{t('Price and delivery')}</legend>
         <div className="fields">
           <label>{t('Price')}<input name="price" inputMode="decimal" value={fields.price} onChange={update} maxLength={13}/></label>
@@ -195,6 +237,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       <h3>{fields.title||t('Untitled item')}</h3>
       {fields.price&&!Number.isNaN(Number(fields.price.replace(',','.')))&&<strong>{price({...fields,price:fields.price.replace(',','.')},locale)}</strong>}
       <p className="description">{fields.description}</p>
+      <ListingTags tags={tags.filter(tag=>tag.label.trim())}/>
       {fields.pickup_area&&<p>{t('Pickup area')} {fields.pickup_area}</p>}
       {fields.shipping&&<p>{t('Shipping available')}</p>}
     </aside>

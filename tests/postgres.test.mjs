@@ -12,6 +12,7 @@ import {createApp} from '../lib/app.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
+import {listingTagLabel} from '../shared/listing-tags.mjs';
 
 const origin = 'https://kioski.bittrees.org';
 const pgBin = process.env.PG_BIN || '';
@@ -54,6 +55,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const ipfsMigration = 'migrations/006_listing_photo_ipfs.sql';
     dbTool('psql',[...db,'-f',ipfsMigration]);
     assert.match(dbTool('psql',[...db,'-f',ipfsMigration]),/already applied/);
+    const tagsMigration = 'migrations/007_listing_tags.sql';
+    dbTool('psql',[...db,'-f',tagsMigration]);
+    assert.match(dbTool('psql',[...db,'-f',tagsMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -200,7 +204,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
       price: '125.00', currency: 'EUR', condition: 'used'};
     await t.test('seller accounts, independent markets, indexed browse and listing ownership', async () => {
-      assert.equal(Object.keys(categoryTemplates).length, 12);
+      assert.equal(Object.keys(categoryTemplates).length, 24);
       const legacy = (await anon('market?slug=legacy')).value;
       const legacyCategory = (await anon('categories?market=' + legacy.id)).value.items[0];
       assert.equal(legacyCategory.template_key, null);
@@ -284,9 +288,18 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('listing-photo?id='+emailPhoto.id,undefined,404);
       await email('auth/logout',{});
       const data={...details,id,version:saved.version,title:'Workshop vise',market:market.id,category:category.id,
-        shipping:true,pickup_area:'Lisbon',photos:[{id:photo.id,alt:'Vise shown from the front'}]};
+        shipping:true,pickup_area:'Lisbon',photos:[{id:photo.id,alt:'Vise shown from the front'}],
+        tags:[{label:'Restored',translations:{'zh-CN':'已修复',es:'Restaurado'}}]};
       assert.deepEqual(pinned,[]);
+      await seller('publish-draft',{...data,tags:[{label:'Restored',translations:{xx:'Unknown locale'}}]},400);
+      await seller('publish-draft',{...data,tags:[{label:'Restored'},{label:'restored'}]},400);
       const published=(await seller('publish-draft',data)).value;
+      const publicTag=(await anon('listing?id='+id)).value.tags[0];
+      assert.equal(listingTagLabel(publicTag,'zh-CN'),'已修复');
+      assert.equal(listingTagLabel(publicTag,'fr'),'Restored');
+      assert.equal((await anon('listings?template=tools-diy&q=restaurado')).value.items[0].id,id);
+      assert.deepEqual((await anon('listings?template=furniture&q=restaurado')).value.items,[]);
+      assert.equal((await seller('my-listing?id='+id)).value.tags[0].label,'Restored');
       assert.equal((await anon('listing?id='+id)).value.shipping,true);
       assert.equal((await anon('listing?id='+id)).value.photos[0].id,photo.id);
       assert.equal((await anon('listing?id='+id)).value.photos[0].detail_cid,undefined);

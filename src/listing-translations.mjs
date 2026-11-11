@@ -1,5 +1,20 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Goods categories': ['Categorias de artigos','Categorías de productos','Catégories de produits','Warenkategorien','商品类别'],
+  'All categories': ['Todas as categorias','Todas las categorías','Toutes les catégories','Alle Kategorien','所有类别'],
+  'Listing tags': ['Etiquetas do anúncio','Etiquetas del anuncio','Étiquettes de l’annonce','Angebots-Tags','商品标签'],
+  'Tag label': ['Nome da etiqueta','Nombre de la etiqueta','Nom de l’étiquette','Tag-Name','标签名称'],
+  'Add tag': ['Adicionar etiqueta','Añadir etiqueta','Ajouter une étiquette','Tag hinzufügen','添加标签'],
+  'Remove tag': ['Remover etiqueta','Quitar etiqueta','Retirer l’étiquette','Tag entfernen','移除标签'],
+  'Optional translations': ['Traduções opcionais','Traducciones opcionales','Traductions facultatives','Optionale Übersetzungen','可选翻译'],
+  'Add up to five tags. Buyers see the original label when a translation is missing.': [
+    'Adicione até cinco etiquetas. Sem tradução, os compradores veem o nome original.',
+    'Añade hasta cinco etiquetas. Si falta una traducción, los compradores ven el nombre original.',
+    'Ajoutez jusqu’à cinq étiquettes. Sans traduction, les acheteurs voient le libellé d’origine.',
+    'Füge bis zu fünf Tags hinzu. Fehlt eine Übersetzung, sehen Käufer den ursprünglichen Namen.',
+    '最多添加五个标签。没有对应翻译时，买家会看到原始名称。'
+  ],
+  'Check the listing tags': ['Verifique as etiquetas do anúncio','Revisa las etiquetas del anuncio','Vérifiez les étiquettes de l’annonce','Prüfe die Angebots-Tags','请检查商品标签'],
   'New listing': ['Novo anúncio','Nuevo anuncio','Nouvelle annonce','Neues Angebot','新建商品'],
   'All statuses': ['Todos os estados','Todos los estados','Tous les statuts','Alle Status','所有状态'],
   Draft: ['Rascunho','Borrador','Brouillon','Entwurf','草稿'],

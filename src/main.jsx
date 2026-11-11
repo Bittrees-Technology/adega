@@ -8,7 +8,7 @@ import {ActionForm, api, Paged, path, price, Search, useResource} from './client
 import {LanguageSelect, LocaleProvider, useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
-import {ListingPhoto, ListingWorkspace} from './listing-workspace.jsx';
+import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
 import {RoleManagement} from './role-management.jsx';
 import './style.css';
 
@@ -102,12 +102,14 @@ function Browse({open, revision}) {
   const [picked, setPicked] = useState(null);
   const market = picked || selected.result;
   const [category, setCategory] = useState(null);
+  const [template, setTemplate] = useState('');
   const [search, setSearch] = useState('');
   function selectMarket(value) {
     history.replaceState(null, '', value ? '?market=' + value.slug : '/');
     setAddress(null);
     setPicked(value);
     setCategory(null);
+    setTemplate('');
   }
   return <>
     <section className="hero">
@@ -120,13 +122,21 @@ function Browse({open, revision}) {
         <h2>{t('Markets')}</h2>
         {selected.error && <p role="alert">{t(selected.error)}</p>}
         <MarketPicker market={market} select={selectMarket} revision={revision} />
-        <CategoryPicker market={market} category={category} select={setCategory} revision={revision} />
+        {market ? <CategoryPicker market={market} category={category} select={setCategory} revision={revision} /> :
+          <label>{t('Goods categories')}
+            <select value={template} onChange={event=>setTemplate(event.target.value)}>
+              <option value="">{t('All categories')}</option>
+              {Object.entries(categoryTemplates).map(([key,labels])=>
+                <option key={key} value={key}>{labels[locale]}</option>)}
+            </select>
+          </label>}
       </aside>
       <section className="listings">
-        <h2>{category ? categoryLabel(category.name, category.template_key, locale) : market?.name || t('Latest listings')}</h2>
+        <h2>{category ? categoryLabel(category.name, category.template_key, locale) :
+          market?.name || categoryTemplates[template]?.[locale] || t('Latest listings')}</h2>
         <Search label={t('Search listings')} maxLength={120} onSearch={setSearch} />
-        <Paged key={[market?.id, category?.id, search].join('/')} route="listings" revision={revision}
-          query={{market: market?.id, category: category?.id, q: search}}
+        <Paged key={[market?.id, category?.id, template, search].join('/')} route="listings" revision={revision}
+          query={{market: market?.id, category: category?.id, template:market?null:template, q: search}}
           empty="No listings here yet." render={items => <ul className="listing-list">
             {items.map(item => <li key={item.id}><article>
               {item.cover && <ListingPhoto photo={item.cover} />}
@@ -136,6 +146,7 @@ function Browse({open, revision}) {
                 event.preventDefault(); open(item.id);
               }}>{item.title}</a></h3>
               <p className="description">{item.description}</p>
+              <ListingTags tags={item.tags}/>
               <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{t(item.condition)}</span></p>
             </article></li>)}
           </ul>} />
@@ -156,6 +167,7 @@ function Listing({listing, account, signIn, openThread, changed}) {
     <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{t(item.condition)}</span></p>
     {item.photos?.length>0 && <div className="listing-gallery">{item.photos.map(photo=><ListingPhoto key={photo.id} photo={photo} size="detail"/>)}</div>}
     <p className="description">{item.description}</p>
+    <ListingTags tags={item.tags}/>
     {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
     {item.shipping&&<p>{t('Shipping available')}</p>}
     <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>

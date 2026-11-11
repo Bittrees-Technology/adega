@@ -46,6 +46,42 @@ export const categoryTemplates = Object.freeze({
   'office-business': {
     en: 'Office & Business', 'pt-PT': 'Escritório e Negócios', es: 'Oficina y empresa', fr: 'Bureau et entreprise', de: 'Büro und Gewerbe',
     'zh-CN': '办公与商务'
+  },
+  furniture: {
+    en: 'Furniture', 'pt-PT': 'Mobiliário', es: 'Muebles', fr: 'Mobilier', de: 'Möbel', 'zh-CN': '家具'
+  },
+  appliances: {
+    en: 'Appliances', 'pt-PT': 'Eletrodomésticos', es: 'Electrodomésticos', fr: 'Électroménager', de: 'Haushaltsgeräte', 'zh-CN': '家用电器'
+  },
+  'phones-tablets': {
+    en: 'Phones & Tablets', 'pt-PT': 'Telemóveis e Tablets', es: 'Teléfonos y tabletas', fr: 'Téléphones et tablettes', de: 'Handys und Tablets', 'zh-CN': '手机和平板电脑'
+  },
+  'cameras-audio': {
+    en: 'Cameras & Audio', 'pt-PT': 'Câmaras e Áudio', es: 'Cámaras y audio', fr: 'Photo et audio', de: 'Kameras und Audio', 'zh-CN': '相机和音响'
+  },
+  'baby-kids': {
+    en: 'Baby & Kids', 'pt-PT': 'Bebé e Criança', es: 'Bebés y niños', fr: 'Bébé et enfant', de: 'Baby und Kind', 'zh-CN': '母婴和儿童用品'
+  },
+  'pet-supplies': {
+    en: 'Pet Supplies', 'pt-PT': 'Artigos para Animais', es: 'Artículos para mascotas', fr: 'Accessoires pour animaux', de: 'Tierbedarf', 'zh-CN': '宠物用品'
+  },
+  'jewelry-watches': {
+    en: 'Jewelry & Watches', 'pt-PT': 'Joalharia e Relógios', es: 'Joyas y relojes', fr: 'Bijoux et montres', de: 'Schmuck und Uhren', 'zh-CN': '珠宝和手表'
+  },
+  'craft-supplies': {
+    en: 'Craft Supplies', 'pt-PT': 'Materiais para Artesanato', es: 'Materiales para manualidades', fr: 'Fournitures créatives', de: 'Bastelbedarf', 'zh-CN': '手工艺材料'
+  },
+  'bikes-mobility': {
+    en: 'Bicycles & Mobility', 'pt-PT': 'Bicicletas e Mobilidade', es: 'Bicicletas y movilidad', fr: 'Vélos et mobilité', de: 'Fahrräder und Mobilität', 'zh-CN': '自行车和出行用品'
+  },
+  'kitchen-dining': {
+    en: 'Kitchen & Dining', 'pt-PT': 'Cozinha e Mesa', es: 'Cocina y comedor', fr: 'Cuisine et arts de la table', de: 'Küche und Esszimmer', 'zh-CN': '厨房和餐具'
+  },
+  'beauty-care': {
+    en: 'Beauty & Personal Care', 'pt-PT': 'Beleza e Cuidados Pessoais', es: 'Belleza y cuidado personal', fr: 'Beauté et soins personnels', de: 'Schönheit und Körperpflege', 'zh-CN': '美容和个人护理'
+  },
+  'luggage-travel': {
+    en: 'Luggage & Travel', 'pt-PT': 'Bagagem e Viagem', es: 'Equipaje y viaje', fr: 'Bagages et voyage', de: 'Gepäck und Reisen', 'zh-CN': '行李和旅行用品'
   }
 });
 

@@ -18,3 +18,4 @@ GRANT USAGE ON ALL SEQUENCES IN SCHEMA kioski TO :"runtime_role";
 COMMIT;
 \ir 004_runtime_grants.sql
 \ir 006_runtime_grants.sql
+\ir 007_runtime_grants.sql

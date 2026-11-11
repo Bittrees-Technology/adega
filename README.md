@@ -6,10 +6,11 @@ arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
 The language menu supports English, European Portuguese, Spanish, French,
-German, and Simplified Chinese. It remembers the selection in the browser. Market owners can add any of the
-12 suggested categories or enter a custom name. Suggested categories have
-labels in every supported language. Custom names, listings, and messages keep their
-original wording.
+German, and Simplified Chinese. Market owners can add any of the 24 suggested
+goods categories or enter a custom name. Buyers can browse suggested categories
+across markets and see their labels in the selected language. Sellers can add up
+to five searchable tags to a listing and supply translations. If a tag has no
+translation for the selected language, buyers see its original label.
 
 Sellers can add external contact details from **Sell → Seller contact
 options**. Signed-in buyers can reveal the saved options on an active
@@ -65,6 +66,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/004_listing_workspace.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/005_listing_photo_bytes.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/006_listing_photo_ipfs.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/007_listing_tags.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

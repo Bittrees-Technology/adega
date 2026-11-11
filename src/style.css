@@ -62,6 +62,9 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .market-list span { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
 .tags { display: flex; flex-wrap: wrap; gap: .45rem; }
 .tags button { text-align: left; overflow-wrap: anywhere; }
+.listing-tags li { border: 1px solid var(--edge); border-radius: .4rem; padding: .2rem .5rem; overflow-wrap: anywhere; }
+.tag-editor { display: grid; gap: .55rem; padding-block: .65rem; border-block-start: 1px solid var(--edge); }
+.tag-editor button { justify-self: start; }
 .listing-list article { border-bottom: 1px solid var(--edge); padding: 1rem 0; }
 .listing-list article p { margin: .4rem 0; }
 .listing-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .8rem; }

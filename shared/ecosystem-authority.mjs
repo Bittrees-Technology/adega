@@ -1,5 +1,6 @@
 import {createPublicKey, verify, createHmac} from 'node:crypto';
 import {canonical} from './signed-action.mjs';
+import {validateAdministrationModel} from './administration-model.mjs';
 
 export const ECOSYSTEM_ENDPOINT='https://roles.bittrees.org/api/authority/ecosystem-decision';
 export const MAX_DECISION_AGE=5000;
@@ -11,7 +12,7 @@ export const ecosystemSources={
  news:{host:'news.bittrees.org',roles:['moderator','editor','admin','super_admin']},
  crm:{host:'crm.bittrees.org',roles:[]},autonote:{host:'autonote.bittrees.org',roles:[]},
  insights:{host:'insights.bittrees.org',roles:['administrator']},
- kioski:{host:'kioski.bittrees.org',roles:['owner','admin','catalog_manager']},
+ kioski:{host:'kioski.bittrees.org',roles:['catalog_manager']},
  mercado:{host:'mercado.bittrees.org',roles:['owner','admin','dealer_manager','support','catalog_manager','offer_manager','vendor_manager']},
  mail:{host:'mail.bittrees.org',roles:['super_admin','mail_admin','auditor']},
  tld:{host:'bittrees-tld.vercel.app',roles:[]},mcp:{host:'mcp.bittrees.org',roles:[]},
@@ -42,5 +43,6 @@ export function verifyEcosystemDecision(envelope,request,pem,now=Date.now()){
  if(d.unavailableTiers!==undefined&&(!Array.isArray(d.unavailableTiers)||new Set(d.unavailableTiers).size!==d.unavailableTiers.length||d.unavailableTiers.some(a=>!['tier.partner','tier.junior-partner','tier.associate'].includes(a)||d.actions.includes(a))))throw Error('Invalid tier availability');
  if(request.reviewerCandidates&&(!Array.isArray(d.reviewers)||new Set(d.reviewers).size!==d.reviewers.length||d.reviewers.some(w=>!request.reviewerCandidates.includes(w))||(!d.authoritative&&d.reviewers.length)))throw Error('Invalid reviewer routing');
  if(!request.reviewerCandidates&&d.reviewers!==undefined)throw Error('Unrequested reviewer routing');
+ validateAdministrationModel(d.administration,d,request);
  return d;
 }

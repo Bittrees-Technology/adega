@@ -8,6 +8,7 @@ import {ActionForm, api, Paged, path, price, Search, useResource} from './client
 import {LanguageSelect, LocaleProvider, useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
+import {RoleManagement} from './role-management.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -329,6 +330,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
+  const {result:roleAccess} = useResource(account && session.moderation ? 'roles/access' : null, sessionRevision);
   const changed = () => setRevision(previous => previous + 1);
   const refresh = () => setSessionRevision(previous => previous + 1);
   useSharedSignIn(sessionRevision, session !== null);
@@ -355,6 +357,7 @@ function App() {
         <button type="button" onClick={() => go('sell')}>{t('Sell')}</button>
         {account && <button type="button" onClick={() => openThread(null)}>{t('Inbox')}</button>}
         {account && session?.moderation && <button type="button" onClick={() => go('moderate')}>{t('Moderation')}</button>}
+        {account && roleAccess?.admin && <button type="button" onClick={() => go('roles')}>{t('Manage roles')}</button>}
         {account ? <button type="button" onClick={async () => {
           try {await api('auth/logout', {data: {}}); setThread(null); go('browse'); refresh();}
           catch (error) {setNotice(error.message);}
@@ -374,6 +377,7 @@ function App() {
       {view === 'sell' && account && <Sell {...{account, revision, changed: () => {changed(); refresh();}}} />}
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
       {view === 'moderate' && account && session.moderation && <Moderation />}
+      {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
     <footer className="site-footer">Kioski</footer>
   </>;

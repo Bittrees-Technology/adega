@@ -39,7 +39,8 @@ email and Roles integrations disabled.
 | Verified buyer | Contact a seller, read and reply in their own conversations |
 | Seller profile | Create markets, manage listings owned by the account, and read conversations for those listings |
 | Market owner | Add categories to the market |
-| Kioski catalog manager, admin, or owner | Hide or restore listings with an audit reason and a fresh signed Roles decision |
+| Kioski catalog manager or wallet Admin | Hide or restore listings with an audit reason and a fresh signed Roles decision |
+| Kioski wallet Superadmin | Assign or revoke Admin from Kioski, and prepare Superadmin requests for root Safe approval in TLD |
 
 A verified identity creates a Kioski account at first sign-in. Email and wallet
 identities are separate unless the user arrives through the same verified
@@ -84,10 +85,11 @@ account identities out of public catalog responses.
    in the broker registration. Enable shared sign-in after verifying both
    session directions and logout. The app can sign in locally while the broker
    registration is pending.
-5. For moderation, add `kioski.bittrees.org` to the Roles ecosystem source
-   registry with roles `owner`, `admin`, and `catalog_manager`. Register the
-   dedicated Kioski request public key, verify the Roles decision public key,
-   and have authorized Roles operators approve Kioski assignments separately.
+5. Register `kioski.bittrees.org` in Roles and enroll the Kioski project and
+   catalog manager definition in TLD. Install a dedicated Kioski request key,
+   its matching public key in Roles, and the Roles decision public key in
+   Kioski. Root Safe approval is required for Superadmin appointments. Roles
+   indexes finalized Admin and Superadmin events from the same registry.
    Decisions must apply to `ecosystem.kioski` and `project:kioski`. The
    Mercado scope and credentials are independent.
 6. Check the Vercel production commit and build output against the NAS release.

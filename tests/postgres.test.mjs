@@ -89,6 +89,10 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         audience: authority === 'mercado' ? 'mercado.bittrees.org' : 'kioski.bittrees.org',
         request, checkedAt, expiresAt: checkedAt + 5000, requiresPrivateOwnership: true,
         authoritative: true, enrolled: true, actions: ['role.catalog-manager']};
+      if (authority === 'superadmin') {
+        decision.actions = ['project.admin'];
+        decision.administration = {project:'kioski',model:'ecosystem',status:'current',roles:['superadmin','admin']};
+      }
       const signature = sign(null, Buffer.from(ecosystemDecisionMessage(decision)), keys.privateKey).toString('base64');
       return Response.json({decision, signature});
     }});
@@ -149,6 +153,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await email('auth/verify-email', {challenge: issued.challenge, code: code === '00000000' ? '11111111' : '00000000'}, 401);
       await email('auth/verify-email', {...issued, code});
       await email('auth/verify-email', {...issued, code}, 401);
+      assert.equal((await email('roles/access')).value.admin, false);
+      await email('roles/change', {role:'admin',action:'revoke',wallet:strangerWallet.address}, 403);
       await email('auth/logout', {});
       assert.equal((await email('session')).value.account, null);
       assert.equal((await email('sso/status')).value.action, null);
@@ -262,6 +268,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'}, 403);
       }
       authority = 'valid';
+      assert.equal((await stranger('roles/access')).value.admin, false);
       await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'});
       await anon('listing?id=' + listing.id, undefined, 404);
       await buyer('listing-contact?id=' + listing.id, undefined, 404);
@@ -271,6 +278,14 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await stranger('moderate', {id: listing.id, hidden: false, reason: 'Review complete'});
       await anon('listing?id=' + listing.id);
       assert.equal((await sql`SELECT count(*)::int AS n FROM kioski.moderation_audit`)[0].n, 2);
+      authority = 'superadmin';
+      assert.equal((await stranger('roles/access')).value.superadmin, true);
+      const change = {action:'revoke',wallet:buyerWallet.address};
+      assert.equal((await stranger('roles/change', {role:'admin',...change})).value.transaction.from,
+        strangerWallet.address.toLowerCase());
+      assert.equal((await stranger('roles/change', {role:'superadmin',...change})).value.controllerCall.value, '0');
+      authority = 'absent';
+      await stranger('roles/change', {role:'admin',...change}, 403);
     });
 
     await t.test('page cursors yield nonoverlapping results without a catalog-wide response', async () => {

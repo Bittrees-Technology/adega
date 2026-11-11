@@ -28,11 +28,11 @@ export function useLocale() {
   return useContext(Locale);
 }
 
-export function LanguageSelect() {
+export function LanguageSelect({onChange}) {
   const {locale, setLocale, t} = useLocale();
   return <label className="language-select">
     <span>{t('Language')}</span>
-    <select value={locale} onChange={event => setLocale(event.target.value)}>
+    <select value={locale} onChange={event=>{setLocale(event.target.value);onChange?.();}}>
       {Object.entries(languages).map(([key, label]) => <option key={key} value={key} lang={key}>{label}</option>)}
     </select>
   </label>;

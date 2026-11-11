@@ -1,5 +1,7 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  Account: ['Conta','Cuenta','Compte','Konto','账户'],
+  'Back to top': ['Voltar ao topo','Volver arriba','Retour en haut','Nach oben','返回顶部'],
   'Message seller': ['Enviar mensagem ao vendedor','Escribir al vendedor','Écrire au vendeur','Verkäufer kontaktieren','给卖家发消息'],
   'Use Kioski Chat to arrange payment and delivery with each seller.': ['Combine o pagamento e a entrega com cada vendedor no chat do Kioski.','Acuerda el pago y la entrega con cada vendedor en el chat de Kioski.','Convenez du paiement et de la livraison avec chaque vendeur dans le chat Kioski.','Vereinbare Zahlung und Lieferung mit jedem Verkäufer im Kioski-Chat.','通过 Kioski 聊天与各卖家商定付款和配送。'],
   'Email forwarding': ['Reencaminhamento por email','Reenvío por correo','Transfert par e-mail','E-Mail-Weiterleitung','电子邮件转发'],

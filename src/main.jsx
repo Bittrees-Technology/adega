@@ -5,13 +5,14 @@ import {createSiweMessage} from 'viem/siwe';
 import {LoginPanel, EmailSignIn, EthereumSignIn} from './shared/login/LoginPanel.jsx';
 import {useSharedSignIn} from '../shared/sso/useSharedSignIn.jsx';
 import {ActionForm, api, Paged, path, price, Search, useResource} from './client.jsx';
-import {LanguageSelect, LocaleProvider, useLocale} from './locale.jsx';
+import {LocaleProvider, useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
 import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
 import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
+import {SiteFooter,SiteHeader} from './site-chrome.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -338,7 +339,7 @@ function routeView(query) {
 }
 
 function App() {
-  const {locale,t} = useLocale();
+  const {t} = useLocale();
   const [view, setView] = useState(() => routeView(new URLSearchParams(location.search)));
   const [listing, setListing] = useState(() => new URLSearchParams(location.search).get('listing'));
   const [thread, setThread] = useState(() => new URLSearchParams(location.search).get('thread'));
@@ -376,24 +377,12 @@ function App() {
   }
   function openThread(value) {go('inbox',value);}
   const signIn = () => {setView('sign-in'); window.scrollTo(0, 0);};
+  async function signOut() {
+    try {await api('auth/logout',{data:{}});go('browse');refresh();}
+    catch(error) {setNotice(error.message);}
+  }
   return <>
-    <header className="masthead"><a className="wordmark" href="/" onClick={event => {event.preventDefault(); go('browse');}}>Kioski</a>
-      <nav aria-label={t('Main navigation')}>
-        <LanguageSelect />
-        <button type="button" onClick={() => go('browse')}>{t('Browse')}</button>
-        <button type="button" onClick={() => go('cart')} aria-current={view==='cart'?'page':undefined}>
-          {t('Cart')}{cart.entries.length>0&&' ('+new Intl.NumberFormat(locale).format(cart.entries.length)+')'}
-        </button>
-        <button type="button" onClick={() => go('sell')}>{t('Sell')}</button>
-        {account && <button type="button" onClick={() => openThread(null)}>{t('Inbox')}</button>}
-        {account && roleAccess?.moderation && <button type="button" onClick={() => go('moderate')}>{t('Moderation')}</button>}
-        {account && roleAccess?.admin && <button type="button" onClick={() => go('roles')}>{t('Manage roles')}</button>}
-        {account ? <button type="button" onClick={async () => {
-          try {await api('auth/logout', {data: {}}); setThread(null); go('browse'); refresh();}
-          catch (error) {setNotice(error.message);}
-        }}>{t('Sign out')}</button> : <button type="button" className="primary" onClick={signIn}>{t('Sign in')}</button>}
-      </nav>
-    </header>
+    <SiteHeader {...{view,account,go,signIn,signOut}} access={roleAccess} cartCount={cart.entries.length}/>
     <main>
       {notice && <p role="alert">{t(notice)}</p>}
       <p className={cart.notice?.visible?'cart-notice':'visually-hidden'} role="status">
@@ -414,7 +403,7 @@ function App() {
         <p role="status">{t('Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
-    <footer className="site-footer">Kioski</footer>
+    <SiteFooter go={go}/>
   </>;
 }
 

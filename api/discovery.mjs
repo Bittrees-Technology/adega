@@ -7,7 +7,7 @@ let sql;
 let template;
 
 function loadTemplate() {
-  template ??= readFile(new URL('../dist/index.html', import.meta.url), 'utf8').catch(error => {
+  template ??= readFile(new URL('../dist-server/index.html', import.meta.url), 'utf8').catch(error => {
     template = undefined;
     throw error;
   });

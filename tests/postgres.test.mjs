@@ -68,6 +68,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const sellerVerificationMigration = 'migrations/010_seller_channel_verification.sql';
     dbTool('psql',[...db,'-f',sellerVerificationMigration]);
     assert.match(dbTool('psql',[...db,'-f',sellerVerificationMigration]),/already applied/);
+    const socialMigration = 'migrations/011_social_contact_proofs.sql';
+    dbTool('psql',[...db,'-f',socialMigration]);
+    assert.match(dbTool('psql',[...db,'-f',socialMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -396,7 +399,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const route = 'listing-contact?id=' + listing.id;
       const shared = {
         email: 'sales+shop@example.org', whatsapp: '+12025550123', telegram: 'tools_shop',
-        wechat: 'tools_shop', sms: '+12025550124'
+        wechat: 'tools_shop', sms: '+12025550124', facebook:'https://www.facebook.com/profile.php?id=12345',
+        instagram:'https://www.instagram.com/tools.shop',twitter:'https://x.com/tools_shop'
       };
       await anon(route, undefined, 401);
       await buyer('seller-contact', undefined, 403);
@@ -408,8 +412,12 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('seller-contact', {version: 0, options: {telegram: 'https://t.me/tools_shop?text=hello'}}, 400);
       await seller('seller-contact', {version: 0, options: {wechat: 'not an id'}}, 400);
       await seller('seller-contact', {version: 0, options: {sms: '+12025550124?body=hello'}}, 400);
+      await seller('seller-contact', {version: 0, options: {facebook: 'https://facebook.com.evil.example/shop'}}, 400);
+      await seller('seller-contact', {version: 0, options: {instagram: 'https://instagram.com/p/Example'}}, 400);
+      await seller('seller-contact', {version: 0, options: {twitter: 'https://x.com/intent'}}, 400);
       const options = {...shared, whatsapp: 'https://wa.me/12025550123', telegram: 'https://t.me/tools_shop',
-        sms: '+1 (202) 555-0124'};
+        sms: '+1 (202) 555-0124',facebook:'https://m.facebook.com/people/Tools-Shop/12345/',
+        instagram:'@Tools.Shop',twitter:'https://twitter.com/Tools_Shop?s=21'};
       assert.deepEqual((await seller('seller-contact', {version: 0, options})).value, {options: shared, version: 1});
       assert.deepEqual((await buyer(route)).value, {options: shared});
       await seller('contact-email/send',{purpose:'seller',email:'unsaved@example.org'},409);
@@ -450,8 +458,31 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       authority='absent';
       assert.equal((await seller('seller-verification')).value.statuses.wechat,'code');
       await seller('seller-verification',{channel:'wechat',action:'verify',code:issued.code});
+      const socials = ['facebook','instagram','twitter'];
+      for (const channel of socials) await seller('seller-verification',{channel,action:'start'});
+      const manualQueue = 'seller-verification/manual-queue';
+      await seller(manualQueue,undefined,403);
+      authority='superadmin';
+      assert.deepEqual((await seller(manualQueue)).value,{requests:[]});
+      const requests = (await stranger(manualQueue)).value.requests;
+      assert.deepEqual(requests.map(request=>request.channel).sort(),socials);
+      assert.deepEqual((await stranger(queue)).value,{requests:[]});
+      const proofs = {};
+      for (const request of requests) {
+        assert.equal(request.target,shared[request.channel]);
+        await stranger(queue,{id:request.id},409);
+        const proof = (await stranger(manualQueue,{id:request.id})).value;
+        assert.equal(proof.channel,request.channel);
+        assert.equal(proof.target,request.target);
+        proofs[proof.channel] = proof.code;
+      }
+      authority='absent';
+      const wrongSocialCode = proofs.facebook===proofs.twitter ?
+        (proofs.twitter==='00000000'?'11111111':'00000000') : proofs.facebook;
+      await seller('seller-verification',{channel:'twitter',action:'verify',code:wrongSocialCode},401);
+      for (const channel of socials) await seller('seller-verification',{channel,action:'verify',code:proofs[channel]});
       assert.deepEqual((await buyer(route)).value,{options:shared,emailVerified:true,
-        verifiedChannels:['sms','telegram','wechat','whatsapp']});
+        verifiedChannels:['facebook','instagram','sms','telegram','twitter','wechat','whatsapp']});
       assert.equal((await anon('listing?id=' + listing.id)).value.contact_options, undefined);
       assert.deepEqual((await stranger('seller-contact?id=' + listing.id)).value, initial);
       await seller('seller-contact', {version: 1, options: {wechat: shared.wechat}});

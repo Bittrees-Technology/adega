@@ -11,7 +11,7 @@ import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
-import {WechatVerificationQueue} from './seller-verification.jsx';
+import {ManualVerificationQueue} from './seller-verification.jsx';
 import {listingPath,marketPath,publicRoute} from '../shared/public-routes.mjs';
 import './style.css';
 
@@ -329,7 +329,7 @@ function Moderation({canVerifyContacts}) {
       <label>{t('Reason')}<textarea name="reason" required minLength={2} maxLength={500} /></label>
     </ActionForm>
     <SpamReports/>
-    {canVerifyContacts&&<WechatVerificationQueue/>}
+    {canVerifyContacts&&<ManualVerificationQueue/>}
   </section>;
 }
 

@@ -1,8 +1,10 @@
 import React,{useState} from 'react';
 import {ActionForm,api,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
+import {socialProfileLink,socialProfiles} from '../shared/social-profiles.mjs';
 
-const methods = {whatsapp:'WhatsApp',telegram:'Telegram',wechat:'WeChat ID',sms:'Text message (SMS)'};
+const methods = {whatsapp:'WhatsApp',telegram:'Telegram',wechat:'WeChat ID',sms:'Text message (SMS)',
+  ...Object.fromEntries(Object.entries(socialProfiles).map(([key,profile])=>[key,profile.label]))};
 
 export function SellerChannelVerification({options}) {
   const {t} = useLocale();
@@ -18,10 +20,11 @@ export function SellerChannelVerification({options}) {
     {result&&savedChannels.map(channel=>{
       const state = result.statuses[channel];
       return <section className="subsection" key={channel}>
-        <h4>{t(methods[channel])} · {options[channel]}</h4>
+        <h4>{t(methods[channel])}</h4>
+        <p>{options[channel]}</p>
         {state==='verified' ? <p>{t('Ownership verified')}</p> :
           !result.available[channel] ? <p>{t('Contact verification is unavailable.')}</p> : <>
-          {state==='waiting'&&<p>{t('A Kioski admin will send a code to this WeChat ID.')}</p>}
+          {state==='waiting'&&<p>{t('A Kioski admin will send a code to this contact on its platform.')}</p>}
           {state==='pending'&&telegramUrl&&<p><a href={telegramUrl} target="_blank" rel="noreferrer">
             {t('Open Telegram and press Start')}</a></p>}
           {state==='code'&&<ActionForm button="Verify contact" onSubmit={async ({code})=>{
@@ -43,26 +46,35 @@ export function SellerChannelVerification({options}) {
   </div>;
 }
 
-export function WechatVerificationQueue() {
+export function ManualVerificationQueue() {
   const {t} = useLocale();
   const [revision,setRevision] = useState(0);
   const [delivery,setDelivery] = useState(null);
-  const {result,error} = useResource('seller-verification/wechat-queue',revision);
+  const route = 'seller-verification/manual-queue';
+  const {result,error} = useResource(route,revision);
   return <section className="subsection">
-    <h2>{t('WeChat verification requests')}</h2>
+    <h2>{t('Contact verification requests')}</h2>
     {error&&<p role="alert">{t(error)}</p>}
     {delivery&&<div role="status">
-      <p>{t('Send this code through WeChat to the exact ID below. It expires in 30 minutes.')}</p>
-      <p><strong>{delivery.target}</strong> · <code>{delivery.code}</code></p>
+      <p>{t('Send this code through the named platform to the exact contact below. It expires in 30 minutes.')}</p>
+      <VerificationTarget request={delivery} />
+      <p><code>{delivery.code}</code></p>
       <button type="button" onClick={()=>setDelivery(null)}>{t('Done')}</button>
     </div>}
     {!delivery&&result&&result.requests.length===0&&<p>{t('No pending requests.')}</p>}
-    {!delivery&&result?.requests.map(request=><ActionForm key={request.id} button="Get WeChat code" onSubmit={async ()=>{
-      setDelivery(await api('seller-verification/wechat-queue',{data:{id:request.id}}));
+    {!delivery&&result?.requests.map(request=><ActionForm key={request.id} button="Get verification code" onSubmit={async ()=>{
+      setDelivery(await api(route,{data:{id:request.id}}));
       setRevision(value=>value+1);
     }}>
-      <p><strong>{request.target}</strong></p>
+      <VerificationTarget request={request} />
     </ActionForm>)}
     <button type="button" onClick={()=>setRevision(value=>value+1)}>{t('Reload')}</button>
   </section>;
+}
+
+function VerificationTarget({request}) {
+  const {t} = useLocale();
+  const url = socialProfileLink(request.channel,request.target);
+  return <p><strong>{t(methods[request.channel])}</strong> · {url
+    ? <a href={url} target="_blank" rel="noreferrer">{url}</a> : request.target}</p>;
 }

@@ -3,6 +3,7 @@ import {ActionForm, api, path, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {ContactEmailVerification} from './email-verification.jsx';
 import {SellerChannelVerification} from './seller-verification.jsx';
+import {socialProfileLink,socialProfiles} from '../shared/social-profiles.mjs';
 
 const channels = [
   {key: 'email', label: 'Email', field: 'Contact email', inputMode: 'email', placeholder: 'seller@example.org',
@@ -16,7 +17,10 @@ const channels = [
     link: value => 'https://t.me/' + value},
   {key: 'wechat', label: 'WeChat ID', field: 'WeChat ID'},
   {key: 'sms', label: 'Text message (SMS)', field: 'SMS number', inputMode: 'tel', placeholder: '+12025550123',
-    link: value => 'sms:' + value}
+    link: value => 'sms:' + value},
+  ...Object.entries(socialProfiles).map(([key,{label,field,placeholder}])=>({
+    key,label,field,placeholder,link:value=>socialProfileLink(key,value)
+  }))
 ];
 
 function ContactForm({initial,canVerifyEmail}) {

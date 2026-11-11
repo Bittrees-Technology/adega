@@ -27,9 +27,11 @@ outbound email quota. Messages are saved in chat even when email is unavailable.
 Sellers can separately verify saved contact methods. Each proof applies to the
 exact saved value and channel. Changing or clearing a value revokes its proof.
 
-- **WeChat.** In Moderation, a Kioski administrator gets a single-use code
-  and sends it manually through WeChat to the exact ID on the request.
-  The seller enters the code in Seller contact options. Codes expire in 30 minutes.
+- **WeChat, Facebook, Instagram, and X.** In Moderation → Contact verification
+  requests, a Kioski administrator gets a single-use code and sends it as a
+  private message through the named platform to the exact saved contact.
+  The seller enters it in Seller contact options. Codes expire in 30 minutes.
+  If the profile cannot receive a direct message, its ownership stays unverified.
 - **Telegram.** Configure `KIOSKI_TELEGRAM_BOT_USERNAME` and
   `KIOSKI_TELEGRAM_WEBHOOK_SECRET` and register the bot's webhook at
   `/api/seller-verification/telegram` with that secret and message updates.
@@ -96,6 +98,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/008_chat_safety.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/009_contact_email.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/010_seller_channel_verification.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/011_social_contact_proofs.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

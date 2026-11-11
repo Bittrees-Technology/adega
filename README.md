@@ -15,7 +15,14 @@ translation for the selected language, buyers see its original label.
 Sellers can add external contact details from **Sell → Seller contact
 options**. Signed-in buyers can reveal the saved options on an active
 listing. Clear a field and save to remove it. The settings are independent
-of the seller’s sign-in email. Kioski Chat remains available on listings.
+of the seller’s sign-in email. The buyer cart opens Kioski Chat first.
+
+From an inbox conversation, sellers can block a buyer across their listings
+and report a selected incoming message. The report queue is available to
+authorized Kioski moderators and includes the selected message and reason.
+Email-authenticated accounts can turn on forwarding in the inbox. Copies go
+to the verified sign-in address, and forwarding shares Kioski's existing
+outbound email quota. Messages are saved in chat even when email is unavailable.
 
 ## Local validation
 
@@ -67,6 +74,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/005_listing_photo_bytes.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/006_listing_photo_ipfs.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/007_listing_tags.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/008_chat_safety.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

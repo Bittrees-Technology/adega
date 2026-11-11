@@ -106,7 +106,7 @@ export function BuyerCart({cart,open,browse,revision}) {
       <button type="button" onClick={()=>setAttempt(value=>value+1)}>{t('Retry')}</button>
     </>}
     {ids&&result&&!error&&<>
-      {groups.size>0&&<p className="muted">{t('Open an item to arrange payment and delivery with its seller.')}</p>}
+      {groups.size>0&&<p className="muted">{t('Use Kioski Chat to arrange payment and delivery with each seller.')}</p>}
       {[...groups].map(([group,items])=><section key={group} className="cart-group">
         <h2>{items[0].seller_name}</h2>
         <ul className="cart-items">
@@ -121,6 +121,11 @@ export function BuyerCart({cart,open,browse,revision}) {
               <span className="muted">{item.market}</span>
             </div>
             <strong>{price(item,locale)}</strong>
+            <a className="cart-message" href={'?listing='+item.id+'#chat'} onClick={event=>{
+              if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+              event.preventDefault();
+              open(item.id,true);
+            }}>{t('Message seller')}</a>
             <button type="button" aria-label={t('Remove from cart')+' ('+item.title+')'}
               onClick={()=>cart.remove(item.id)}>{t('Remove')}</button>
           </li>)}

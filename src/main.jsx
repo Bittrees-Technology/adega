@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {getAddress, stringToHex} from 'viem';
 import {createSiweMessage} from 'viem/siwe';
@@ -11,6 +11,7 @@ import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx
 import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
 import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
+import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -161,6 +162,13 @@ function Listing({listing, account, signIn, openThread, changed, cart}) {
   const {locale, t} = useLocale();
   const {result: item, error} = useResource(path('listing', {id: listing}));
   const [messageId] = useState(() => crypto.randomUUID());
+  const chat = useRef(null);
+  useEffect(() => {
+    if (item&&location.hash==='#chat') {
+      chat.current?.focus({preventScroll:true});
+      chat.current?.scrollIntoView({block:'start'});
+    }
+  },[item,account]);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!item) return <p role="status">{t('Loading listing…')}</p>;
   return <article className="panel">
@@ -174,8 +182,8 @@ function Listing({listing, account, signIn, openThread, changed, cart}) {
     {item.shipping&&<p>{t('Shipping available')}</p>}
     <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
     <CartButton item={item} cart={cart}/>
-    <section className="subsection">
-      <h2>{t('Contact seller')}</h2>
+    <section className="subsection" id="chat" ref={chat} tabIndex={-1}>
+      <h2>{t('Kioski Chat')}</h2>
       {account ? <><ActionForm button="Send message" onSubmit={async data => {
         const value = await api('contact', {data: {listing, messageId, message: data.message}});
         changed(); openThread(value.thread_id);
@@ -275,8 +283,10 @@ function Inbox({thread, openThread, revision, changed}) {
   const {locale, t} = useLocale();
   const [before, setBefore] = useState(null);
   const [messageId, setMessageId] = useState(() => crypto.randomUUID());
+  const [reportMessage,setReportMessage] = useState(null);
   const {result, error} = useResource(thread ? path('thread', {id: thread, before}) : null, revision);
   return <section className="panel"><h1>{t('Inbox')}</h1>
+    {!thread&&<ForwardingSettings/>}
     {!thread ? <Paged route="inbox" revision={revision} empty="You have no conversations yet."
       render={items => <ul className="plain-list">{items.map(item => <li key={item.id}>
         <button type="button" onClick={() => openThread(item.id)}>{item.title}</button>
@@ -291,15 +301,19 @@ function Inbox({thread, openThread, revision, changed}) {
           <span>{t(item.mine ? 'You' : result.buying ? 'Seller' : 'Buyer')}</span>
           <p>{item.body}</p>
           <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleString(locale)}</time>
+          {!result.buying&&!item.mine&&!result.reported&&<button type="button" className="report-message"
+            onClick={()=>setReportMessage(item)}>{t('Report spam')}</button>}
         </li>)}</ul>
         {result.next && <button type="button" onClick={() => setBefore(result.next)}>{t('Older messages')}</button>}
         {before && <button type="button" onClick={() => setBefore(null)}>{t('Latest messages')}</button>}
-        <ActionForm button="Send reply" complete="Message sent." onSubmit={async (data, form) => {
+        {result.blocked&&<p role="status">{t('Messaging is blocked for this conversation.')}</p>}
+        {!result.blocked&&<ActionForm button="Send reply" complete="Message sent." onSubmit={async (data, form) => {
           await api('reply', {data: {...data, thread, messageId}}); form.reset();
           setBefore(null); setMessageId(crypto.randomUUID()); changed();
         }}>
           <label>{t('Reply')}<textarea name="message" required minLength={2} maxLength={2000} rows={3} /></label>
-        </ActionForm>
+        </ActionForm>}
+        {!result.buying&&<SellerChatControls {...{thread,result,changed,reportMessage}} clearReport={()=>setReportMessage(null)}/>}
       </>}
     </>}
   </section>;
@@ -315,14 +329,19 @@ function Moderation() {
       <label>{t('Visibility')}<select name="action"><option value="hide">{t('Hide')}</option><option value="restore">{t('Restore')}</option></select></label>
       <label>{t('Reason')}<textarea name="reason" required minLength={2} maxLength={500} /></label>
     </ActionForm>
+    <SpamReports/>
   </section>;
+}
+
+function routeView(query) {
+  return query.has('thread')?'inbox':query.has('cart')?'cart':'browse';
 }
 
 function App() {
   const {locale,t} = useLocale();
-  const [view, setView] = useState(() => new URLSearchParams(location.search).has('cart')?'cart':'browse');
+  const [view, setView] = useState(() => routeView(new URLSearchParams(location.search)));
   const [listing, setListing] = useState(() => new URLSearchParams(location.search).get('listing'));
-  const [thread, setThread] = useState(null);
+  const [thread, setThread] = useState(() => new URLSearchParams(location.search).get('thread'));
   const [revision, setRevision] = useState(0);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [notice, setNotice] = useState('');
@@ -339,19 +358,23 @@ function App() {
     const update = () => {
       const query = new URLSearchParams(location.search);
       setListing(query.get('listing'));
-      setView(query.has('cart')?'cart':'browse');
+      setThread(query.get('thread'));
+      setView(routeView(query));
     };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
   }, []);
 
-  function go(next, item = null) {
-    const target = item ? '/?listing=' + encodeURIComponent(item) : next==='cart'? '/?cart=1' : '/';
-    if (location.pathname + location.search !== target) history.pushState(null, '', target);
-    setView(next); setListing(item);
+  function go(next, item = null, chat = false) {
+    const target = item ? '/?'+(next==='inbox'?'thread':'listing')+'='+encodeURIComponent(item)+(chat?'#chat':'') :
+      next==='cart'? '/?cart=1' : '/';
+    if (location.pathname + location.search + location.hash !== target) history.pushState(null, '', target);
+    setView(next);
+    setListing(next==='browse'?item:null);
+    setThread(next==='inbox'?item:null);
     window.scrollTo(0, 0);
   }
-  function openThread(value) {setThread(value); go('inbox');}
+  function openThread(value) {go('inbox',value);}
   const signIn = () => {setView('sign-in'); window.scrollTo(0, 0);};
   return <>
     <header className="masthead"><a className="wordmark" href="/" onClick={event => {event.preventDefault(); go('browse');}}>Kioski</a>
@@ -380,7 +403,7 @@ function App() {
         <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
         <Listing key={listing} {...{listing, account, signIn, openThread, changed, cart}} />
       </> : <Browse open={id => go('browse', id)} revision={revision} cart={cart} />)}
-      {view==='cart'&&<BuyerCart cart={cart} open={id=>go('browse',id)} browse={()=>go('browse')} revision={revision}/>}
+      {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}
       {signInView && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
         onSignIn={() => {if (view === 'sign-in') setView('browse'); refresh();}} /></div>}

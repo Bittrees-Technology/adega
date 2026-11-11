@@ -58,6 +58,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const tagsMigration = 'migrations/007_listing_tags.sql';
     dbTool('psql',[...db,'-f',tagsMigration]);
     assert.match(dbTool('psql',[...db,'-f',tagsMigration]),/already applied/);
+    const safetyMigration = 'migrations/008_chat_safety.sql';
+    dbTool('psql',[...db,'-f',safetyMigration]);
+    assert.match(dbTool('psql',[...db,'-f',safetyMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -74,6 +77,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const mockCid = 'bafkreifql7zx5tfo4mns6t6zgajvxagyg7feo6s2h2oilzpc7bclbd2uaa';
     const pinToken = 'synthetic-kioski-pin-token-for-tests';
     let code;
+    const forwarded = [];
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
@@ -97,6 +101,10 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         assert.equal(options.headers.authorization, 'Bearer synthetic-resend-key');
         const email = JSON.parse(options.body);
         assert.equal(email.from, 'Kioski <signin@bittrees.org>');
+        if (options.headers['idempotency-key']) {
+          forwarded.push(email);
+          return Response.json({id:'synthetic-forward'});
+        }
         assert.equal(email.subject, 'O seu código de acesso ao Kioski');
         code = email.text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});
@@ -406,6 +414,51 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(second.items.length, 2);
       assert.equal(new Set([...first.items, ...second.items].map(item => item.id)).size, 26);
       await anon('listings?before=9999999999999999999', undefined, 400);
+    });
+
+    await t.test('seller blocks apply across listings, reports limit evidence, and email forwarding is opt-in', async () => {
+      await anon('chat-forward',undefined,401);
+      await seller('chat-forward',{enabled:true},403);
+      const issued=(await email('auth/email',{email:'buyer@example.org',locale:'pt-PT'})).value;
+      await email('auth/verify-email',{...issued,code});
+      assert.deepEqual((await email('chat-forward')).value,{eligible:true,enabled:false});
+      await email('chat-forward',{enabled:true});
+      const spam={listing:listing.id,message:'Unwanted sales message',messageId:randomUUID()};
+      const thread=(await email('contact',spam,201)).value.thread_id;
+      const reply={thread,message:'Only the recipient gets this copy.',messageId:randomUUID()};
+      await seller('reply',reply,201);
+      await seller('reply',reply,201);
+      assert.equal(forwarded.length,1);
+      assert.equal(forwarded[0].to,'buyer@example.org');
+      assert.match(forwarded[0].text,new RegExp(thread));
+      assert.match(forwarded[0].text,/Only the recipient gets this copy/);
+      await email('chat-forward',{enabled:false});
+      await seller('reply',{...reply,messageId:randomUUID()},201);
+      assert.equal(forwarded.length,1);
+      await email('chat-block',{thread,blocked:true},404);
+      await stranger('chat-report',{thread,message:spam.messageId,reason:'Spam'},404);
+      await seller('chat-report',{thread,message:reply.messageId,reason:'Spam'},404);
+      await seller('chat-report',{thread,message:spam.messageId,reason:'Spam'});
+      await seller('chat-report',{thread,message:spam.messageId,reason:'Spam'});
+      await seller('chat-block',{thread,blocked:true});
+      const other=(await anon('listings')).value.items.find(item=>item.id!==listing.id);
+      await email('contact',{...spam,listing:other.id,messageId:randomUUID()},404);
+      await email('reply',{...reply,messageId:randomUUID()},404);
+      await email('listing-contact?id='+other.id,undefined,404);
+      assert.equal((await email('thread?id='+thread)).value.blocked,true);
+      assert.equal((await seller('thread?id='+thread)).value.reported,true);
+      await stranger('spam-reports',undefined,403);
+      authority='valid';
+      const reports=(await stranger('spam-reports')).value.items;
+      assert.equal(reports.length,1);
+      assert.equal(reports[0].message_excerpt,spam.message);
+      assert.equal(reports[0].buyer_id,undefined);
+      assert.match(reports[0].account_reference,/^[a-f0-9]{16}$/);
+      await stranger('review-report',{id:reports[0].id});
+      assert.deepEqual((await stranger('spam-reports')).value.items,[]);
+      authority='absent';
+      await seller('chat-block',{thread,blocked:false});
+      await email('reply',{...reply,messageId:randomUUID()},201);
     });
 
     await t.test('cart resolves only public listings and groups by seller without exposing private identities', async () => {

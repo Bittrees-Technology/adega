@@ -6,7 +6,7 @@ arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
 The language menu supports English, European Portuguese, Spanish, French,
-German, and Simplified Chinese. Market owners can add any of the 24 suggested
+German, and Simplified Chinese. Market owners can add any of the 32 suggested
 goods categories or enter a custom name. Buyers can browse suggested categories
 across markets and see their labels in the selected language. Sellers can add up
 to five searchable tags to a listing and supply translations. If a tag has no

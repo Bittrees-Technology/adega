@@ -82,6 +82,38 @@ export const categoryTemplates = Object.freeze({
   },
   'luggage-travel': {
     en: 'Luggage & Travel', 'pt-PT': 'Bagagem e Viagem', es: 'Equipaje y viaje', fr: 'Bagages et voyage', de: 'Gepäck und Reisen', 'zh-CN': '行李和旅行用品'
+  },
+  'handmade-goods': {
+    en: 'Handmade Goods', 'pt-PT': 'Produtos Artesanais', es: 'Productos artesanales', fr: 'Créations artisanales', de: 'Handgemachte Waren',
+    'zh-CN': '手工制品'
+  },
+  'vintage-antiques': {
+    en: 'Vintage & Antiques', 'pt-PT': 'Vintage e Antiguidades', es: 'Vintage y antigüedades', fr: 'Vintage et antiquités', de: 'Vintage und Antiquitäten',
+    'zh-CN': '复古物品与古董'
+  },
+  'plants-seeds': {
+    en: 'Plants & Seeds', 'pt-PT': 'Plantas e Sementes', es: 'Plantas y semillas', fr: 'Plantes et graines', de: 'Pflanzen und Saatgut',
+    'zh-CN': '植物和种子'
+  },
+  'building-materials': {
+    en: 'Building Materials', 'pt-PT': 'Materiais de Construção', es: 'Materiales de construcción', fr: 'Matériaux de construction', de: 'Baustoffe',
+    'zh-CN': '建筑材料'
+  },
+  'video-games-consoles': {
+    en: 'Video Games & Consoles', 'pt-PT': 'Videojogos e Consolas', es: 'Videojuegos y consolas', fr: 'Jeux vidéo et consoles', de: 'Videospiele und Konsolen',
+    'zh-CN': '电子游戏和游戏机'
+  },
+  lighting: {
+    en: 'Lighting', 'pt-PT': 'Iluminação', es: 'Iluminación', fr: 'Éclairage', de: 'Beleuchtung',
+    'zh-CN': '灯具与照明'
+  },
+  'sewing-textiles': {
+    en: 'Sewing & Textiles', 'pt-PT': 'Costura e Têxteis', es: 'Costura y textiles', fr: 'Couture et textiles', de: 'Nähen und Textilien',
+    'zh-CN': '缝纫与纺织品'
+  },
+  'vinyl-records': {
+    en: 'Vinyl Records', 'pt-PT': 'Discos de Vinil', es: 'Discos de vinilo', fr: 'Disques vinyles', de: 'Schallplatten',
+    'zh-CN': '黑胶唱片'
   }
 });
 

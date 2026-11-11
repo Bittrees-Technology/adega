@@ -216,7 +216,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
       price: '125.00', currency: 'EUR', condition: 'used'};
     await t.test('seller accounts, independent markets, indexed browse and listing ownership', async () => {
-      assert.equal(Object.keys(categoryTemplates).length, 24);
+      assert.equal(Object.keys(categoryTemplates).length, 32);
       const legacy = (await anon('market?slug=legacy')).value;
       const legacyCategory = (await anon('categories?market=' + legacy.id)).value.items[0];
       assert.equal(legacyCategory.template_key, null);
@@ -241,6 +241,11 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(categoryLabel(category.name, category.template_key, 'pt-PT'), 'Ferramentas e Bricolage');
       await seller('categories', {market: market.id, template: 'tools-diy'}, 409);
       const another = (await stranger('markets', {slug: 'music', name: 'Music', description: 'Musical gear.'}, 201)).value;
+      const vinyl = (await stranger('categories', {market: another.id, template: 'vinyl-records'}, 201)).value;
+      assert.equal(vinyl.name, 'Vinyl Records');
+      assert.equal(categoryLabel(vinyl.name, vinyl.template_key, 'zh-CN'), '黑胶唱片');
+      assert.deepEqual((await anon('categories?market=' + another.id)).value.items.map(item => item.template_key),
+        ['vinyl-records']);
       await seller('listings', {...details, market: another.id, category: category.id}, 400);
       await seller('listings', {...details, price: '5e2', market: market.id, category: category.id}, 400);
       listing = (await seller('listings', {...details, market: market.id, category: category.id, seller_id: randomUUID()}, 201)).value;

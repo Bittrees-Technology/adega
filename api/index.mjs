@@ -7,6 +7,7 @@ const origin = 'https://kioski.bittrees.org';
 let app;
 
 export default async function handler(req, res) {
+  if (new URL(req.url, origin).pathname !== '/api/listing-photo') res.setHeader('X-Robots-Tag', 'noindex');
   // A deployment alias is not an authentication origin.
   if (req.headers.host !== new URL(origin).host) return send(result({error: 'Use kioski.bittrees.org'}, 403), res);
   try {

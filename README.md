@@ -137,3 +137,24 @@ read gateway and use the existing photo endpoint on load failure. Public CIDs
 may remain readable outside Kioski after removal. Drafts and unattached uploads
 are excluded. Existing published listings without CIDs use the database path
 until their next edit or resume.
+## Search discovery
+
+The public homepage, market pages at `/markets/<slug>`, and active listings at
+`/listings/<id>` return readable HTML, canonical URLs, and page-specific
+metadata. Listing metadata uses public catalog fields and public photos only.
+Cart and inbox entry points carry `noindex`. Existing query-string market and
+listing links redirect to their canonical paths.
+
+- `/robots.txt` advertises the sitemap and keeps API routes out of the crawl
+  surface apart from public listing images.
+- `/sitemap.xml` includes markets and active, unmoderated listings. It switches
+  to a sitemap index as the catalog grows.
+- `/llms.txt` describes the public marketplace and points to the same sitemap.
+  Search and AI crawlers can also read the public HTML directly.
+
+Submit `https://kioski.bittrees.org/sitemap.xml` through the verified Google
+Search Console property. Use URL Inspection to check the homepage and an active
+listing, then review indexing coverage and Core Web Vitals once Google has
+collected data. Listing titles and descriptions are seller-authored. The
+language selector translates the interface while these listings keep a single
+canonical URL.

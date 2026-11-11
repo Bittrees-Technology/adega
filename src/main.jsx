@@ -1,7 +1,5 @@
 import React, {useEffect, useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {getAddress, stringToHex} from 'viem';
-import {createSiweMessage} from 'viem/siwe';
 import {LoginPanel, EmailSignIn, EthereumSignIn} from './shared/login/LoginPanel.jsx';
 import {useSharedSignIn} from '../shared/sso/useSharedSignIn.jsx';
 import {ActionForm, api, Paged, path, price, Search, useResource} from './client.jsx';
@@ -13,6 +11,7 @@ import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
+import {listingPath,marketPath,publicRoute} from '../shared/public-routes.mjs';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -52,12 +51,10 @@ function SignIn({methods, onSignIn}) {
     if (!provider?.request) throw Error('Open Kioski in a browser with an Ethereum wallet.');
     const [address] = await provider.request({method: 'eth_requestAccounts'});
     if (!address) throw Error('Select an account in your wallet.');
-    const challenge = await api('auth/nonce', {data: {}});
-    const message = createSiweMessage({address: getAddress(address), domain: challenge.domain,
-      uri: challenge.uri, version: '1', chainId: 1, nonce: challenge.nonce, issuedAt: new Date(challenge.issuedAt),
-      statement: 'Sign in to Kioski.'});
-    const signature = await provider.request({method: 'personal_sign', params: [stringToHex(message), address]});
-    await api('auth/wallet', {data: {message, signature}});
+    const [{signInProof}, challenge] = await Promise.all([
+      import('./wallet-sign-in.mjs'), api('auth/nonce', {data: {}})
+    ]);
+    await api('auth/wallet', {data: await signInProof(provider, address, challenge)});
     onSignIn();
   })} /> : null;
   const returnTo = location.pathname + location.search;
@@ -76,7 +73,7 @@ function MarketPicker({market, select, owned = false, revision}) {
   const [search, setSearch] = useState('');
   return <div className="picker">
     {market ? <div className="selected-market"><p><strong>{market.name}</strong></p><p>{market.description}</p>
-      {!owned && <a href={'?market=' + market.slug}>{t('Market page')}</a>}
+      {!owned && <a href={marketPath(market.slug)}>{t('Market page')}</a>}
       <button type="button" onClick={() => select(null)}>{t('Change market')}</button></div> :
       <>{!owned && <Search label={t('Find a market')} onSearch={setSearch} />}
         <Paged key={search} route={owned ? 'my-markets' : 'markets'} query={{q: search}} cursor="after" revision={revision}
@@ -100,7 +97,7 @@ function CategoryPicker({market, category, select, revision}) {
 
 function Browse({open, revision, cart}) {
   const {locale, t} = useLocale();
-  const [address, setAddress] = useState(() => new URLSearchParams(location.search).get('market'));
+  const [address, setAddress] = useState(() => publicRoute(location).market);
   const selected = useResource(address ? path('market', {slug: address}) : null);
   const [picked, setPicked] = useState(null);
   const market = picked || selected.result;
@@ -108,7 +105,7 @@ function Browse({open, revision, cart}) {
   const [template, setTemplate] = useState('');
   const [search, setSearch] = useState('');
   function selectMarket(value) {
-    history.replaceState(null, '', value ? '?market=' + value.slug : '/');
+    history.replaceState(null, '', value ? marketPath(value.slug) : '/');
     setAddress(null);
     setPicked(value);
     setCategory(null);
@@ -144,7 +141,7 @@ function Browse({open, revision, cart}) {
             {items.map(item => <li key={item.id}><article>
               {item.cover && <ListingPhoto photo={item.cover} />}
               <p className="muted">{item.market} / {categoryLabel(item.category, item.category_template, locale)}</p>
-              <h3><a href={'?listing=' + item.id} onClick={event => {
+              <h3><a href={listingPath(item.id)} onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                 event.preventDefault(); open(item.id);
               }}>{item.title}</a></h3>
@@ -341,7 +338,8 @@ function routeView(query) {
 function App() {
   const {t} = useLocale();
   const [view, setView] = useState(() => routeView(new URLSearchParams(location.search)));
-  const [listing, setListing] = useState(() => new URLSearchParams(location.search).get('listing'));
+  const [listing, setListing] = useState(() => publicRoute(location).listing);
+  const [browseRevision, resetBrowse] = useState(0);
   const [thread, setThread] = useState(() => new URLSearchParams(location.search).get('thread'));
   const [revision, setRevision] = useState(0);
   const [sessionRevision, setSessionRevision] = useState(0);
@@ -358,21 +356,23 @@ function App() {
   useEffect(() => {
     const update = () => {
       const query = new URLSearchParams(location.search);
-      setListing(query.get('listing'));
+      setListing(publicRoute(location).listing);
       setThread(query.get('thread'));
       setView(routeView(query));
+      resetBrowse(value => value + 1);
     };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
   }, []);
 
   function go(next, item = null, chat = false) {
-    const target = item ? '/?'+(next==='inbox'?'thread':'listing')+'='+encodeURIComponent(item)+(chat?'#chat':'') :
+    const target = item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
       next==='cart'? '/?cart=1' : '/';
     if (location.pathname + location.search + location.hash !== target) history.pushState(null, '', target);
     setView(next);
     setListing(next==='browse'?item:null);
     setThread(next==='inbox'?item:null);
+    if (next==='browse'&&!item) resetBrowse(value => value + 1);
     window.scrollTo(0, 0);
   }
   function openThread(value) {go('inbox',value);}
@@ -391,7 +391,7 @@ function App() {
       {view === 'browse' && (listing ? <>
         <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
         <Listing key={listing} {...{listing, account, signIn, openThread, changed, cart}} />
-      </> : <Browse open={id => go('browse', id)} revision={revision} cart={cart} />)}
+      </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} />)}
       {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}
       {signInView && session && !account && <div className="sign-in"><SignIn methods={session.signIn}

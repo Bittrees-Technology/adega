@@ -3,7 +3,14 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{"source": "/api/:path*", "destination": "/api/index"}],
+  "rewrites": [
+    {"source": "/", "destination": "/api/discovery"},
+    {"source": "/markets/:slug", "destination": "/api/discovery"},
+    {"source": "/listings/:id", "destination": "/api/discovery"},
+    {"source": "/sitemap.xml", "destination": "/api/discovery"},
+    {"source": "/sitemaps/:file", "destination": "/api/discovery"},
+    {"source": "/api/:path*", "destination": "/api/index"}
+  ],
   "headers": [{
     "source": "/(.*)",
     "headers": [
@@ -14,5 +21,8 @@
       {"key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ipfs.nftfactory.org; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'"}
     ]
   }],
-  "functions": {"api/index.mjs": {"maxDuration": 20}}
+  "functions": {
+    "api/index.mjs": {"maxDuration": 20},
+    "api/discovery.mjs": {"maxDuration": 10, "includeFiles": "dist/index.html"}
+  }
 }

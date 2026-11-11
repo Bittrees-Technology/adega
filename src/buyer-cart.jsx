@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {cartStorageKey,maxCartItems} from '../shared/buyer-cart.mjs';
 import {uuid} from '../shared/identifiers.mjs';
+import {listingPath} from '../shared/public-routes.mjs';
 import {path,price,useResource} from './client.jsx';
 import {ListingPhoto} from './listing-workspace.jsx';
 import {useLocale} from './locale.jsx';
@@ -114,7 +115,7 @@ export function BuyerCart({cart,open,browse,revision}) {
             <div className="cart-item-summary">
               {item.cover&&<ListingPhoto photo={item.cover}/>}
               <div className="cart-item-details">
-                <a href={'?listing='+item.id} onClick={event=>{
+                <a href={listingPath(item.id)} onClick={event=>{
                   if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
                   event.preventDefault();
                   open(item.id);
@@ -124,7 +125,7 @@ export function BuyerCart({cart,open,browse,revision}) {
             </div>
             <strong>{price(item,locale)}</strong>
             <div className="cart-item-actions">
-              <a className="cart-message" href={'?listing='+item.id+'#chat'} onClick={event=>{
+              <a className="cart-message" href={listingPath(item.id)+'#chat'} onClick={event=>{
                 if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
                 event.preventDefault();
                 open(item.id,true);

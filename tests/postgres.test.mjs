@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import {createApp} from '../lib/app.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
+import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
 
 const origin = 'https://kioski.bittrees.org';
 const pgBin = process.env.PG_BIN || '';
@@ -50,6 +51,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const photoMigration = 'migrations/005_listing_photo_bytes.sql';
     dbTool('psql',[...db,'-f',photoMigration]);
     assert.match(dbTool('psql',[...db,'-f',photoMigration]),/already applied/);
+    const ipfsMigration = 'migrations/006_listing_photo_ipfs.sql';
+    dbTool('psql',[...db,'-f',ipfsMigration]);
+    assert.match(dbTool('psql',[...db,'-f',ipfsMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -61,15 +65,30 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const wallet = () => privateKeyToAccount(generatePrivateKey());
     const sellerWallet = wallet(), buyerWallet = wallet(), strangerWallet = wallet();
     let authority = 'absent';
+    const pinned = [];
+    let pinUnavailable = true;
+    const mockCid = 'bafkreifql7zx5tfo4mns6t6zgajvxagyg7feo6s2h2oilzpc7bclbd2uaa';
+    const pinToken = 'synthetic-kioski-pin-token-for-tests';
     let code;
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
       KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
+      KIOSKI_IPFS_ADD_TOKEN: pinToken,
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
       ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
     }, fetcher: async (url, options) => {
+      if (url.startsWith('https://ipfs-api.nftfactory.org/')) {
+        assert.equal(options.headers.Authorization, 'Bearer ' + pinToken);
+        assert.equal(options.redirect,'error');
+        assert.equal(new URL(url).searchParams.get('pin'),'true');
+        const files=options.body.getAll('file');
+        pinned.push(files.map(file=>file.name));
+        for (const file of files) assert.equal((await sharp(Buffer.from(await file.arrayBuffer())).metadata()).format,'webp');
+        if (pinUnavailable) return new Response('',{status:503});
+        return new Response(files.map(file=>JSON.stringify({Name:file.name,Hash:mockCid})).join('\n'));
+      }
       if (url === 'https://api.resend.com/emails') {
         assert.equal(options.headers.authorization, 'Bearer synthetic-resend-key');
         const email = JSON.parse(options.body);
@@ -266,12 +285,24 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await email('auth/logout',{});
       const data={...details,id,version:saved.version,title:'Workshop vise',market:market.id,category:category.id,
         shipping:true,pickup_area:'Lisbon',photos:[{id:photo.id,alt:'Vise shown from the front'}]};
+      assert.deepEqual(pinned,[]);
       const published=(await seller('publish-draft',data)).value;
       assert.equal((await anon('listing?id='+id)).value.shipping,true);
       assert.equal((await anon('listing?id='+id)).value.photos[0].id,photo.id);
+      assert.equal((await anon('listing?id='+id)).value.photos[0].detail_cid,undefined);
+      const names=[photo.id+'-thumb.webp',photo.id+'-detail.webp'];
+      assert.deepEqual(pinned,[names]);
+      pinUnavailable=false;
+      const refreshed=(await seller('update-listing',{...data,version:published.version})).value;
+      assert.deepEqual(pinned,[names,names]);
+      const mirrored=(await anon('listing?id='+id)).value.photos[0];
+      const cover=(await anon('listings?q=vise')).value.items[0].cover;
+      assert.equal(ipfsPhotoUrl(mirrored,'detail'),'https://ipfs.nftfactory.org/ipfs/'+mockCid);
+      assert.equal(ipfsPhotoUrl(cover,'thumb'),ipfsPhotoUrl(mirrored,'thumb'));
       await anon(image);
       assert.equal((await seller('my-listings?status=active&q=vise')).value.items[0].id,id);
-      const archived=(await seller('listing-state',{...published,action:'archive'})).value;
+      const archived=(await seller('listing-state',{...refreshed,action:'archive'})).value;
+      assert.deepEqual(pinned,[names,names]);
       await anon(image,undefined,404);
       await seller('listing-state',{...published,action:'pause'},409);
       const restored=(await seller('listing-state',{...archived,action:'restore'})).value;

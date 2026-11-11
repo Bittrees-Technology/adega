@@ -1,7 +1,7 @@
 import React,{useRef,useState} from 'react';
 import {api,Paged,path,price,Search,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
-import {photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-media.mjs';
+import {ipfsPhotoUrl,photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-media.mjs';
 
 const states=['draft','active','paused','sold','archived'];
 const labels={draft:'Draft',active:'Active',paused:'Paused',sold:'Sold',archived:'Archived'};
@@ -10,7 +10,11 @@ const actions={draft:['archive'],active:['pause','sold','archive'],paused:['resu
 const actionLabel={pause:'Pause',resume:'Resume',sold:'Mark sold',archive:'Archive',restore:'Restore'};
 
 export function ListingPhoto({photo,size='thumb'}) {
-  return <img src={photoUrl(photo,size)} alt={photo.alt||''} loading="lazy" className={'photo-'+size}/>;
+  const gateway = ipfsPhotoUrl(photo,size);
+  const [failed,setFailed] = useState(null);
+  const fromGateway = gateway && gateway!==failed;
+  return <img src={fromGateway?gateway:photoUrl(photo,size)} alt={photo.alt||''} loading="lazy"
+    className={'photo-'+size} onError={fromGateway?()=>setFailed(gateway):undefined}/>;
 }
 
 function upload(id,file,onProgress) {
@@ -104,7 +108,7 @@ function rememberedCategory(){
   try{return JSON.parse(sessionStorage.getItem(recentKey))||{};}catch{return {};}
 }
 
-function ListingEditor({item,enabled,ListingPlacement,onExit,onSave}) {
+function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave}) {
   const {locale,t}=useLocale();
   const draft=item.status==='draft';
   const [version,setVersion]=useState(item.version);
@@ -182,6 +186,7 @@ function ListingEditor({item,enabled,ListingPlacement,onExit,onSave}) {
         <button type="button" className="preview-toggle" aria-expanded={preview} onClick={()=>setPreview(value=>!value)}>{t(preview?'Hide preview':'Preview')}</button>
         {notice&&<p role={notice.error?'alert':'status'} className={notice.error?'error':'success'}>{t(notice.text)}</p>}
       </div>
+      {ipfsPhotos&&photos.length>0&&<p className="muted">{t('Public photos may remain on IPFS after you remove them from Kioski.')}</p>}
     </form>
     </div>
     <aside className={'buyer-preview'+(preview?' preview-open':'')} aria-label={t('Buyer preview')}>
@@ -204,7 +209,7 @@ function EditListing({id,...props}) {
   return <ListingEditor item={result} {...props}/>;
 }
 
-export function ListingWorkspace({revision,changed,enabled,ListingPlacement}) {
+export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPlacement}) {
   const {locale,t}=useLocale();
   const [status,setStatus]=useState('');
   const [search,setSearch]=useState('');
@@ -233,7 +238,7 @@ export function ListingWorkspace({revision,changed,enabled,ListingPlacement}) {
     finally{setBusy(false);}
   }
   if(editing)return <section className="seller-workspace">
-    <EditListing key={editing} id={editing} enabled={enabled} ListingPlacement={ListingPlacement}
+    <EditListing key={editing} id={editing} enabled={enabled} ipfsPhotos={ipfsPhotos} ListingPlacement={ListingPlacement}
       onSave={changed} onExit={text=>{setEditing(null);setNotice(text?{text}:null);changed();window.scrollTo(0,0);}}/>
   </section>;
   return <section className="seller-workspace">

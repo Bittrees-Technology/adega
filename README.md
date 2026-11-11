@@ -64,6 +64,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/003_seller_contact.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/004_listing_workspace.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/005_listing_photo_bytes.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/006_listing_photo_ipfs.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 
@@ -117,3 +118,12 @@ Only the processed versions are stored. The app serves draft and unpublished
 photos to their owner, and published photos only while the listing is visible.
 The first ordered photo is the cover. Old unattached uploads are reclaimed
 when the seller next uploads to the listing.
+
+With a server-only `KIOSKI_IPFS_ADD_TOKEN` for the Bittrees upload gateway,
+publishing, editing, or resuming a visible listing also attempts to pin its
+attached WebP versions. Failed pins leave the listing published and retry on
+the next edit or resume. Buyer pages load known CIDs directly from the Bittrees
+read gateway and use the existing photo endpoint on load failure. Public CIDs
+may remain readable outside Kioski after removal. Drafts and unattached uploads
+are excluded. Existing published listings without CIDs use the database path
+until their next edit or resume.

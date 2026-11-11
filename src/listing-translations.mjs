@@ -18,6 +18,13 @@ export const listingTranslations = {
   'Listing updated.': ['Anúncio atualizado.','Anuncio actualizado.','Annonce mise à jour.','Angebot aktualisiert.','商品已更新。'],
   'Mark this item sold? Buyers will no longer see it.': ['Marcar este artigo como vendido? Deixará de aparecer aos compradores.','¿Marcar este artículo como vendido? Los compradores dejarán de verlo.','Marquer cet article comme vendu ? Il ne sera plus visible pour les acheteurs.','Diesen Artikel als verkauft markieren? Käufer sehen ihn dann nicht mehr.','将此商品标为已售？买家将无法再看到它。'],
   Photos: ['Fotografias','Fotos','Photos','Fotos','照片'],
+  'Public photos may remain on IPFS after you remove them from Kioski.': [
+    'As fotografias públicas podem permanecer no IPFS depois de as remover do Kioski.',
+    'Las fotos públicas pueden permanecer en IPFS después de retirarlas de Kioski.',
+    'Les photos publiques peuvent rester sur IPFS après leur retrait de Kioski.',
+    'Öffentliche Fotos können auf IPFS verbleiben, nachdem du sie aus Kioski entfernt hast.',
+    '从 Kioski 删除公开照片后，这些照片可能仍保留在 IPFS 上。'
+  ],
   'Add photos': ['Adicionar fotografias','Añadir fotos','Ajouter des photos','Fotos hinzufügen','添加照片'],
   'Cover photo': ['Fotografia de capa','Foto de portada','Photo de couverture','Titelbild','封面照片'],
   'Photo description': ['Descrição da fotografia','Descripción de la foto','Description de la photo','Fotobeschreibung','照片描述'],

@@ -14,6 +14,7 @@ import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
 import {listingTagLabel} from '../shared/listing-tags.mjs';
+import {pkce} from '../shared/sso/client.mjs';
 
 const origin = 'https://kioski.bittrees.org';
 const pgBin = process.env.PG_BIN || '';
@@ -81,6 +82,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     assert.equal(dbTool('psql',[...db,'-At','-c',
       "SELECT price::text||' '||currency FROM kioski.listings WHERE title='Legacy price fixture'"]).trim(),
       '4999999999.99 EUR');
+    const authorizationMigration = 'migrations/013_social_authorizations.sql';
+    dbTool('psql',[...db,'-f',authorizationMigration]);
+    assert.match(dbTool('psql',[...db,'-f',authorizationMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -102,6 +106,10 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const forwarded = [];
     const phoneProofs = {};
     const telegramSecret = 'synthetic-secret-for-telegram-testing';
+    let xUsername = 'wrong_handle';
+    let xCodeChallenge;
+    let facebookTasks = ['ANALYZE'];
+    let tokenRequests = 0;
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
@@ -112,6 +120,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       KIOSKI_SMS_FROM:'+12025550100',KIOSKI_WHATSAPP_FROM:'+12025550101',
       KIOSKI_WHATSAPP_TEMPLATE:'HX'+'3'.repeat(32),
       KIOSKI_TELEGRAM_BOT_USERNAME:'KioskiProofBot',KIOSKI_TELEGRAM_WEBHOOK_SECRET:telegramSecret,
+      KIOSKI_META_GRAPH_VERSION:'v25.0',KIOSKI_FACEBOOK_APP_ID:'fixture-fb',KIOSKI_FACEBOOK_APP_SECRET:'fixture-fb-secret',
+      KIOSKI_INSTAGRAM_APP_ID:'fixture-ig',KIOSKI_INSTAGRAM_APP_SECRET:'fixture-ig-secret',
+      KIOSKI_X_CLIENT_ID:'fixture-x',KIOSKI_X_CLIENT_SECRET:'fixture-x-secret',KIOSKI_X_PROFILE_VERIFY_DAILY_LIMIT:'5',
       KIOSKI_IPFS_ADD_TOKEN: pinToken,
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
       ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
@@ -152,6 +163,33 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
           phoneProofs.sms=fields.get('Body').match(/\d{8}/)[0];
         }
         return Response.json({sid:'synthetic-message'},{status:201});
+      }
+      if (url==='https://api.x.com/2/oauth2/token') {
+        tokenRequests++;
+        const verifier = options.body.get('code_verifier');
+        assert.equal(pkce(verifier),xCodeChallenge);
+        assert.equal(options.body.get('redirect_uri'),origin+'/api/social-verification/twitter/callback');
+        return Response.json({access_token:'synthetic-x'});
+      }
+      if (url==='https://api.x.com/2/users/me') {
+        assert.equal(options.headers.authorization,'Bearer synthetic-x');
+        return Response.json({data:{id:'1',username:xUsername}});
+      }
+      if (url==='https://api.instagram.com/oauth/access_token') {
+        assert.equal(options.body.get('redirect_uri'),origin+'/api/social-verification/instagram/callback');
+        return Response.json({access_token:'synthetic-ig'});
+      }
+      if (url==='https://graph.instagram.com/v25.0/me?fields=user_id,username') {
+        assert.equal(options.headers.authorization,'Bearer synthetic-ig');
+        return Response.json({user_id:'2',username:'shop.inst'});
+      }
+      if (url.startsWith('https://graph.facebook.com/v25.0/oauth/access_token?')) {
+        assert.equal(new URL(url).searchParams.get('redirect_uri'),origin+'/api/social-verification/facebook/callback');
+        return Response.json({access_token:'synthetic-fb'});
+      }
+      if (url.startsWith('https://graph.facebook.com/v25.0/me/accounts?')) {
+        assert.equal(options.headers.authorization,'Bearer synthetic-fb');
+        return Response.json({data:[{id:'12345',tasks:facebookTasks}]});
       }
       if (url.endsWith('/api/sso/redeem')) {
         const {client_id, code_verifier, redirect_uri} = JSON.parse(options.body);
@@ -503,6 +541,54 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('seller-contact', {version: 3, options: {wechat:shared.wechat}});
       assert.deepEqual((await buyer(route)).value, {options: {wechat:shared.wechat}});
       await seller('seller-contact', {version: 4, options: {}});
+    });
+
+    await t.test('self-serve social proofs bind the provider account to the saved profile and session',async()=>{
+      const profiles={twitter:'@shop_x',instagram:'@shop.inst',facebook:'https://www.facebook.com/profile.php?id=12345'};
+      const saved=(await seller('seller-contact',{version:5,options:profiles})).value;
+      const start='social-verification/start';
+      await anon(start,{channel:'twitter'},401);
+      await buyer(start,{channel:'twitter'},403);
+      await seller(start,{channel:'twitter'},403,{origin:'https://example.org'});
+      async function begin(channel) {
+        const {value} = await seller(start,{channel});
+        const authorize = new URL(value.url);
+        const callback = new URL(authorize.searchParams.get('redirect_uri'));
+        assert.equal(callback.origin,origin);
+        assert.equal(callback.pathname,'/api/social-verification/'+channel+'/callback');
+        if (channel==='twitter') {
+          assert.equal(authorize.origin,'https://x.com');
+          assert.equal(authorize.searchParams.get('code_challenge_method'),'S256');
+          xCodeChallenge=authorize.searchParams.get('code_challenge');
+        }
+        callback.searchParams.set('state',authorize.searchParams.get('state'));
+        callback.searchParams.set('code','synthetic');
+        return callback.pathname.slice(5)+callback.search;
+      }
+      async function complete(callback,status,client=seller) {
+        const {response}=await client(callback,undefined,303);
+        assert.equal(response.headers.get('location'),origin+'/?seller=profile'+(status?'&contactStatus='+status:''));
+        assert.equal(response.headers.get('set-cookie'),null);
+      }
+      const first=await begin('twitter');
+      await complete(first,'expired',stranger);
+      assert.equal(tokenRequests,0);
+      await complete(first,'mismatch');
+      await complete(first,'expired');
+      assert.equal(tokenRequests,1);
+      xUsername='shop_x';
+      await complete(await begin('twitter'),'');
+      await complete(await begin('instagram'),'');
+      await complete(await begin('facebook'),'mismatch');
+      facebookTasks=['MANAGE'];
+      await complete(await begin('facebook'),'');
+      const card='listing-contact?id='+listing.id;
+      assert.deepEqual((await buyer(card)).value.verifiedChannels,['facebook','instagram','twitter']);
+      const beforeChange=await begin('instagram');
+      await seller('seller-contact',{version:saved.version,options:{...profiles,instagram:'@new.shop'}});
+      await complete(beforeChange,'mismatch');
+      assert.deepEqual((await buyer(card)).value.verifiedChannels,['facebook','twitter']);
+      await seller('seller-contact',{version:saved.version+1,options:{}});
     });
 
     await t.test('contacts stay private, support concurrent safe retries, and respect visibility', async () => {

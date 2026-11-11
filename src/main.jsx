@@ -249,7 +249,7 @@ function ListingPlacement({market, category, selectMarket, selectCategory, locke
 
 function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail}) {
   const {t} = useLocale();
-  const [section, setSection] = useState('listings');
+  const [section, setSection] = useState(()=>new URLSearchParams(location.search).get('seller')==='profile'?'profile':'listings');
   const [ownedMarket, setOwnedMarket] = useState(null);
   const profile = <section className="subsection"><h2>{t(account.seller_name ? 'Seller profile' : 'Create a seller profile')}</h2>
     <ActionForm button="Save seller name" onSubmit={async data => {await api('seller', {data}); changed();}}>
@@ -334,7 +334,7 @@ function Moderation({canVerifyContacts}) {
 }
 
 function routeView(query) {
-  return query.has('thread')?'inbox':query.has('cart')?'cart':'browse';
+  return query.has('thread')?'inbox':query.has('cart')?'cart':query.get('seller')==='profile'?'sell':'browse';
 }
 
 function App() {

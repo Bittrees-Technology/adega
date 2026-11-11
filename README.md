@@ -37,6 +37,24 @@ exact saved value and channel. Changing or clearing a value revokes its proof.
   private message through the named platform to the exact saved contact.
   The seller enters it in Seller contact options. Codes expire in 30 minutes.
   If the profile cannot receive a direct message, its ownership stays unverified.
+- **Self-serve social verification.** Once an approved provider app is
+  configured, the seller saves their profile link and selects **Verify with
+  Facebook**, **Verify with Instagram**, or **Verify with X**. The provider
+  must confirm the exact saved profile before the badge appears. Facebook
+  covers Pages the seller manages. Instagram covers professional accounts.
+  Provider access tokens are used for the ownership check and are not stored.
+  Kioski uses its existing email and wallet sign-in.
+  - Facebook uses `KIOSKI_FACEBOOK_APP_ID`, `KIOSKI_FACEBOOK_APP_SECRET`,
+    and `KIOSKI_META_GRAPH_VERSION`, with approved `pages_show_list` and
+    `pages_read_engagement`. Register
+    `https://kioski.bittrees.org/api/social-verification/facebook/callback`.
+  - Instagram uses `KIOSKI_INSTAGRAM_APP_ID`, `KIOSKI_INSTAGRAM_APP_SECRET`,
+    and `KIOSKI_META_GRAPH_VERSION`, with approved `instagram_business_basic`.
+    Register `https://kioski.bittrees.org/api/social-verification/instagram/callback`.
+  - X uses `KIOSKI_X_CLIENT_ID`, `KIOSKI_X_CLIENT_SECRET`, and
+    `KIOSKI_X_PROFILE_VERIFY_DAILY_LIMIT` with `tweet.read users.read`.
+    Register `https://kioski.bittrees.org/api/social-verification/twitter/callback`.
+    Enable it only within an approved X API spend allowance.
 - **Telegram.** Configure `KIOSKI_TELEGRAM_BOT_USERNAME` and
   `KIOSKI_TELEGRAM_WEBHOOK_SECRET` and register the bot's webhook at
   `/api/seller-verification/telegram` with that secret and message updates.
@@ -105,6 +123,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/010_seller_channel_verification.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/011_social_contact_proofs.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/012_listing_currencies.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/013_social_authorizations.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

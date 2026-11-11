@@ -47,6 +47,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const listingsMigration='migrations/004_listing_workspace.sql';
     dbTool('psql',[...db,'-f',listingsMigration]);
     assert.match(dbTool('psql',[...db,'-f',listingsMigration]),/already applied/);
+    const photoMigration = 'migrations/005_listing_photo_bytes.sql';
+    dbTool('psql',[...db,'-f',photoMigration]);
+    assert.match(dbTool('psql',[...db,'-f',photoMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -60,9 +63,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     let authority = 'absent';
     let code;
     const authTime = Date.now() - 90000;
-    const objects=new Map();
-    const photoStorage={put:async(key,bytes)=>objects.set(key,bytes),get:async key=>objects.get(key),remove:async key=>objects.delete(key)};
-    const app = createApp({sql, origin, photoStorage, env: {
+    const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
       KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
@@ -146,6 +147,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await assert.rejects(pool.query('UPDATE kioski.schema_version SET version=5'), {code: '42501'});
       await anon('health');
       assert.equal((await anon('session')).value.account, null);
+      assert.equal((await anon('session')).value.photos, true);
       assert.deepEqual((await anon('session')).value.signIn, {wallet: true, email: true});
       await anon('listings', {fake: true}, 401);
       await anon('auth/nonce', {}, 403, {origin: 'https://mercado.bittrees.org'});
@@ -236,6 +238,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const photoUrl='upload-listing-photo?listing='+id;
       const file=await sharp({create:{width:2048,height:1024,channels:3,background:'#c0ffee'}}).jpeg().toBuffer();
       const headers={'content-type':'application/octet-stream'};
+      await anon(photoUrl,file,401,headers);
       await stranger(photoUrl,file,404,headers);
       await seller(photoUrl,Buffer.alloc(3000001),413,headers);
       await seller(photoUrl,Buffer.from('not an image'),400,headers);
@@ -253,6 +256,14 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const smallMetadata=await sharp(smallThumb.value).metadata();
       assert.deepEqual([smallMetadata.format,smallMetadata.width,smallMetadata.height],['webp',320,240]);
       assert.equal(smallMetadata.exif,undefined);
+      const issued=(await email('auth/email',{email:'buyer@example.org',locale:'pt-PT'})).value;
+      await email('auth/verify-email',{...issued,code});
+      await email('seller',{name:'Email seller'});
+      const emailDraft=(await email('create-draft',{id:randomUUID()},201)).value;
+      const emailPhoto=(await email('upload-listing-photo?listing='+emailDraft.id,small,201,headers)).value;
+      await email('listing-photo?id='+emailPhoto.id);
+      await seller('listing-photo?id='+emailPhoto.id,undefined,404);
+      await email('auth/logout',{});
       const data={...details,id,version:saved.version,title:'Workshop vise',market:market.id,category:category.id,
         shipping:true,pickup_area:'Lisbon',photos:[{id:photo.id,alt:'Vise shown from the front'}]};
       const published=(await seller('publish-draft',data)).value;

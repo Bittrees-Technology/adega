@@ -63,6 +63,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/002_category_templates.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/003_seller_contact.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/004_listing_workspace.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/005_listing_photo_bytes.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 
@@ -107,10 +108,9 @@ and retain the schema and data for reconciliation.
 
 ## Listing photos
 
-A dedicated private Vercel Blob store can be connected with
-`KIOSKI_BLOB_READ_WRITE_TOKEN` in the server environment. Without that
-credential the text listing workflow stays available and photo uploads are
-disabled. Accept up to six JPEG, PNG, or WebP photos per listing, each no larger
+Sellers signed in by email or Ethereum wallet can upload photos for their own
+listings. Processed versions are stored in the existing Kioski database.
+Accept up to six JPEG, PNG, or WebP photos per listing, each no larger
 than 3 MB and 40 megapixels. Images are oriented and re-encoded as WebP at
 1600 and 480 pixels maximum edge without enlargement or embedded metadata.
 Only the processed versions are stored. The app serves draft and unpublished

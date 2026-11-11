@@ -1,4 +1,4 @@
-import React,{useRef,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {api,Paged,path,price,Search,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {ipfsPhotoUrl,photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-media.mjs';
@@ -159,6 +159,17 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
   const [photos,setPhotos]=useState(item.photos||[]);
   const [tags,setTags]=useState(item.tags||[]);
   const [preview,setPreview]=useState(false);
+  const previewButton=useRef(null);
+  const previewPanel=useRef(null);
+  useEffect(()=>{
+    if(!preview)return;
+    previewPanel.current?.focus({preventScroll:true});
+    previewPanel.current?.scrollIntoView({block:'start'});
+  },[preview]);
+  function closePreview(){
+    setPreview(false);
+    previewButton.current?.focus();
+  }
   const [busy,setBusy]=useState(false);
   const [uploading,setUploading]=useState(false);
   const [notice,setNotice]=useState(null);
@@ -225,14 +236,18 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       <div className="editor-footer listing-actions">
         <button type="submit" className="primary" disabled={locked}>{t(draft?'Publish listing':'Save changes')}</button>
         {draft&&<button type="button" disabled={locked} onClick={()=>void save(false)}>{t('Save draft')}</button>}
-        <button type="button" className="preview-toggle" aria-expanded={preview} onClick={()=>setPreview(value=>!value)}>{t(preview?'Hide preview':'Preview')}</button>
+        <button type="button" className="preview-toggle" ref={previewButton} aria-expanded={preview}
+          aria-controls="buyer-preview" onClick={()=>setPreview(value=>!value)}>{t('Preview')}</button>
         {notice&&<p role={notice.error?'alert':'status'} className={notice.error?'error':'success'}>{t(notice.text)}</p>}
       </div>
       {ipfsPhotos&&photos.length>0&&<p className="muted">{t('Public photos may remain on IPFS after you remove them from Kioski.')}</p>}
     </form>
     </div>
-    <aside className={'buyer-preview'+(preview?' preview-open':'')} aria-label={t('Buyer preview')}>
-      <h2>{t('Buyer preview')}</h2>
+    <aside className={'buyer-preview'+(preview?' preview-open':'')} aria-label={t('Buyer preview')}
+      id="buyer-preview" ref={previewPanel} tabIndex={-1}>
+      <div className="preview-heading"><h2>{t('Buyer preview')}</h2>
+        <button type="button" className="preview-close" onClick={closePreview}>{t('Hide preview')}</button>
+      </div>
       {photos[0]&&<ListingPhoto photo={photos[0]} size="detail"/>}
       <h3>{fields.title||t('Untitled item')}</h3>
       {fields.price&&!Number.isNaN(Number(fields.price.replace(',','.')))&&<strong>{price({...fields,price:fields.price.replace(',','.')},locale)}</strong>}

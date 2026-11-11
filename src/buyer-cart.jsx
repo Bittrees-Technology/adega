@@ -111,23 +111,27 @@ export function BuyerCart({cart,open,browse,revision}) {
         <h2>{items[0].seller_name}</h2>
         <ul className="cart-items">
           {items.map(item=><li key={item.id} className="cart-item">
-            {item.cover&&<ListingPhoto photo={item.cover}/>}
-            <div className="cart-item-details">
-              <a href={'?listing='+item.id} onClick={event=>{
-                if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
-                event.preventDefault();
-                open(item.id);
-              }}>{item.title}</a>
-              <span className="muted">{item.market}</span>
+            <div className="cart-item-summary">
+              {item.cover&&<ListingPhoto photo={item.cover}/>}
+              <div className="cart-item-details">
+                <a href={'?listing='+item.id} onClick={event=>{
+                  if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+                  event.preventDefault();
+                  open(item.id);
+                }}>{item.title}</a>
+                <span className="muted">{item.market}</span>
+              </div>
             </div>
             <strong>{price(item,locale)}</strong>
-            <a className="cart-message" href={'?listing='+item.id+'#chat'} onClick={event=>{
-              if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
-              event.preventDefault();
-              open(item.id,true);
-            }}>{t('Message seller')}</a>
-            <button type="button" aria-label={t('Remove from cart')+' ('+item.title+')'}
-              onClick={()=>cart.remove(item.id)}>{t('Remove')}</button>
+            <div className="cart-item-actions">
+              <a className="cart-message" href={'?listing='+item.id+'#chat'} onClick={event=>{
+                if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
+                event.preventDefault();
+                open(item.id,true);
+              }}>{t('Message seller')}</a>
+              <button type="button" aria-label={t('Remove from cart')+' ('+item.title+')'}
+                onClick={()=>cart.remove(item.id)}>{t('Remove')}</button>
+            </div>
           </li>)}
         </ul>
       </section>)}

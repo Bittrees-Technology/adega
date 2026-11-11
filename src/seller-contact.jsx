@@ -2,6 +2,7 @@ import React, {useState} from 'react';
 import {ActionForm, api, path, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {ContactEmailVerification} from './email-verification.jsx';
+import {SellerChannelVerification} from './seller-verification.jsx';
 
 const channels = [
   {key: 'email', label: 'Email', field: 'Contact email', inputMode: 'email', placeholder: 'seller@example.org',
@@ -35,6 +36,7 @@ function ContactForm({initial,canVerifyEmail}) {
     {canVerifyEmail&&!saved.emailVerified&&<ContactEmailVerification key={email} purpose="seller" email={email}
       onVerified={verified=>setSaved(current=>current.options.email===verified?{...current,emailVerified:true}:current)} />}
   </div>}
+  <SellerChannelVerification key={saved.version} options={saved.options} />
   </>;
 }
 
@@ -78,7 +80,8 @@ function ContactLinks({listing}) {
       return <li key={key}>{link
         ? <a href={link(value)} rel="noreferrer">{t(label)}</a>
         : <span>{t(label)} <strong>{value}</strong></span>}{' '}
-        <small className="muted">{t(key==='email'&&result.emailVerified?'Verified email':'Ownership unverified')}</small>
+        <small className="muted">{t(key==='email'&&result.emailVerified?'Verified email':
+          result.verifiedChannels?.includes(key)?'Ownership verified':'Ownership unverified')}</small>
       </li>;
     })}
   </ul>;

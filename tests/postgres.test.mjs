@@ -65,6 +65,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const contactEmailMigration = 'migrations/009_contact_email.sql';
     dbTool('psql',[...db,'-f',contactEmailMigration]);
     assert.match(dbTool('psql',[...db,'-f',contactEmailMigration]),/already applied/);
+    const sellerVerificationMigration = 'migrations/010_seller_channel_verification.sql';
+    dbTool('psql',[...db,'-f',sellerVerificationMigration]);
+    assert.match(dbTool('psql',[...db,'-f',sellerVerificationMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -84,11 +87,18 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const pinToken = 'synthetic-kioski-pin-token-for-tests';
     let code;
     const forwarded = [];
+    const phoneProofs = {};
+    const telegramSecret = 'synthetic-secret-for-telegram-testing';
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
       KIOSKI_EMAIL_DAILY_LIMIT: '20', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
+      KIOSKI_TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),KIOSKI_TWILIO_API_KEY:'SK'+'2'.repeat(32),
+      KIOSKI_TWILIO_API_SECRET:'synthetic-key',KIOSKI_PHONE_VERIFICATION_DAILY_LIMIT:'5',
+      KIOSKI_SMS_FROM:'+12025550100',KIOSKI_WHATSAPP_FROM:'+12025550101',
+      KIOSKI_WHATSAPP_TEMPLATE:'HX'+'3'.repeat(32),
+      KIOSKI_TELEGRAM_BOT_USERNAME:'KioskiProofBot',KIOSKI_TELEGRAM_WEBHOOK_SECRET:telegramSecret,
       KIOSKI_IPFS_ADD_TOKEN: pinToken,
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
       ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
@@ -114,6 +124,21 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         assert.ok(['O seu código de acesso ao Kioski','Verify an email address on Kioski'].includes(email.subject));
         code = email.text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});
+      }
+      if (url.startsWith('https://api.twilio.com/')) {
+        assert.equal(url,'https://api.twilio.com/2010-04-01/Accounts/AC'+'1'.repeat(32)+'/Messages.json');
+        const fields = options.body;
+        if (fields.get('To').startsWith('whatsapp:')) {
+          assert.equal(fields.get('To'),'whatsapp:+12025550123');
+          assert.equal(fields.get('From'),'whatsapp:+12025550101');
+          assert.equal(fields.get('ContentSid'),'HX'+'3'.repeat(32));
+          phoneProofs.whatsapp=JSON.parse(fields.get('ContentVariables'))['1'];
+        } else {
+          assert.equal(fields.get('To'),'+12025550124');
+          assert.equal(fields.get('From'),'+12025550100');
+          phoneProofs.sms=fields.get('Body').match(/\d{8}/)[0];
+        }
+        return Response.json({sid:'synthetic-message'},{status:201});
       }
       if (url.endsWith('/api/sso/redeem')) {
         const {client_id, code_verifier, redirect_uri} = JSON.parse(options.body);
@@ -394,13 +419,49 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('contact-email/verify',contactProof);
       await seller('contact-email/verify',contactProof,401);
       assert.deepEqual((await buyer(route)).value,{options:shared,emailVerified:true});
+      await buyer('seller-verification',{channel:'sms',action:'start'},403);
+      await seller('seller-verification',{channel:'sms',action:'start'});
+      await seller('seller-verification',{channel:'whatsapp',action:'start'});
+      const wrong = phoneProofs.sms===phoneProofs.whatsapp ? (phoneProofs.sms==='00000000'?'11111111':'00000000') : phoneProofs.sms;
+      await seller('seller-verification',{channel:'whatsapp',action:'verify',code:wrong},401);
+      await seller('seller-verification',{channel:'sms',action:'verify',code:phoneProofs.sms});
+      await seller('seller-verification',{channel:'sms',action:'verify',code:phoneProofs.sms},401);
+      await seller('seller-verification',{channel:'whatsapp',action:'verify',code:phoneProofs.whatsapp});
+      const telegram = (await seller('seller-verification',{channel:'telegram',action:'start'})).value;
+      const challenge = new URL(telegram.url).searchParams.get('start');
+      const webhook = 'seller-verification/telegram';
+      const update = username=>({message:{chat:{id:321,type:'private'},from:{id:321,is_bot:false,username},
+        text:'/start '+challenge}});
+      await anon(webhook,update(shared.telegram),403);
+      const headers = {origin:'https://telegram.org','x-telegram-bot-api-secret-token':telegramSecret};
+      await anon(webhook,update('wrong_handle'),200,headers);
+      assert.equal((await seller('seller-verification')).value.statuses.telegram,'pending');
+      await anon(webhook,update(shared.telegram),200,headers);
+      assert.equal((await seller('seller-verification')).value.statuses.telegram,'verified');
+      await seller('seller-verification',{channel:'wechat',action:'start'});
+      const queue = 'seller-verification/wechat-queue';
+      await seller(queue,undefined,403);
+      authority='superadmin';
+      assert.deepEqual((await seller(queue)).value,{requests:[]});
+      const pending = (await stranger(queue)).value.requests[0];
+      assert.equal(pending.target,shared.wechat);
+      const issued = (await stranger(queue,{id:pending.id})).value;
+      await stranger(queue,{id:pending.id},409);
+      authority='absent';
+      assert.equal((await seller('seller-verification')).value.statuses.wechat,'code');
+      await seller('seller-verification',{channel:'wechat',action:'verify',code:issued.code});
+      assert.deepEqual((await buyer(route)).value,{options:shared,emailVerified:true,
+        verifiedChannels:['sms','telegram','wechat','whatsapp']});
       assert.equal((await anon('listing?id=' + listing.id)).value.contact_options, undefined);
       assert.deepEqual((await stranger('seller-contact?id=' + listing.id)).value, initial);
       await seller('seller-contact', {version: 1, options: {wechat: shared.wechat}});
       await seller('seller-contact', {version: 1, options}, 409);
-      assert.deepEqual((await buyer(route)).value, {options: {wechat: shared.wechat}});
+      assert.deepEqual((await buyer(route)).value, {options: {wechat: shared.wechat},verifiedChannels:['wechat']});
       await seller('seller-contact', {version: 2, options: {}});
       assert.deepEqual((await buyer(route)).value, {options: {}});
+      await seller('seller-contact', {version: 3, options: {wechat:shared.wechat}});
+      assert.deepEqual((await buyer(route)).value, {options: {wechat:shared.wechat}});
+      await seller('seller-contact', {version: 4, options: {}});
     });
 
     await t.test('contacts stay private, support concurrent safe retries, and respect visibility', async () => {

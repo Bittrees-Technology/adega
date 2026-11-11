@@ -24,8 +24,24 @@ Email-authenticated accounts can turn on forwarding to the sign-in address.
 Wallet accounts can verify a private forwarding address from the same inbox.
 This address does not grant sign-in or roles. Forwarding shares the existing
 outbound email quota. Messages are saved in chat even when email is unavailable.
-Sellers can separately verify their saved contact email. Buyers see which email
-is verified and which other contact methods are self-reported.
+Sellers can separately verify saved contact methods. Each proof applies to the
+exact saved value and channel. Changing or clearing a value revokes its proof.
+
+- **WeChat.** In Moderation, a Kioski administrator gets a single-use code
+  and sends it manually through WeChat to the exact ID on the request.
+  The seller enters the code in Seller contact options. Codes expire in 30 minutes.
+- **Telegram.** Configure `KIOSKI_TELEGRAM_BOT_USERNAME` and
+  `KIOSKI_TELEGRAM_WEBHOOK_SECRET` and register the bot's webhook at
+  `/api/seller-verification/telegram` with that secret and message updates.
+  The seller opens the challenge link and starts a private chat with the bot
+  from the exact saved username.
+- **SMS and WhatsApp.** Configure `KIOSKI_TWILIO_ACCOUNT_SID`,
+  `KIOSKI_TWILIO_API_KEY`, `KIOSKI_TWILIO_API_SECRET`, and
+  `KIOSKI_PHONE_VERIFICATION_DAILY_LIMIT` for the approved Twilio account.
+  Set `KIOSKI_SMS_FROM` to the approved SMS sender number.
+  Set `KIOSKI_WHATSAPP_FROM` and `KIOSKI_WHATSAPP_TEMPLATE` to the
+  approved WhatsApp sender number and authentication template SID.
+  Kioski sends separate codes through the named channels.
 
 ## Local validation
 
@@ -79,6 +95,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/007_listing_tags.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/008_chat_safety.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/009_contact_email.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/010_seller_channel_verification.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

@@ -189,7 +189,7 @@ function Listing({listing, account, signIn, openThread, changed, cart}) {
         <label>{t('Your message')}<textarea name="message" required minLength={2} maxLength={2000} rows={4} /></label>
         <p className="muted">{t('Your message goes to the seller’s Kioski inbox.')}</p>
       </ActionForm>
-        <ListingContactOptions listing={listing} />
+        <ListingContactOptions listing={listing} title={item.title} />
       </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
     </section>
   </article>;

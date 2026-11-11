@@ -6,20 +6,23 @@ import {SellerChannelVerification} from './seller-verification.jsx';
 import {socialProfileLink,socialProfiles} from '../shared/social-profiles.mjs';
 
 const channels = [
-  {key: 'email', label: 'Email', field: 'Contact email', inputMode: 'email', placeholder: 'seller@example.org',
-    link: value => {
+  {key: 'email', label: 'Email', action: 'Email seller', field: 'Contact email', inputMode: 'email', placeholder: 'seller@example.org',
+    link: (value, draft) => {
       const [local, domain] = value.split('@');
-      return 'mailto:' + encodeURIComponent(local) + '@' + domain;
+      return 'mailto:' + encodeURIComponent(local) + '@' + domain + '?body=' + encodeURIComponent(draft);
     }},
-  {key: 'whatsapp', label: 'WhatsApp', field: 'WhatsApp number or link', placeholder: '+12025550123',
-    link: value => 'https://wa.me/' + value.slice(1)},
-  {key: 'telegram', label: 'Telegram', field: 'Telegram username or link', placeholder: '@username',
-    link: value => 'https://t.me/' + value},
-  {key: 'wechat', label: 'WeChat ID', field: 'WeChat ID'},
-  {key: 'sms', label: 'Text message (SMS)', field: 'SMS number', inputMode: 'tel', placeholder: '+12025550123',
+  {key: 'whatsapp', label: 'WhatsApp', action: 'Open WhatsApp', field: 'WhatsApp number or link', placeholder: '+12025550123',
+    link: (value, draft) => 'https://wa.me/' + value.slice(1) + '?text=' + encodeURIComponent(draft)},
+  {key: 'telegram', label: 'Telegram', action: 'Open Telegram', field: 'Telegram username or link', placeholder: '@username',
+    link: (value, draft) => 'https://t.me/' + value + '?text=' + encodeURIComponent(draft)},
+  {key: 'signal', label: 'Signal', action: 'Open Signal', field: 'Signal username link', placeholder: 'https://signal.me/#eu/…',
+    link: value => value},
+  {key: 'wechat', label: 'WeChat', action: 'Copy WeChat ID', field: 'WeChat ID'},
+  {key: 'sms', label: 'SMS', action: 'Text seller', field: 'SMS number', inputMode: 'tel', placeholder: '+12025550123',
     link: value => 'sms:' + value},
   ...Object.entries(socialProfiles).map(([key,{label,field,placeholder}])=>({
-    key,label,field,placeholder,link:value=>socialProfileLink(key,value)
+    key,label,action:{facebook:'Open Facebook',instagram:'Open Instagram',twitter:'Open X'}[key],
+    field,placeholder,link:value=>socialProfileLink(key,value)
   }))
 ];
 
@@ -60,33 +63,45 @@ export function SellerContactSettings({canVerifyEmail}) {
   </section>;
 }
 
-export function ListingContactOptions({listing}) {
+export function ListingContactOptions({listing, title}) {
   const {t} = useLocale();
   const [open, setOpen] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('');
+  const {result} = useResource(path('listing-contact', {id: listing}));
+  const available = channels.filter(channel => result?.options[channel.key]);
+  if (!available.length) return null;
+  const draft = t('Hi, I’m interested in {listing} on Kioski. Is it still available?')
+    .replace('{listing}', () => title.replace(/\s+/g, ' '));
   return <div className="listing-contact-options">
-    <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)}>
-      {t(open ? 'Hide other contact options' : 'Show other contact options')}
+    <button type="button" aria-expanded={open} onClick={() => {
+      setOpen(!open);
+      setCopyStatus('');
+    }}>
+      {t('Other ways to contact')}
     </button>
-    {open && <ContactLinks listing={listing} />}
+    {open && <>
+      <ul className="tags">
+        {available.map(({key, label, action, link}) => {
+          const value = result.options[key];
+          const verified = key === 'email' ? result.emailVerified : result.verifiedChannels?.includes(key);
+          return <li key={key}>
+            {link ? <a href={link(value, draft)} rel="noreferrer">{t(action)}</a> : <>
+              <button type="button" onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(value);
+                  setCopyStatus('WeChat ID copied.');
+                } catch {
+                  setCopyStatus('Select the WeChat ID to copy it.');
+                }
+              }}>{t(action)}</button>
+              <code>{value}</code>
+            </>}
+            {verified && <small className="muted">{key === 'email' ? t('Verified email') :
+              t('{channel} verified').replace('{channel}', () => t(label))}</small>}
+          </li>;
+        })}
+      </ul>
+      <p className="muted" role="status">{copyStatus && t(copyStatus)}</p>
+    </>}
   </div>;
-}
-
-function ContactLinks({listing}) {
-  const {t} = useLocale();
-  const {result, error} = useResource(path('listing-contact', {id: listing}));
-  if (error) return <p role="alert" className="error">{t(error)}</p>;
-  if (!result) return <p role="status">{t('Loading…')}</p>;
-  const available = channels.filter(channel => result.options[channel.key]);
-  if (!available.length) return <p className="muted">{t('This seller uses Kioski Chat.')}</p>;
-  return <ul className="tags">
-    {available.map(({key, label, link}) => {
-      const value = result.options[key];
-      return <li key={key}>{link
-        ? <a href={link(value)} rel="noreferrer">{t(label)}</a>
-        : <span>{t(label)} <strong>{value}</strong></span>}{' '}
-        <small className="muted">{t(key==='email'&&result.emailVerified?'Verified email':
-          result.verifiedChannels?.includes(key)?'Ownership verified':'Ownership unverified')}</small>
-      </li>;
-    })}
-  </ul>;
 }

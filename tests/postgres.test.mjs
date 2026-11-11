@@ -447,7 +447,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const route = 'listing-contact?id=' + listing.id;
       const shared = {
         email: 'sales+shop@example.org', whatsapp: '+12025550123', telegram: 'tools_shop',
-        wechat: 'tools_shop', sms: '+12025550124', facebook:'https://www.facebook.com/profile.php?id=12345',
+        wechat: 'tools_shop', sms: '+12025550124', signal:'https://signal.me/#eu/Example_token-used-only_in_tests', facebook:'https://www.facebook.com/profile.php?id=12345',
         instagram:'https://www.instagram.com/tools.shop',twitter:'https://x.com/tools_shop'
       };
       await anon(route, undefined, 401);
@@ -460,6 +460,11 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('seller-contact', {version: 0, options: {telegram: 'https://t.me/tools_shop?text=hello'}}, 400);
       await seller('seller-contact', {version: 0, options: {wechat: 'not an id'}}, 400);
       await seller('seller-contact', {version: 0, options: {sms: '+12025550124?body=hello'}}, 400);
+      for (const signal of [shared.signal.replace('signal.me','signal.me.example.org'),
+        shared.signal.replace('signal.me','signal.me@example.org'),
+        shared.signal.replace('#eu/','#p/'), 'javascript:alert(1)']) {
+        await seller('seller-contact', {version: 0, options: {signal}}, 400);
+      }
       await seller('seller-contact', {version: 0, options: {facebook: 'https://facebook.com.evil.example/shop'}}, 400);
       await seller('seller-contact', {version: 0, options: {instagram: 'https://instagram.com/p/Example'}}, 400);
       await seller('seller-contact', {version: 0, options: {twitter: 'https://x.com/intent'}}, 400);

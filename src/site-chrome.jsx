@@ -29,7 +29,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   }
   return <header className="masthead">
     <div className="masthead-inner">
-      <a className="wordmark" id="site-top" href="/" onClick={event=>visitHome(event,navigate)}>Kioski</a>
+      <a className="wordmark" id="site-top" href="/" onClick={event=>visitHome(event,navigate)}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
         <button type="button" onClick={()=>navigate('browse')} aria-current={view==='browse'?'page':undefined}>{t('Browse')}</button>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
@@ -67,8 +67,12 @@ export function SiteFooter({go}) {
   }
   return <footer className="site-footer">
     <div className="site-footer-inner">
-      <a className="footer-wordmark" href="/" onClick={event=>visitHome(event,go)}>Kioski</a>
+      <a className="footer-wordmark" href="/" onClick={event=>visitHome(event,go)}><Brand /></a>
       <button type="button" onClick={toTop}>{t('Back to top')} <span aria-hidden="true">↑</span></button>
     </div>
   </footer>;
+}
+
+function Brand() {
+  return <><img src="/favicon.svg" width="24" height="24" alt="" />Kioski</>;
 }

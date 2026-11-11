@@ -57,7 +57,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     let code;
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
-      KIOSKI_WALLET_ENABLED: '1', RESEND_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'test@example.org',
+      KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
       KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
@@ -66,6 +66,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       if (url === 'https://api.resend.com/emails') {
         assert.equal(options.headers.authorization, 'Bearer synthetic-resend-key');
         const email = JSON.parse(options.body);
+        assert.equal(email.from, 'Kioski <signin@bittrees.org>');
         assert.equal(email.subject, 'O seu código de acesso ao Kioski');
         code = email.text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});

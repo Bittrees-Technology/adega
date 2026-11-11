@@ -494,43 +494,34 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal((await seller('seller-verification')).value.statuses.telegram,'pending');
       await anon(webhook,update(shared.telegram),200,headers);
       assert.equal((await seller('seller-verification')).value.statuses.telegram,'verified');
-      await seller('seller-verification',{channel:'wechat',action:'start'});
-      const queue = 'seller-verification/wechat-queue';
-      await seller(queue,undefined,403);
+      const legacyCode = '12345678';
+      const legacyRequest = randomUUID();
+      await sql`INSERT INTO kioski.seller_channel_verification
+        (account_id,channel,id,target,session_hash,proof_hash,expires_at,verified_at)
+        SELECT a.id,'facebook',${legacyRequest}::uuid,${shared.facebook},s.hash,
+          encode(sha256(convert_to(${legacyRequest+':'+legacyCode},'UTF8')),'hex'),now()+interval '30 minutes',NULL
+        FROM kioski.listings l JOIN kioski.accounts a ON a.id=l.seller_id
+        JOIN LATERAL (SELECT hash FROM kioski.sessions WHERE account_id=a.id AND expires_at>now() LIMIT 1) s ON true
+        WHERE l.id=${listing.id}
+        UNION ALL
+        SELECT a.id,'wechat',${randomUUID()}::uuid,${shared.wechat},'historical',NULL,now(),now()
+        FROM kioski.listings l JOIN kioski.accounts a ON a.id=l.seller_id WHERE l.id=${listing.id}`;
+      const retired = ['wechat','facebook','instagram','twitter'];
+      for (const channel of retired) {
+        await seller('seller-verification',{channel,action:'start'},400);
+        await seller('seller-verification',{channel,action:'verify',code:legacyCode},400);
+      }
+      const verification = (await seller('seller-verification')).value;
+      assert.deepEqual(verification.statuses,{sms:'verified',whatsapp:'verified',telegram:'verified',wechat:'verified'});
+      assert.ok(retired.every(channel=>!verification.available[channel]));
       authority='superadmin';
-      assert.deepEqual((await seller(queue)).value,{requests:[]});
-      const pending = (await stranger(queue)).value.requests[0];
-      assert.equal(pending.target,shared.wechat);
-      const issued = (await stranger(queue,{id:pending.id})).value;
-      await stranger(queue,{id:pending.id},409);
-      authority='absent';
-      assert.equal((await seller('seller-verification')).value.statuses.wechat,'code');
-      await seller('seller-verification',{channel:'wechat',action:'verify',code:issued.code});
-      const socials = ['facebook','instagram','twitter'];
-      for (const channel of socials) await seller('seller-verification',{channel,action:'start'});
-      const manualQueue = 'seller-verification/manual-queue';
-      await seller(manualQueue,undefined,403);
-      authority='superadmin';
-      assert.deepEqual((await seller(manualQueue)).value,{requests:[]});
-      const requests = (await stranger(manualQueue)).value.requests;
-      assert.deepEqual(requests.map(request=>request.channel).sort(),socials);
-      assert.deepEqual((await stranger(queue)).value,{requests:[]});
-      const proofs = {};
-      for (const request of requests) {
-        assert.equal(request.target,shared[request.channel]);
-        await stranger(queue,{id:request.id},409);
-        const proof = (await stranger(manualQueue,{id:request.id})).value;
-        assert.equal(proof.channel,request.channel);
-        assert.equal(proof.target,request.target);
-        proofs[proof.channel] = proof.code;
+      for (const queue of ['seller-verification/wechat-queue','seller-verification/manual-queue']) {
+        await stranger(queue,undefined,404);
+        await stranger(queue,{id:legacyRequest},404);
       }
       authority='absent';
-      const wrongSocialCode = proofs.facebook===proofs.twitter ?
-        (proofs.twitter==='00000000'?'11111111':'00000000') : proofs.facebook;
-      await seller('seller-verification',{channel:'twitter',action:'verify',code:wrongSocialCode},401);
-      for (const channel of socials) await seller('seller-verification',{channel,action:'verify',code:proofs[channel]});
       assert.deepEqual((await buyer(route)).value,{options:shared,emailVerified:true,
-        verifiedChannels:['facebook','instagram','sms','telegram','twitter','wechat','whatsapp']});
+        verifiedChannels:['sms','telegram','wechat','whatsapp']});
       assert.equal((await anon('listing?id=' + listing.id)).value.contact_options, undefined);
       assert.deepEqual((await stranger('seller-contact?id=' + listing.id)).value, initial);
       await seller('seller-contact', {version: 1, options: {wechat: shared.wechat}});

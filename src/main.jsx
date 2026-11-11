@@ -11,7 +11,6 @@ import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
-import {ManualVerificationQueue} from './seller-verification.jsx';
 import {listingPath,marketPath,publicRoute} from '../shared/public-routes.mjs';
 import './style.css';
 
@@ -318,7 +317,7 @@ function Inbox({thread, openThread, revision, changed}) {
   </section>;
 }
 
-function Moderation({canVerifyContacts}) {
+function Moderation() {
   const {t} = useLocale();
   return <section className="panel"><h1>{t('Listing moderation')}</h1>
     <ActionForm button="Apply visibility decision" onSubmit={async data => {
@@ -329,7 +328,6 @@ function Moderation({canVerifyContacts}) {
       <label>{t('Reason')}<textarea name="reason" required minLength={2} maxLength={500} /></label>
     </ActionForm>
     <SpamReports/>
-    {canVerifyContacts&&<ManualVerificationQueue/>}
   </section>;
 }
 
@@ -402,7 +400,7 @@ function App() {
       {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos,
         canVerifyEmail:session.signIn.email, changed: () => {changed(); refresh();}}} />}
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
-      {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation canVerifyContacts={roleAccess.admin||roleAccess.superadmin} /> :
+      {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation /> :
         <p role="status">{t('Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>

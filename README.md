@@ -32,11 +32,8 @@ outbound email quota. Messages are saved in chat even when email is unavailable.
 Sellers can separately verify saved contact methods. Each proof applies to the
 exact saved value and channel. Changing or clearing a value revokes its proof.
 
-- **WeChat, Facebook, Instagram, and X.** In Moderation → Contact verification
-  requests, a Kioski administrator gets a single-use code and sends it as a
-  private message through the named platform to the exact saved contact.
-  The seller enters it in Seller contact options. Codes expire in 30 minutes.
-  If the profile cannot receive a direct message, its ownership stays unverified.
+- **Social contact links.** Sellers can share WeChat IDs and Facebook, Instagram,
+  or X profiles as contact options. Saved links can be shared without verification.
 - **Self-serve social verification.** Once an approved provider app is
   configured, the seller saves their profile link and selects **Verify with
   Facebook**, **Verify with Instagram**, or **Verify with X**. The provider

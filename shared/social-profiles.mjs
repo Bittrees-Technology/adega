@@ -13,7 +13,6 @@ export const socialProfiles = {
     reserved:['home','i','intent','share','search','explore','settings','messages','notifications','compose','login','signup']}
 };
 
-export const manualVerificationChannels = ['wechat',...Object.keys(socialProfiles)];
 
 export function socialProfileLink(channel,value) {
   const profile = Object.hasOwn(socialProfiles,channel) ? socialProfiles[channel] : null;

@@ -194,6 +194,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await email('auth/verify-email', {...issued, code});
       await email('auth/verify-email', {...issued, code}, 401);
       assert.equal((await email('roles/access')).value.admin, false);
+      assert.equal((await email('roles/access')).value.moderation, false);
       await email('roles/change', {role:'admin',action:'revoke',wallet:strangerWallet.address}, 403);
       await email('auth/logout', {});
       assert.equal((await email('session')).value.account, null);
@@ -385,6 +386,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       }
       authority = 'valid';
       assert.equal((await stranger('roles/access')).value.admin, false);
+      assert.equal((await stranger('roles/access')).value.moderation, true);
       await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'});
       await anon('listing?id=' + listing.id, undefined, 404);
       assert.deepEqual((await anon('cart-items?ids=' + listing.id)).value.items, []);
@@ -402,6 +404,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         strangerWallet.address.toLowerCase());
       assert.equal((await stranger('roles/change', {role:'superadmin',...change})).value.controllerCall.value, '0');
       authority = 'absent';
+      assert.equal((await stranger('roles/access')).value.moderation, false);
       await stranger('roles/change', {role:'admin',...change}, 403);
     });
 

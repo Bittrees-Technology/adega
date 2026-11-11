@@ -386,7 +386,7 @@ function App() {
         </button>
         <button type="button" onClick={() => go('sell')}>{t('Sell')}</button>
         {account && <button type="button" onClick={() => openThread(null)}>{t('Inbox')}</button>}
-        {account && session?.moderation && <button type="button" onClick={() => go('moderate')}>{t('Moderation')}</button>}
+        {account && roleAccess?.moderation && <button type="button" onClick={() => go('moderate')}>{t('Moderation')}</button>}
         {account && roleAccess?.admin && <button type="button" onClick={() => go('roles')}>{t('Manage roles')}</button>}
         {account ? <button type="button" onClick={async () => {
           try {await api('auth/logout', {data: {}}); setThread(null); go('browse'); refresh();}
@@ -410,7 +410,8 @@ function App() {
       {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => go('browse', listing)}>{t('Continue browsing')}</button></p>}
       {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos, changed: () => {changed(); refresh();}}} />}
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
-      {view === 'moderate' && account && session.moderation && <Moderation />}
+      {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation /> :
+        <p role="status">{t('Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
     <footer className="site-footer">Kioski</footer>

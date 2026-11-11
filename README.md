@@ -6,7 +6,7 @@ arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
 The language menu supports English, European Portuguese, Spanish, French,
-and German. It remembers the selection in the browser. Market owners can add any of the
+German, and Simplified Chinese. It remembers the selection in the browser. Market owners can add any of the
 12 suggested categories or enter a custom name. Suggested categories have
 labels in every supported language. Custom names, listings, and messages keep their
 original wording.

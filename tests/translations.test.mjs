@@ -12,7 +12,8 @@ test('each marketplace language covers the interface, category suggestions and v
     'pt-PT': 'O seu código de acesso ao Kioski',
     es: 'Tu código de acceso a Kioski',
     fr: 'Votre code de connexion Kioski',
-    de: 'Ihr Kioski-Anmeldecode'
+    de: 'Ihr Kioski-Anmeldecode',
+    'zh-CN': 'Kioski 登录验证码'
   };
   for (const locale of Object.keys(languages)) {
     for (const key of Object.keys(portuguese)) {

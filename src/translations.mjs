@@ -1,13 +1,16 @@
 import {portuguese} from './portuguese.mjs';
+import {simplifiedChinese} from './simplified-chinese.mjs';
 
 export const languages = {
   en: 'English',
   'pt-PT': 'Português',
   es: 'Español',
   fr: 'Français',
-  de: 'Deutsch'
+  de: 'Deutsch',
+  'zh-CN': '简体中文'
 };
 
+const dictionaries = {'pt-PT': portuguese, 'zh-CN': simplifiedChinese};
 const columns = {es: 0, fr: 1, de: 2};
 
 // Each row has the Spanish, French, and German text in that order.
@@ -208,7 +211,10 @@ const messages = {
 };
 
 export function translate(locale, text) {
-  if (locale === 'pt-PT') return Object.hasOwn(portuguese, text) ? portuguese[text] : text;
+  if (Object.hasOwn(dictionaries, locale)) {
+    const dictionary = dictionaries[locale];
+    return Object.hasOwn(dictionary, text) ? dictionary[text] : text;
+  }
   return Object.hasOwn(columns, locale) && Object.hasOwn(messages, text)
     ? messages[text][columns[locale]]
     : text;

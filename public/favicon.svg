@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <title>Kioski</title>
   <g fill="#000">
-    <path d="M18 10h28l10 15v3a8 8 0 0 1-16 0 8 8 0 0 1-16 0 8 8 0 0 1-16 0v-3z"/>
-    <path d="M14 32h6v12h24V32h6v12h4v5h-4v7H14v-7h-4v-5h4z"/>
+    <path d="M5 14c6 9 14 7 27-7 13 14 21 16 27 7-1 10-8 17-16 17H21C13 31 6 24 5 14Z"/>
+    <path d="M15 29h6v14h22V29h6v14h5v5h-5v7H15v-7h-5v-5h5Z"/>
   </g>
 </svg>

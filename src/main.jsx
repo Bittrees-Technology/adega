@@ -246,7 +246,7 @@ function ListingPlacement({market, category, selectMarket, selectCategory, locke
   </fieldset>;
 }
 
-function Sell({account, revision, changed, enabled, ipfsPhotos}) {
+function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail}) {
   const {t} = useLocale();
   const [section, setSection] = useState('listings');
   const [ownedMarket, setOwnedMarket] = useState(null);
@@ -263,7 +263,7 @@ function Sell({account, revision, changed, enabled, ipfsPhotos}) {
           <button type="button" key={key} aria-pressed={section===key} onClick={()=>setSection(key)}>{t(label)}</button>)}
       </nav>
       <div hidden={section!=='listings'}><ListingWorkspace {...{revision,changed,enabled,ipfsPhotos,ListingPlacement}}/></div>
-      {section==='profile'&&<>{profile}<SellerContactSettings/></>}
+      {section==='profile'&&<>{profile}<SellerContactSettings canVerifyEmail={canVerifyEmail}/></>}
       {section==='markets'&&<>
         <section className="subsection"><h2>{t('Create a market')}</h2>
           <MarketForm onSave={created => {setOwnedMarket(created); changed();}} />
@@ -397,7 +397,8 @@ function App() {
       {signInView && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
         onSignIn={() => {if (view === 'sign-in') setView('browse'); refresh();}} /></div>}
       {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => go('browse', listing)}>{t('Continue browsing')}</button></p>}
-      {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos, changed: () => {changed(); refresh();}}} />}
+      {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos,
+        canVerifyEmail:session.signIn.email, changed: () => {changed(); refresh();}}} />}
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
       {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation /> :
         <p role="status">{t('Kioski catalog authority required')}</p>)}

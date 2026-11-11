@@ -1,6 +1,7 @@
 import React,{useState} from 'react';
 import {ActionForm,api,Paged,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
+import {ContactEmailVerification} from './email-verification.jsx';
 
 export function ForwardingSettings() {
   const {t} = useLocale();
@@ -9,11 +10,11 @@ export function ForwardingSettings() {
   const [busy,setBusy] = useState(false);
   const [notice,setNotice] = useState('');
   const current = saved || result;
-  async function toggle() {
+  async function save(data) {
     setBusy(true);
     setNotice('');
     try {
-      setSaved(await api('chat-forward',{data:{enabled:!current.enabled}}));
+      setSaved(await api('chat-forward',{data}));
     } catch (err) {
       setNotice(err.message);
     } finally {setBusy(false);}
@@ -22,10 +23,16 @@ export function ForwardingSettings() {
     <summary>{t('Email forwarding')}</summary>
     {(error||notice)&&<p role="alert">{t(error||notice)}</p>}
     {current&&<>
-      <p>{t(current.eligible?'Forward copies of new chat messages to your verified sign-in email.':'Sign in with verified email to enable forwarding.')}</p>
-      {(current.eligible||current.enabled)&&<button type="button" disabled={busy} onClick={toggle}>
+      <p>{t(current.eligible?'Forward copies of new chat messages to your verified email.':
+        current.canVerifyEmail?'Verify an email address to enable forwarding.':'Email forwarding is unavailable.')}</p>
+      {current.canVerifyEmail&&!current.email&&<ContactEmailVerification purpose="forwarding" onVerified={email=>{
+        setSaved({...current,email,eligible:true,enabled:false});
+      }} />}
+      {current.email&&<p><strong>{current.email}</strong></p>}
+      {(current.eligible||current.enabled)&&<button type="button" disabled={busy} onClick={()=>save({enabled:!current.enabled})}>
         {t(current.enabled?'Turn off email forwarding':'Turn on email forwarding')}
       </button>}
+      {current.email&&<button type="button" disabled={busy} onClick={()=>save({removeEmail:true})}>{t('Remove forwarding email')}</button>}
     </>}
   </details>;
 }

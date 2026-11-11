@@ -62,6 +62,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const safetyMigration = 'migrations/008_chat_safety.sql';
     dbTool('psql',[...db,'-f',safetyMigration]);
     assert.match(dbTool('psql',[...db,'-f',safetyMigration]),/already applied/);
+    const contactEmailMigration = 'migrations/009_contact_email.sql';
+    dbTool('psql',[...db,'-f',contactEmailMigration]);
+    assert.match(dbTool('psql',[...db,'-f',contactEmailMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -84,7 +87,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
-      KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
+      KIOSKI_EMAIL_DAILY_LIMIT: '20', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
       KIOSKI_IPFS_ADD_TOKEN: pinToken,
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
@@ -108,7 +111,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
           forwarded.push(email);
           return Response.json({id:'synthetic-forward'});
         }
-        assert.equal(email.subject, 'O seu código de acesso ao Kioski');
+        assert.ok(['O seu código de acesso ao Kioski','Verify an email address on Kioski'].includes(email.subject));
         code = email.text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});
       }
@@ -384,6 +387,13 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         sms: '+1 (202) 555-0124'};
       assert.deepEqual((await seller('seller-contact', {version: 0, options})).value, {options: shared, version: 1});
       assert.deepEqual((await buyer(route)).value, {options: shared});
+      await seller('contact-email/send',{purpose:'seller',email:'unsaved@example.org'},409);
+      const contactProof = {purpose:'seller',...(await seller('contact-email/send',{purpose:'seller',email:shared.email})).value,code};
+      await stranger('contact-email/verify',contactProof,401);
+      await seller('contact-email/verify',{...contactProof,purpose:'forwarding'},401);
+      await seller('contact-email/verify',contactProof);
+      await seller('contact-email/verify',contactProof,401);
+      assert.deepEqual((await buyer(route)).value,{options:shared,emailVerified:true});
       assert.equal((await anon('listing?id=' + listing.id)).value.contact_options, undefined);
       assert.deepEqual((await stranger('seller-contact?id=' + listing.id)).value, initial);
       await seller('seller-contact', {version: 1, options: {wechat: shared.wechat}});
@@ -495,6 +505,35 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       authority='absent';
       await seller('chat-block',{thread,blocked:false});
       await email('reply',{...reply,messageId:randomUUID()},201);
+    });
+
+    await t.test('a wallet verifies a private forwarding address on its current inbox', async () => {
+      const address = 'wallet-inbox@example.org';
+      const otherSession = client('192.0.2.7');
+      await signIn(otherSession,buyerWallet);
+      await anon('contact-email/send',{purpose:'forwarding',email:address},401);
+      await buyer('chat-forward',{enabled:true},403);
+      const issued = (await buyer('contact-email/send',{purpose:'forwarding',email:address})).value;
+      const proof = {purpose:'forwarding',...issued,code};
+      await otherSession('contact-email/verify',proof,401);
+      await buyer('contact-email/verify',{...proof,code:code==='00000000'?'11111111':'00000000'},401);
+      const before = (await buyer('inbox')).value;
+      await buyer('contact-email/verify',proof);
+      await buyer('contact-email/verify',proof,401);
+      assert.deepEqual((await buyer('inbox')).value,before);
+      assert.deepEqual((await buyer('chat-forward')).value,{eligible:true,enabled:false,canVerifyEmail:true,email:address});
+      await buyer('chat-forward',{enabled:true});
+      const deliveryCount = forwarded.length;
+      const thread = (await buyer('contact',{listing:listing.id,message:'Can I see the lathe?',messageId:randomUUID()},201)).value.thread_id;
+      await seller('reply',{thread,message:'Yes, this afternoon.',messageId:randomUUID()},201);
+      assert.equal(forwarded.length,deliveryCount+1);
+      assert.equal(forwarded.at(-1).to,address);
+      assert.equal((await buyer('listing-contact?id='+listing.id)).value.options.email,undefined);
+      await buyer('chat-forward',{removeEmail:true});
+      await seller('reply',{thread,message:'Another time is possible.',messageId:randomUUID()},201);
+      assert.equal(forwarded.length,deliveryCount+1);
+      assert.deepEqual((await buyer('chat-forward')).value,{eligible:false,enabled:false,canVerifyEmail:true,email:null});
+      assert.equal((await otherSession('session')).value.account.seller_name,null);
     });
 
     await t.test('cart resolves only public listings and groups by seller without exposing private identities', async () => {

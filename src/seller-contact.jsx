@@ -1,6 +1,7 @@
 import React, {useState} from 'react';
 import {ActionForm, api, path, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
+import {ContactEmailVerification} from './email-verification.jsx';
 
 const channels = [
   {key: 'email', label: 'Email', field: 'Contact email', inputMode: 'email', placeholder: 'seller@example.org',
@@ -17,21 +18,27 @@ const channels = [
     link: value => 'sms:' + value}
 ];
 
-function ContactForm({initial}) {
+function ContactForm({initial,canVerifyEmail}) {
   const {t} = useLocale();
-  const [version, setVersion] = useState(initial.version);
-  return <ActionForm button="Save contact options" complete="Contact options saved." onSubmit={async options => {
-    const saved = await api('seller-contact', {data: {version, options}});
-    setVersion(saved.version);
+  const [saved, setSaved] = useState(initial);
+  const email = saved.options.email;
+  return <><ActionForm button="Save contact options" complete="Contact options saved." onSubmit={async options => {
+    setSaved(await api('seller-contact', {data: {version:saved.version, options}}));
   }}>
     {channels.map(channel => <label key={channel.key}>{t(channel.field)}
       <input name={channel.key} defaultValue={initial.options[channel.key] || ''} maxLength={254}
         placeholder={channel.placeholder} inputMode={channel.inputMode} autoCapitalize="none" spellCheck={false} />
     </label>)}
-  </ActionForm>;
+  </ActionForm>
+  {email&&<div className="subsection">
+    <p><strong>{email}</strong> · {t(saved.emailVerified?'Verified email':'Ownership unverified')}</p>
+    {canVerifyEmail&&!saved.emailVerified&&<ContactEmailVerification key={email} purpose="seller" email={email}
+      onVerified={verified=>setSaved(current=>current.options.email===verified?{...current,emailVerified:true}:current)} />}
+  </div>}
+  </>;
 }
 
-export function SellerContactSettings() {
+export function SellerContactSettings({canVerifyEmail}) {
   const {t} = useLocale();
   const [revision, setRevision] = useState(0);
   const {result, error} = useResource('seller-contact', revision);
@@ -40,7 +47,7 @@ export function SellerContactSettings() {
     <p>{t('Signed-in buyers can see the details you save here from your active listings. Clear a field and save to remove it.')}</p>
     {error && <p role="alert" className="error">{t(error)}</p>}
     {!result && !error && <p role="status">{t('Loading…')}</p>}
-    {result && <ContactForm key={revision} initial={result} />}
+    {result && <ContactForm key={revision} initial={result} canVerifyEmail={canVerifyEmail} />}
     {(result || error) && <button className="contact-reload" type="button" onClick={() => setRevision(value => value + 1)}>
       {t('Reload saved contact options')}
     </button>}
@@ -70,7 +77,8 @@ function ContactLinks({listing}) {
       const value = result.options[key];
       return <li key={key}>{link
         ? <a href={link(value)} rel="noreferrer">{t(label)}</a>
-        : <span>{t(label)} <strong>{value}</strong></span>}
+        : <span>{t(label)} <strong>{value}</strong></span>}{' '}
+        <small className="muted">{t(key==='email'&&result.emailVerified?'Verified email':'Ownership unverified')}</small>
       </li>;
     })}
   </ul>;

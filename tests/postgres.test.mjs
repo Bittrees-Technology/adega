@@ -379,6 +379,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal((await stranger('roles/access')).value.admin, false);
       await stranger('moderate', {id: listing.id, hidden: true, reason: 'Review requested'});
       await anon('listing?id=' + listing.id, undefined, 404);
+      assert.deepEqual((await anon('cart-items?ids=' + listing.id)).value.items, []);
       await buyer('listing-contact?id=' + listing.id, undefined, 404);
       await email('contact', data, 401);
       await buyer('contact', {...data, messageId: randomUUID()}, 404);
@@ -405,6 +406,30 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(second.items.length, 2);
       assert.equal(new Set([...first.items, ...second.items].map(item => item.id)).size, 26);
       await anon('listings?before=9999999999999999999', undefined, 400);
+    });
+
+    await t.test('cart resolves only public listings and groups by seller without exposing private identities', async () => {
+      const other = (await stranger('listings',{...details,title:'Other seller item',market:market.id,category:category.id},201)).value;
+      const same = (await seller('listings',{...details,title:'Same seller item',price:'15.00',currency:'USD',
+        market:market.id,category:category.id},201)).value;
+      const draft = (await stranger('create-draft',{id:randomUUID()},201)).value;
+      await stranger('seller',{name:'Tool Exchange'});
+      const read = 'cart-items?ids=' + [listing.id,listing.id.toUpperCase(),same.id,other.id,draft.id,randomUUID()].join(',');
+      const response = (await anon(read)).value.items;
+      assert.equal(response.length,3);
+      const rows = new Map(response.map(row=>[row.id,row]));
+      assert.equal(rows.get(listing.id).seller_group,rows.get(same.id).seller_group);
+      assert.notEqual(rows.get(listing.id).seller_group,rows.get(other.id).seller_group);
+      assert.equal(rows.get(listing.id).seller_name,rows.get(other.id).seller_name);
+      assert.equal(rows.get(same.id).currency,'USD');
+      assert.equal(rows.get(same.id).price,'15.00');
+      assert.equal(rows.get(other.id).seller_id,undefined);
+      assert.equal(rows.get(other.id).identity,undefined);
+      await seller('listing-state',{...same,action:'pause'});
+      assert.equal((await anon(read)).value.items.length,2);
+      assert.deepEqual((await anon('cart-items')).value,{items:[]});
+      await anon('cart-items?ids=bad-id',undefined,400);
+      await anon('cart-items?ids='+Array(41).fill(listing.id).join(','),undefined,400);
     });
   } finally {
     await pool?.end();

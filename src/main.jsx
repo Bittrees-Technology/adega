@@ -10,6 +10,7 @@ import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
 import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
 import {RoleManagement} from './role-management.jsx';
+import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -95,7 +96,7 @@ function CategoryPicker({market, category, select, revision}) {
       {items.map(item => <li key={item.id}><button type="button" onClick={() => select(item)}>{categoryLabel(item.name, item.template_key, locale)}</button></li>)}</ul>} />;
 }
 
-function Browse({open, revision}) {
+function Browse({open, revision, cart}) {
   const {locale, t} = useLocale();
   const [address, setAddress] = useState(() => new URLSearchParams(location.search).get('market'));
   const selected = useResource(address ? path('market', {slug: address}) : null);
@@ -148,6 +149,7 @@ function Browse({open, revision}) {
               <p className="description">{item.description}</p>
               <ListingTags tags={item.tags}/>
               <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{t(item.condition)}</span></p>
+              <CartButton item={item} cart={cart}/>
             </article></li>)}
           </ul>} />
       </section>
@@ -155,7 +157,7 @@ function Browse({open, revision}) {
   </>;
 }
 
-function Listing({listing, account, signIn, openThread, changed}) {
+function Listing({listing, account, signIn, openThread, changed, cart}) {
   const {locale, t} = useLocale();
   const {result: item, error} = useResource(path('listing', {id: listing}));
   const [messageId] = useState(() => crypto.randomUUID());
@@ -171,6 +173,7 @@ function Listing({listing, account, signIn, openThread, changed}) {
     {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
     {item.shipping&&<p>{t('Shipping available')}</p>}
     <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
+    <CartButton item={item} cart={cart}/>
     <section className="subsection">
       <h2>{t('Contact seller')}</h2>
       {account ? <><ActionForm button="Send message" onSubmit={async data => {
@@ -316,13 +319,15 @@ function Moderation() {
 }
 
 function App() {
-  const {t} = useLocale();
-  const [view, setView] = useState('browse');
+  const {locale,t} = useLocale();
+  const [view, setView] = useState(() => new URLSearchParams(location.search).has('cart')?'cart':'browse');
   const [listing, setListing] = useState(() => new URLSearchParams(location.search).get('listing'));
   const [thread, setThread] = useState(null);
   const [revision, setRevision] = useState(0);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  const cart = useBuyerCart();
+  const signInView = view!=='browse'&&view!=='cart';
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
   const {result:roleAccess} = useResource(account && session.moderation ? 'roles/access' : null, sessionRevision);
@@ -331,14 +336,18 @@ function App() {
   useSharedSignIn(sessionRevision, session !== null);
 
   useEffect(() => {
-    const update = () => {setListing(new URLSearchParams(location.search).get('listing')); setView('browse');};
+    const update = () => {
+      const query = new URLSearchParams(location.search);
+      setListing(query.get('listing'));
+      setView(query.has('cart')?'cart':'browse');
+    };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
   }, []);
 
   function go(next, item = null) {
-    const target = item ? '?listing=' + item : '/';
-    if (location.pathname + location.search !== (item ? '/' + target : '/')) history.pushState(null, '', target);
+    const target = item ? '/?listing=' + encodeURIComponent(item) : next==='cart'? '/?cart=1' : '/';
+    if (location.pathname + location.search !== target) history.pushState(null, '', target);
     setView(next); setListing(item);
     window.scrollTo(0, 0);
   }
@@ -349,6 +358,9 @@ function App() {
       <nav aria-label={t('Main navigation')}>
         <LanguageSelect />
         <button type="button" onClick={() => go('browse')}>{t('Browse')}</button>
+        <button type="button" onClick={() => go('cart')} aria-current={view==='cart'?'page':undefined}>
+          {t('Cart')}{cart.entries.length>0&&' ('+new Intl.NumberFormat(locale).format(cart.entries.length)+')'}
+        </button>
         <button type="button" onClick={() => go('sell')}>{t('Sell')}</button>
         {account && <button type="button" onClick={() => openThread(null)}>{t('Inbox')}</button>}
         {account && session?.moderation && <button type="button" onClick={() => go('moderate')}>{t('Moderation')}</button>}
@@ -361,12 +373,16 @@ function App() {
     </header>
     <main>
       {notice && <p role="alert">{t(notice)}</p>}
+      <p className={cart.notice?.visible?'cart-notice':'visually-hidden'} role="status">
+        {cart.notice&&t(cart.notice.text)}
+      </p>
       {view === 'browse' && (listing ? <>
         <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
-        <Listing key={listing} {...{listing, account, signIn, openThread, changed}} />
-      </> : <Browse open={id => go('browse', id)} revision={revision} />)}
-      {view !== 'browse' && !session && <p role="status">{t(error || 'Checking your account…')}</p>}
-      {view !== 'browse' && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
+        <Listing key={listing} {...{listing, account, signIn, openThread, changed, cart}} />
+      </> : <Browse open={id => go('browse', id)} revision={revision} cart={cart} />)}
+      {view==='cart'&&<BuyerCart cart={cart} open={id=>go('browse',id)} browse={()=>go('browse')} revision={revision}/>}
+      {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}
+      {signInView && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
         onSignIn={() => {if (view === 'sign-in') setView('browse'); refresh();}} /></div>}
       {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => go('browse', listing)}>{t('Continue browsing')}</button></p>}
       {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos, changed: () => {changed(); refresh();}}} />}

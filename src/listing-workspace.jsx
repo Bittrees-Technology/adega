@@ -1,0 +1,268 @@
+import React,{useRef,useState} from 'react';
+import {api,Paged,path,price,Search,useResource} from './client.jsx';
+import {useLocale} from './locale.jsx';
+import {photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-media.mjs';
+
+const states=['draft','active','paused','sold','archived'];
+const labels={draft:'Draft',active:'Active',paused:'Paused',sold:'Sold',archived:'Archived'};
+const actions={draft:['archive'],active:['pause','sold','archive'],paused:['resume','sold','archive'],
+  sold:['archive'],archived:['restore']};
+const actionLabel={pause:'Pause',resume:'Resume',sold:'Mark sold',archive:'Archive',restore:'Restore'};
+
+export function ListingPhoto({photo,size='thumb'}) {
+  return <img src={photoUrl(photo,size)} alt={photo.alt||''} loading="lazy" className={'photo-'+size}/>;
+}
+
+function upload(id,file,onProgress) {
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open('POST',path('/api/upload-listing-photo',{listing:id}));
+    xhr.setRequestHeader('Content-Type','application/octet-stream');
+    xhr.timeout=25000;
+    xhr.upload.onprogress=event=>{if(event.lengthComputable)onProgress(Math.round(event.loaded/event.total*100));};
+    xhr.onerror=xhr.ontimeout=()=>reject(Error('Photo upload failed. Try again.'));
+    xhr.onload=()=>{
+      let data;
+      try{data=JSON.parse(xhr.responseText);}catch{reject(Error('Photo upload failed. Try again.'));return;}
+      if(xhr.status!==201){reject(Error(data.error||'Photo upload failed. Try again.'));return;}
+      resolve(data);
+    };
+    xhr.send(file);
+  });
+}
+
+function PhotoEditor({id,photos,onChange,enabled,onBusy,locked}) {
+  const {t}=useLocale();
+  const [uploads,setUploads]=useState([]);
+  const [limitNotice,setLimitNotice]=useState(false);
+  const running=useRef(false);
+  function replace(key,patch){setUploads(previous=>previous.map(entry=>entry.key===key?{...entry,...patch}:entry));}
+  async function send(entries) {
+    if(running.current||!entries.length)return;
+    running.current=true;
+    onBusy(true);
+    try{
+      for(const entry of entries){
+        replace(entry.key,{progress:0,error:''});
+        try{
+          if(entry.file.size>photoMaxBytes)throw Error('Photo exceeds 3 MB');
+          if(!photoTypes.includes(entry.file.type))throw Error('Choose a JPEG, PNG, or WebP photo');
+          const image=await upload(id,entry.file,progress=>replace(entry.key,{progress}));
+          onChange(previous=>[...previous,{id:image.id,alt:''}]);
+          setUploads(previous=>previous.filter(item=>item.key!==entry.key));
+        }catch(error){replace(entry.key,{error:error.message,progress:null});}
+      }
+    }finally{running.current=false;onBusy(false);}
+  }
+  function select(event) {
+    const remaining=Math.max(0,6-photos.length-uploads.length);
+    setLimitNotice(event.target.files.length>remaining);
+    const entries=Array.from(event.target.files).slice(0,remaining).map(file=>({key:crypto.randomUUID(),file,progress:0}));
+    event.target.value='';
+    setUploads(previous=>[...previous,...entries]);
+    void send(entries);
+  }
+  function move(index,destination) {
+    if(destination<0||destination>=photos.length)return;
+    onChange(previous=>{
+      const updated=[...previous];
+      const [item]=updated.splice(index,1);
+      updated.splice(destination,0,item);
+      return updated;
+    });
+  }
+  const canUpload=enabled&&!locked&&photos.length+uploads.length<6;
+  return <fieldset className="listing-fields"><legend>{t('Photos')}</legend>
+    <p className="muted">{t(enabled?'Up to six JPEG, PNG, or WebP photos. Maximum 3 MB each.':'Photo uploads are unavailable.')}</p>
+    {enabled&&<label className="upload-field">{t('Add photos')}<input type="file" multiple
+      accept={photoTypes.join(',')} disabled={!canUpload} onChange={select}/></label>}
+    {limitNotice&&<p role="alert">{t('Choose up to six photos')}</p>}
+    <ul className="photo-editor-list">{photos.map((photo,index)=><li key={photo.id}>
+      <ListingPhoto photo={photo}/>
+      <div>{index===0&&<strong>{t('Cover photo')}</strong>}
+        <label>{t('Photo description')}<input value={photo.alt} maxLength={160} disabled={locked}
+          onChange={event=>{const alt=event.target.value;onChange(previous=>previous.map(item=>item.id===photo.id?{...item,alt}:item));}}/></label>
+        <div className="listing-actions">
+          <button type="button" disabled={locked||index===0} onClick={()=>move(index,index-1)}>{t('Move earlier')}</button>
+          <button type="button" disabled={locked||index===photos.length-1} onClick={()=>move(index,index+1)}>{t('Move later')}</button>
+          <button type="button" disabled={locked} onClick={()=>onChange(previous=>previous.filter(item=>item.id!==photo.id))}>{t('Remove photo')}</button>
+        </div>
+      </div>
+    </li>)}</ul>
+    {uploads.length>0&&<ul className="upload-status" aria-live="polite">{uploads.map(entry=><li key={entry.key}>
+      <span>{entry.file.name}</span>
+      {entry.error?<><span className="error">{t(entry.error)}</span>
+        <button type="button" disabled={locked} onClick={()=>void send([entry])}>{t('Retry')}</button>
+        <button type="button" disabled={locked} onClick={()=>setUploads(previous=>previous.filter(item=>item.key!==entry.key))}>{t('Remove photo')}</button>
+      </>:<progress max="100" value={entry.progress} aria-label={t('Uploading photo')}/>}
+    </li>)}</ul>}
+  </fieldset>;
+}
+
+const recentKey='kioski-last-listing-category';
+function rememberedCategory(){
+  try{return JSON.parse(sessionStorage.getItem(recentKey))||{};}catch{return {};}
+}
+
+function ListingEditor({item,enabled,MarketPicker,CategoryPicker,onExit,onSave}) {
+  const {locale,t}=useLocale();
+  const draft=item.status==='draft';
+  const [version,setVersion]=useState(item.version);
+  const [fields,setFields]=useState(()=>({
+    title:item.title||'',description:item.description||'',price:item.price||'',currency:item.currency||'EUR',
+    condition:item.condition||'used',pickup_area:item.pickup_area||'',shipping:item.shipping||false
+  }));
+  const recent=draft&&!item.market_id?rememberedCategory():{};
+  const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug}:recent.market||null);
+  const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:recent.category||null);
+  const [photos,setPhotos]=useState(item.photos||[]);
+  const [preview,setPreview]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [uploading,setUploading]=useState(false);
+  const [notice,setNotice]=useState(null);
+  const snapshot=JSON.stringify({fields,market:market?.id,category:category?.id,photos});
+  const savedSnapshot=useRef(snapshot);
+  function back(){
+    if(busy||uploading)return;
+    if(savedSnapshot.current!==snapshot&&!window.confirm(t('Discard unsaved changes?')))return;
+    onExit('');
+  }
+  const update=event=>{
+    const {name,value,type,checked}=event.target;
+    setFields(previous=>({...previous,[name]:type==='checkbox'?checked:value}));
+  };
+  const missing=!market||!category||fields.title.trim().length<2||fields.description.trim().length<2||
+    !/^(0|[1-9][0-9]{0,9})([.,][0-9]{1,2})?$/.test(fields.price);
+  async function save(publish) {
+    if(busy||uploading)return;
+    if(publish&&missing){setNotice({error:true,text:'Add a market, category, title, description, and valid price.'});return;}
+    setBusy(true);setNotice(null);
+    try{
+      const response=await api(draft?(publish?'publish-draft':'save-draft'):'update-listing',{data:{
+        ...fields,price:fields.price.replace(',','.'),id:item.id,version,market:market?.id,category:category?.id,photos
+      }});
+      setVersion(response.version);
+      savedSnapshot.current=snapshot;
+      if(publish&&market&&category){
+        try{sessionStorage.setItem(recentKey,JSON.stringify({market,category}));}catch{/* Private browsing can disable storage. */}
+      }
+      if(publish)onExit(draft?'Listing published.':'Changes saved.');
+      else {setNotice({text:'Draft saved.'});onSave();}
+    }catch(error){setNotice({error:true,text:error.message});}
+    finally{setBusy(false);}
+  }
+  const locked=busy||uploading;
+  return <>
+    <button type="button" className="back" disabled={locked} onClick={back}>{t('Back to your listings')}</button>
+    <h2>{t('Listing editor')}</h2>
+    <div className="listing-editor">
+    <form className="editor-form" onSubmit={event=>{event.preventDefault();void save(true);}}>
+      <PhotoEditor id={item.id} photos={photos} onChange={setPhotos} enabled={enabled} onBusy={setUploading} locked={locked}/>
+      <fieldset className="listing-fields" disabled={busy}><legend>{t('Item details')}</legend>
+        <label>{t('Title')}<input name="title" value={fields.title} maxLength={120} onChange={update}/></label>
+        <label>{t('Description')}<textarea name="description" value={fields.description} maxLength={3000} rows={5} onChange={update}/></label>
+        <label>{t('Condition')}<select name="condition" value={fields.condition} onChange={update}>
+          <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>
+        </select></label>
+        <details open={!market||!category}><summary>{t('Market and category')}</summary>
+          <MarketPicker market={market} select={value=>{setMarket(value);setCategory(null);}}/>
+          <CategoryPicker market={market} category={category} select={setCategory}/>
+        </details>
+      </fieldset>
+      <fieldset className="listing-fields" disabled={busy}><legend>{t('Price and delivery')}</legend>
+        <div className="fields">
+          <label>{t('Price')}<input name="price" inputMode="decimal" value={fields.price} onChange={update} maxLength={13}/></label>
+          <label>{t('Currency')}<select name="currency" value={fields.currency} onChange={update}><option>EUR</option><option>USD</option><option>GBP</option></select></label>
+        </div>
+        <label>{t('Pickup area')}<input name="pickup_area" value={fields.pickup_area} onChange={update} maxLength={120}/></label>
+        <label className="shipping-choice"><input type="checkbox" name="shipping" checked={fields.shipping} onChange={update}/>{t('Shipping available')}</label>
+      </fieldset>
+      <div className="editor-footer listing-actions">
+        <button type="submit" className="primary" disabled={locked}>{t(draft?'Publish listing':'Save changes')}</button>
+        {draft&&<button type="button" disabled={locked} onClick={()=>void save(false)}>{t('Save draft')}</button>}
+        <button type="button" className="preview-toggle" aria-expanded={preview} onClick={()=>setPreview(value=>!value)}>{t(preview?'Hide preview':'Preview')}</button>
+        {notice&&<p role={notice.error?'alert':'status'} className={notice.error?'error':'success'}>{t(notice.text)}</p>}
+      </div>
+    </form>
+    <aside className={'buyer-preview'+(preview?' preview-open':'')} aria-label={t('Buyer preview')}>
+      <h2>{t('Buyer preview')}</h2>
+      {photos[0]&&<ListingPhoto photo={photos[0]} size="detail"/>}
+      <h3>{fields.title||t('Untitled item')}</h3>
+      {fields.price&&!Number.isNaN(Number(fields.price.replace(',','.')))&&<strong>{price({...fields,price:fields.price.replace(',','.')},locale)}</strong>}
+      <p className="description">{fields.description}</p>
+      {fields.pickup_area&&<p>{t('Pickup area')} {fields.pickup_area}</p>}
+      {fields.shipping&&<p>{t('Shipping available')}</p>}
+    </aside>
+  </div></>;
+}
+
+function EditListing({id,...props}) {
+  const {t}=useLocale();
+  const {result,error}=useResource(path('my-listing',{id}));
+  if(error)return <p role="alert">{t(error)}</p>;
+  if(!result)return <p role="status">{t('Loading listing…')}</p>;
+  return <ListingEditor item={result} {...props}/>;
+}
+
+export function ListingWorkspace({revision,changed,enabled,MarketPicker,CategoryPicker}) {
+  const {locale,t}=useLocale();
+  const [status,setStatus]=useState('');
+  const [search,setSearch]=useState('');
+  const [editing,setEditing]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [notice,setNotice]=useState(null);
+  const newDraftId=useRef(null);
+  function open(id){setEditing(id);setNotice(null);window.scrollTo(0,0);}
+  async function create(){
+    if(busy)return;
+    setBusy(true);setNotice(null);
+    try{
+      newDraftId.current??=crypto.randomUUID();
+      const draft=await api('create-draft',{data:{id:newDraftId.current}});
+      newDraftId.current=null;
+      open(draft.id);changed();
+    }catch(error){setNotice({error:true,text:error.message});}
+    finally{setBusy(false);}
+  }
+  async function retire(item,action){
+    if(busy)return;
+    if(action==='sold'&&!window.confirm(t('Mark this item sold? Buyers will no longer see it.')))return;
+    setBusy(true);setNotice(null);
+    try{await api('listing-state',{data:{id:item.id,version:item.version,action}});changed();setNotice({text:'Listing updated.'});}
+    catch(error){setNotice({error:true,text:error.message});}
+    finally{setBusy(false);}
+  }
+  if(editing)return <section className="seller-workspace">
+    <EditListing key={editing} id={editing} enabled={enabled} MarketPicker={MarketPicker} CategoryPicker={CategoryPicker}
+      onSave={changed} onExit={text=>{setEditing(null);setNotice(text?{text}:null);changed();window.scrollTo(0,0);}}/>
+  </section>;
+  return <section className="seller-workspace">
+    <div className="seller-heading"><h2>{t('Your listings')}</h2>
+      <button type="button" className="primary" disabled={busy} onClick={create}>{t('New listing')}</button></div>
+    <div className="seller-filters">
+      <Search label={t('Search listings')} maxLength={120} onSearch={setSearch}/>
+      <label>{t('Listing status')}<select value={status} onChange={event=>setStatus(event.target.value)}>
+        <option value="">{t('All statuses')}</option>
+        {states.map(value=><option key={value} value={value}>{t(labels[value])}</option>)}
+      </select></label>
+    </div>
+    {notice&&<p role={notice.error?'alert':'status'}>{t(notice.text)}</p>}
+    <Paged route="my-listings" query={{q:search,status}} revision={revision} empty="No listings match."
+      render={items=><ul className="seller-inventory">{items.map(item=><li key={item.id} className="inventory-row">
+        {item.cover?<ListingPhoto photo={item.cover}/>:<span className="photo-placeholder" aria-hidden="true"/>}
+        <div className="inventory-title"><strong>{item.title||t('Untitled item')}</strong>
+          {item.market&&<span className="muted">{item.market}</span>}</div>
+        <span>{item.price!==null&&item.currency?price(item,locale):'—'}</span>
+        <div className="inventory-status"><span>{t(labels[item.status])}</span>
+          {item.moderated&&<span className="muted">{t('Hidden by moderation')}</span>}</div>
+        <div className="listing-actions">
+          {['draft','active','paused'].includes(item.status)&&<button type="button" onClick={()=>open(item.id)}>{t('Edit')}</button>}
+          {item.status==='active'&&!item.moderated&&<a href={'?listing='+item.id}>{t('View listing')}</a>}
+          <details className="inventory-menu"><summary>{t('Actions')}</summary>
+            {actions[item.status]?.map(action=><button key={action} disabled={busy} type="button"
+              onClick={()=>void retire(item,action)}>{t(actionLabel[action])}</button>)}
+          </details>
+        </div>
+      </li>)}</ul>}/>
+  </section>;
+}

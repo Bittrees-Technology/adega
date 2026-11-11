@@ -8,6 +8,7 @@ import {ActionForm, api, Paged, path, price, Search, useResource} from './client
 import {LanguageSelect, LocaleProvider, useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
+import {ListingPhoto, ListingWorkspace} from './listing-workspace.jsx';
 import {RoleManagement} from './role-management.jsx';
 import './style.css';
 
@@ -128,6 +129,7 @@ function Browse({open, revision}) {
           query={{market: market?.id, category: category?.id, q: search}}
           empty="No listings here yet." render={items => <ul className="listing-list">
             {items.map(item => <li key={item.id}><article>
+              {item.cover && <ListingPhoto photo={item.cover} />}
               <p className="muted">{item.market} / {categoryLabel(item.category, item.category_template, locale)}</p>
               <h3><a href={'?listing=' + item.id} onClick={event => {
                 if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -152,7 +154,10 @@ function Listing({listing, account, signIn, openThread, changed}) {
     <p className="muted">{item.market} / {categoryLabel(item.category, item.category_template, locale)}</p>
     <h1>{item.title}</h1>
     <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{t(item.condition)}</span></p>
+    {item.photos?.length>0 && <div className="listing-gallery">{item.photos.map(photo=><ListingPhoto key={photo.id} photo={photo} size="detail"/>)}</div>}
     <p className="description">{item.description}</p>
+    {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
+    {item.shipping&&<p>{t('Shipping available')}</p>}
     <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
     <section className="subsection">
       <h2>{t('Contact seller')}</h2>
@@ -167,37 +172,6 @@ function Listing({listing, account, signIn, openThread, changed}) {
       </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
     </section>
   </article>;
-}
-
-function ListingForm({current, market, category, onSave}) {
-  const {locale, t} = useLocale();
-  const marketId = current?.market_id || market?.id;
-  const categoryId = category?.id || current?.category_id;
-  if (!marketId || !categoryId) return null;
-  const priceInput = current ? new Intl.NumberFormat(locale, {
-    useGrouping: false, minimumFractionDigits: 2, maximumFractionDigits: 2
-  }).format(Number(current.price)) : undefined;
-  return <ActionForm button={current ? 'Save listing' : 'Publish listing'} complete="Listing saved."
-    onSubmit={async (data, form) => {
-      await api(current ? 'update-listing' : 'listings', {data: {
-        ...data, price: data.price.replace(',', '.'), market: marketId, category: categoryId, ...(current && {id: current.id, version: current.version})
-      }});
-      if (!current) form.reset();
-      onSave();
-    }}>
-    <label>{t('Title')}<input name="title" required minLength={2} maxLength={120} defaultValue={current?.title} /></label>
-    <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={3000} rows={5} defaultValue={current?.description} /></label>
-    <div className="fields">
-      <label>{t('Price')}<input name="price" inputMode="decimal" pattern="(0|[1-9][0-9]{0,9})([.,][0-9]{1,2})?" required defaultValue={priceInput} /></label>
-      <label>{t('Currency')}<select name="currency" defaultValue={current?.currency || 'EUR'}><option>EUR</option><option>USD</option><option>GBP</option></select></label>
-      <label>{t('Condition')}<select name="condition" defaultValue={current?.condition || 'used'}>
-        <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>
-      </select></label>
-    </div>
-    {current && <label>{t('Listing status')}<select name="status" defaultValue={current.status}>
-      <option value="active">{t('Active')}</option><option value="paused">{t('Paused')}</option><option value="sold">{t('Sold')}</option>
-    </select></label>}
-  </ActionForm>;
 }
 
 function CategoryForm({market, onSave}) {
@@ -220,56 +194,40 @@ function CategoryForm({market, onSave}) {
   </ActionForm>;
 }
 
-function Sell({account, revision, changed}) {
+function Sell({account, revision, changed, enabled}) {
   const {t} = useLocale();
-  const [market, setMarket] = useState(null);
-  const [category, setCategory] = useState(null);
+  const [section, setSection] = useState('listings');
   const [ownedMarket, setOwnedMarket] = useState(null);
-  const [editing, setEditing] = useState(null);
-  const [editCategory, setEditCategory] = useState(null);
-  return <section className="panel">
+  const profile = <section className="subsection"><h2>{t(account.seller_name ? 'Seller profile' : 'Create a seller profile')}</h2>
+    <ActionForm button="Save seller name" onSubmit={async data => {await api('seller', {data}); changed();}}>
+      <label>{t('Public seller name')}<input name="name" required minLength={2} maxLength={80} defaultValue={account.seller_name || ''} /></label>
+    </ActionForm>
+  </section>;
+  return <section className="panel seller-desk">
     <h1>{t('Seller desk')}</h1>
-    <section className="subsection"><h2>{t(account.seller_name ? 'Seller profile' : 'Create a seller profile')}</h2>
-      <ActionForm button="Save seller name" onSubmit={async data => {await api('seller', {data}); changed();}}>
-        <label>{t('Public seller name')}<input name="name" required minLength={2} maxLength={80} defaultValue={account.seller_name || ''} /></label>
-      </ActionForm>
-    </section>
-    {account.seller_name && <>
-      <SellerContactSettings />
-      <section className="subsection"><h2>{t('Publish a listing')}</h2>
-        <MarketPicker market={market} select={value => {setMarket(value); setCategory(null);}} revision={revision} />
-        <CategoryPicker market={market} category={category} select={setCategory} revision={revision} />
-        <ListingForm market={market} category={category} onSave={changed} />
-      </section>
-      <section className="subsection"><h2>{t('Your listings')}</h2>
-        <Paged route="my-listings" revision={revision} empty="You haven’t listed any goods yet."
-          render={items => <ul className="plain-list">{items.map(item => <li key={item.id}>
-            <strong>{item.title}</strong> <span className="muted">{t(item.moderated ? 'Hidden by moderation' : item.status)}</span>
-            {item.status !== 'sold' && <button type="button" onClick={() => {setEditing(item); setEditCategory(null);}}>{t('Edit')}</button>}
-          </li>)}</ul>} />
-        {editing && <div className="subsection" key={editing.id}>
-          <h3>{t('Edit')} {editing.title}</h3>
-          <button type="button" onClick={() => setEditing(null)}>{t('Cancel edit')}</button>
-          <details><summary>{t('Change category')}</summary>
-            <CategoryPicker market={{id: editing.market_id}} category={editCategory} select={setEditCategory} revision={revision} />
-          </details>
-          <ListingForm current={editing} category={editCategory} onSave={() => {setEditing(null); changed();}} />
-        </div>}
-      </section>
-      <section className="subsection"><h2>{t('Create a market')}</h2>
-        <ActionForm button="Create market" complete="Market created." onSubmit={async (data, form) => {
-          const created = await api('markets', {data}); setOwnedMarket(created); form.reset(); changed();
-        }}>
-          <label>{t('Market name')}<input name="name" required minLength={2} maxLength={80} /></label>
-          <label>{t('Market address')}<input name="slug" required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t('vintage-tools')} /></label>
-          <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={500} rows={3} /></label>
-        </ActionForm>
-      </section>
-      <section className="subsection"><h2>{t('Add a category to your market')}</h2>
-        <MarketPicker market={ownedMarket} select={setOwnedMarket} owned revision={revision} />
-        {ownedMarket && <CategoryForm key={ownedMarket.id} market={ownedMarket.id} onSave={changed} />}
-      </section>
-    </>}
+    {account.seller_name ? <>
+      <nav aria-label={t('Seller desk')} className="seller-nav">
+        {[['listings','Your listings'],['profile','Seller profile'],['markets','Markets']].map(([key,label])=>
+          <button type="button" key={key} aria-pressed={section===key} onClick={()=>setSection(key)}>{t(label)}</button>)}
+      </nav>
+      <div hidden={section!=='listings'}><ListingWorkspace {...{revision,changed,enabled,MarketPicker,CategoryPicker}}/></div>
+      {section==='profile'&&<>{profile}<SellerContactSettings/></>}
+      {section==='markets'&&<>
+        <section className="subsection"><h2>{t('Create a market')}</h2>
+          <ActionForm button="Create market" complete="Market created." onSubmit={async (data, form) => {
+            const created = await api('markets', {data}); setOwnedMarket(created); form.reset(); changed();
+          }}>
+            <label>{t('Market name')}<input name="name" required minLength={2} maxLength={80} /></label>
+            <label>{t('Market address')}<input name="slug" required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t('vintage-tools')} /></label>
+            <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={500} rows={3} /></label>
+          </ActionForm>
+        </section>
+        <section className="subsection"><h2>{t('Add a category to your market')}</h2>
+          <MarketPicker market={ownedMarket} select={setOwnedMarket} owned revision={revision} />
+          {ownedMarket && <CategoryForm key={ownedMarket.id} market={ownedMarket.id} onSave={changed} />}
+        </section>
+      </>}
+    </> : profile}
   </section>;
 }
 
@@ -374,7 +332,7 @@ function App() {
       {view !== 'browse' && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
         onSignIn={() => {if (view === 'sign-in') setView('browse'); refresh();}} /></div>}
       {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => go('browse', listing)}>{t('Continue browsing')}</button></p>}
-      {view === 'sell' && account && <Sell {...{account, revision, changed: () => {changed(); refresh();}}} />}
+      {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, changed: () => {changed(); refresh();}}} />}
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
       {view === 'moderate' && account && session.moderation && <Moderation />}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}

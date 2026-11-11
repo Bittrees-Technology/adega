@@ -7,6 +7,7 @@ import {test} from 'node:test';
 import {privateKeyToAccount, generatePrivateKey} from 'viem/accounts';
 import {createSiweMessage} from 'viem/siwe';
 import pg from 'pg';
+import sharp from 'sharp';
 import {createApp} from '../lib/app.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
@@ -43,6 +44,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const contactMigration = 'migrations/003_seller_contact.sql';
     dbTool('psql', [...db, '-f', contactMigration]);
     assert.match(dbTool('psql', [...db, '-f', contactMigration]), /already applied/);
+    const listingsMigration='migrations/004_listing_workspace.sql';
+    dbTool('psql',[...db,'-f',listingsMigration]);
+    assert.match(dbTool('psql',[...db,'-f',listingsMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -56,7 +60,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     let authority = 'absent';
     let code;
     const authTime = Date.now() - 90000;
-    const app = createApp({sql, origin, env: {
+    const objects=new Map();
+    const photoStorage={put:async(key,bytes)=>objects.set(key,bytes),get:async key=>objects.get(key),remove:async key=>objects.delete(key)};
+    const app = createApp({sql, origin, photoStorage, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
       KIOSKI_EMAIL_DAILY_LIMIT: '5', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
@@ -108,14 +114,15 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         }
         const response = await app(new Request(origin + '/api/' + route, {
           method: body === undefined ? 'GET' : 'POST', headers,
-          body: body === undefined ? undefined : JSON.stringify(body)
+          body: body === undefined ? undefined : Buffer.isBuffer(body) ? body : JSON.stringify(body)
         }));
         for (const cookie of response.headers.getSetCookie()) {
           const [name, value] = cookie.split(';')[0].split('=');
           if (value) jar.set(name, value);
           else jar.delete(name);
         }
-        const value = response.status === 303 ? null : await response.json();
+        const value = response.status === 303 ? null : response.headers.get('content-type')==='image/webp'
+          ? Buffer.from(await response.arrayBuffer()) : await response.json();
         assert.equal(response.status, expected, route + ': ' + JSON.stringify(value));
         assert.match(response.headers.get('cache-control'), /no-store/);
         return {value, response};
@@ -214,6 +221,49 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await anon('listing?id=' + listing.id, undefined, 404);
       await seller('update-listing', {...update, status: 'active'}, 409);
       listing = (await seller('update-listing', {...update, ...paused, status: 'active'})).value;
+    });
+
+    await t.test('drafts, photos and retirement preserve privacy and listing versions',async()=>{
+      const id=randomUUID();
+      const draft=(await seller('create-draft',{id},201)).value;
+      assert.equal((await seller('create-draft',{id},201)).value.id,id);
+      await stranger('my-listing?id='+id,undefined,404);
+      await anon('listing?id='+id,undefined,404);
+      const saved=(await seller('save-draft',{...draft,title:'V',price:'',photos:[]})).value;
+      const photoUrl='upload-listing-photo?listing='+id;
+      const file=await sharp({create:{width:2048,height:1024,channels:3,background:'#c0ffee'}}).jpeg().toBuffer();
+      const headers={'content-type':'application/octet-stream'};
+      await stranger(photoUrl,file,404,headers);
+      await seller(photoUrl,Buffer.alloc(3000001),413,headers);
+      await seller(photoUrl,Buffer.from('not an image'),400,headers);
+      const photo=(await seller(photoUrl,file,201,headers)).value;
+      assert.deepEqual([photo.width,photo.height],[1600,800]);
+      const image='listing-photo?id='+photo.id;
+      await anon(image,undefined,404);
+      const thumbnail=await seller(image+'&size=thumb');
+      assert.equal((await sharp(thumbnail.value).metadata()).width,480);
+      const small=await sharp({create:{width:240,height:320,channels:3,background:'#c0ffee'}})
+        .withMetadata({orientation:6}).jpeg().toBuffer();
+      const smallPhoto=(await seller(photoUrl,small,201,headers)).value;
+      assert.deepEqual([smallPhoto.width,smallPhoto.height],[320,240]);
+      const smallThumb=await seller('listing-photo?id='+smallPhoto.id+'&size=thumb');
+      const smallMetadata=await sharp(smallThumb.value).metadata();
+      assert.deepEqual([smallMetadata.format,smallMetadata.width,smallMetadata.height],['webp',320,240]);
+      assert.equal(smallMetadata.exif,undefined);
+      const data={...details,id,version:saved.version,title:'Workshop vise',market:market.id,category:category.id,
+        shipping:true,pickup_area:'Lisbon',photos:[{id:photo.id,alt:'Vise shown from the front'}]};
+      const published=(await seller('publish-draft',data)).value;
+      assert.equal((await anon('listing?id='+id)).value.shipping,true);
+      assert.equal((await anon('listing?id='+id)).value.photos[0].id,photo.id);
+      await anon(image);
+      assert.equal((await seller('my-listings?status=active&q=vise')).value.items[0].id,id);
+      const archived=(await seller('listing-state',{...published,action:'archive'})).value;
+      await anon(image,undefined,404);
+      await seller('listing-state',{...published,action:'pause'},409);
+      const restored=(await seller('listing-state',{...archived,action:'restore'})).value;
+      assert.equal(restored.status,'paused');
+      await seller('listing-state',{...restored,action:'sold'});
+      await anon('listing?id='+id,undefined,404);
     });
 
     await t.test('external contact is opt-in, listing-scoped, and revocable', async () => {

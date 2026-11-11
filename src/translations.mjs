@@ -1,3 +1,4 @@
+import {listingTranslations} from './listing-translations.mjs';
 import {portuguese} from './portuguese.mjs';
 import {simplifiedChinese} from './simplified-chinese.mjs';
 
@@ -263,6 +264,8 @@ const messages = {
 };
 
 export function translate(locale, text) {
+  const listing = listingTranslations[text];
+  if (Array.isArray(listing)) return listing[['pt-PT','es','fr','de','zh-CN'].indexOf(locale)] ?? text;
   if (Object.hasOwn(dictionaries, locale)) {
     const dictionary = dictionaries[locale];
     return Object.hasOwn(dictionary, text) ? dictionary[text] : text;

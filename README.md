@@ -62,6 +62,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/001_marketplace.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/002_category_templates.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/003_seller_contact.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/004_listing_workspace.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 
@@ -103,3 +104,16 @@ challenges, and quota rows from the Kioski schema. Schedule maintenance only
 through an approved existing workflow. Preserve listings, accounts, messages,
 and moderation history. If a release fails, roll back the Kioski deployment
 and retain the schema and data for reconciliation.
+
+## Listing photos
+
+A dedicated private Vercel Blob store can be connected with
+`KIOSKI_BLOB_READ_WRITE_TOKEN` in the server environment. Without that
+credential the text listing workflow stays available and photo uploads are
+disabled. Accept up to six JPEG, PNG, or WebP photos per listing, each no larger
+than 3 MB and 40 megapixels. Images are oriented and re-encoded as WebP at
+1600 and 480 pixels maximum edge without enlargement or embedded metadata.
+Only the processed versions are stored. The app serves draft and unpublished
+photos to their owner, and published photos only while the listing is visible.
+The first ordered photo is the cover. Old unattached uploads are reclaimed
+when the seller next uploads to the listing.

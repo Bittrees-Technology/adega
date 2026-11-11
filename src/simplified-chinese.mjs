@@ -11,6 +11,7 @@ export const simplifiedChinese = {
   'Role action': '角色操作',
   Assign: '分配',
   Revoke: '撤销',
+  'Assign by': '分配方式',
   'Wallet address': '钱包地址',
   Expires: '到期时间',
   'TLD contract call': 'TLD 合约调用',

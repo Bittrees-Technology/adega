@@ -6,8 +6,10 @@ export function RoleManagement({access}) {
   const {t} = useLocale();
   const [action, setAction] = useState('assign');
   const [role, setRole] = useState('admin');
+  const [recipient, setRecipient] = useState('wallet');
   const [hash, setHash] = useState('');
   const [controllerCall, setControllerCall] = useState(null);
+  const emailOption=role==='admin'&&access?.emailAdminReady;
   if (!access?.admin) return <p role="alert">{t('Kioski administration required.')}</p>;
 
   async function submit(data) {
@@ -41,7 +43,13 @@ export function RoleManagement({access}) {
         <option value="assign">{t('Assign')}</option>
         <option value="revoke">{t('Revoke')}</option>
       </select></label>
-      <label>{t('Wallet address')}<input name="wallet" required pattern="0x[a-fA-F0-9]{40}" autoComplete="off" /></label>
+      {emailOption && <label>{t('Assign by')}<select name="recipient" value={recipient} onChange={event => setRecipient(event.target.value)}>
+        <option value="wallet">{t('Wallet address')}</option>
+        <option value="email">{t('Email address')}</option>
+      </select></label>}
+      {emailOption && recipient==='email'
+        ? <label>{t('Email address')}<input name="email" type="email" required maxLength={254} autoComplete="off" /></label>
+        : <label>{t('Wallet address')}<input name="wallet" required pattern="0x[a-fA-F0-9]{40}" autoComplete="off" /></label>}
       {action === 'assign' && <label>{t('Expires')}<input name="expiration" type="datetime-local" required /></label>}
     </ActionForm>}
     {controllerCall && <label>{t('TLD contract call')}<textarea readOnly rows={5}

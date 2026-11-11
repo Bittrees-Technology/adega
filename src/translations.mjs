@@ -27,6 +27,7 @@ const messages = {
   'Role action': ['Acción sobre el rol', 'Action sur le rôle', 'Rollenaktion'],
   Assign: ['Asignar', 'Attribuer', 'Zuweisen'],
   Revoke: ['Revocar', 'Révoquer', 'Entziehen'],
+  'Assign by': ['Asignar por', 'Attribuer par', 'Zuweisen per'],
   'Wallet address': ['Dirección de la cartera', 'Adresse du portefeuille', 'Wallet-Adresse'],
   Expires: ['Caduca', 'Expire', 'Läuft ab'],
   'TLD contract call': ['Llamada de contrato para TLD', 'Appel de contrat pour TLD', 'Vertragsaufruf für TLD'],

@@ -11,6 +11,7 @@ export const portuguese = {
   'Role action': 'Ação sobre a função',
   Assign: 'Atribuir',
   Revoke: 'Revogar',
+  'Assign by': 'Atribuir por',
   'Wallet address': 'Endereço da carteira',
   Expires: 'Expira',
   'TLD contract call': 'Chamada de contrato para o TLD',

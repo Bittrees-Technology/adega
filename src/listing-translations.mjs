@@ -35,6 +35,7 @@ export const listingTranslations = {
   'Photo slots are full or busy. Try again later.': ['Os espaços de fotografias estão cheios ou ocupados. Tente mais tarde.','Los espacios para fotos están llenos u ocupados. Inténtalo más tarde.','Les emplacements photo sont pleins ou occupés. Réessayez plus tard.','Die Fotoplätze sind voll oder belegt. Versuchen Sie es später.','照片位置已满或正在使用，请稍后再试。'],
   'Item details': ['Detalhes do artigo','Detalles del artículo','Détails de l’article','Artikeldetails','商品详情'],
   'Market and category': ['Mercado e categoria','Mercado y categoría','Marché et catégorie','Markt und Kategorie','市场与类别'],
+  'Choose market and category': ['Escolher mercado e categoria','Elegir mercado y categoría','Choisir le marché et la catégorie','Markt und Kategorie auswählen','选择市场与类别'],
   'Price and delivery': ['Preço e entrega','Precio y entrega','Prix et livraison','Preis und Lieferung','价格与交付'],
   'Pickup area': ['Zona de recolha','Zona de recogida','Zone de retrait','Abholgebiet','自提地区'],
   'Shipping available': ['Envio disponível','Envío disponible','Expédition possible','Versand möglich','支持邮寄'],

@@ -174,14 +174,27 @@ function Listing({listing, account, signIn, openThread, changed}) {
   </article>;
 }
 
+function MarketForm({onSave}) {
+  const {t} = useLocale();
+  return <ActionForm button="Create market" complete="Market created." onSubmit={async (data, form) => {
+    const created = await api('markets', {data});
+    form.reset();
+    onSave(created);
+  }}>
+    <label>{t('Market name')}<input name="name" required minLength={2} maxLength={80} /></label>
+    <label>{t('Market address')}<input name="slug" required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t('vintage-tools')} /></label>
+    <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={500} rows={3} /></label>
+  </ActionForm>;
+}
+
 function CategoryForm({market, onSave}) {
   const {locale, t} = useLocale();
   const [template, setTemplate] = useState('');
   return <ActionForm button="Add category" complete="Category created." onSubmit={async (data, form) => {
-    await api('categories', {data: {market, ...(template ? {template} : {name: data.name})}});
+    const created = await api('categories', {data: {market, ...(template ? {template} : {name: data.name})}});
     form.reset();
     setTemplate('');
-    onSave();
+    onSave(created);
   }}>
     <label>{t('Category type')}<select value={template} onChange={event => setTemplate(event.target.value)}>
       <option value="">{t('Custom category')}</option>
@@ -192,6 +205,24 @@ function CategoryForm({market, onSave}) {
     </select></label>
     {!template && <label>{t('Category name')}<input name="name" required minLength={2} maxLength={80} /></label>}
   </ActionForm>;
+}
+
+function ListingPlacement({market, category, selectMarket, selectCategory, locked}) {
+  const {t, locale} = useLocale();
+  const {result: owned} = useResource(market ? path('my-markets', {id: market.id}) : null);
+  const canAddCategory = owned?.items.some(item => item.id === market?.id);
+  return <fieldset className="listing-fields" disabled={locked}>
+    <legend>{t('Market and category')}</legend>
+    <details open={!market || !category}>
+      <summary>{market && category ? market.name + ' / ' + categoryLabel(category.name, category.template_key, locale) : t('Choose market and category')}</summary>
+      <MarketPicker market={market} select={selectMarket} />
+      {!market && <details><summary>{t('Create a market')}</summary><MarketForm onSave={selectMarket} /></details>}
+      <CategoryPicker market={market} category={category} select={selectCategory} />
+      {canAddCategory && !category && <details><summary>{t('Add category')}</summary>
+        <CategoryForm key={market.id} market={market.id} onSave={selectCategory} />
+      </details>}
+    </details>
+  </fieldset>;
 }
 
 function Sell({account, revision, changed, enabled}) {
@@ -210,17 +241,11 @@ function Sell({account, revision, changed, enabled}) {
         {[['listings','Your listings'],['profile','Seller profile'],['markets','Markets']].map(([key,label])=>
           <button type="button" key={key} aria-pressed={section===key} onClick={()=>setSection(key)}>{t(label)}</button>)}
       </nav>
-      <div hidden={section!=='listings'}><ListingWorkspace {...{revision,changed,enabled,MarketPicker,CategoryPicker}}/></div>
+      <div hidden={section!=='listings'}><ListingWorkspace {...{revision,changed,enabled,ListingPlacement}}/></div>
       {section==='profile'&&<>{profile}<SellerContactSettings/></>}
       {section==='markets'&&<>
         <section className="subsection"><h2>{t('Create a market')}</h2>
-          <ActionForm button="Create market" complete="Market created." onSubmit={async (data, form) => {
-            const created = await api('markets', {data}); setOwnedMarket(created); form.reset(); changed();
-          }}>
-            <label>{t('Market name')}<input name="name" required minLength={2} maxLength={80} /></label>
-            <label>{t('Market address')}<input name="slug" required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t('vintage-tools')} /></label>
-            <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={500} rows={3} /></label>
-          </ActionForm>
+          <MarketForm onSave={created => {setOwnedMarket(created); changed();}} />
         </section>
         <section className="subsection"><h2>{t('Add a category to your market')}</h2>
           <MarketPicker market={ownedMarket} select={setOwnedMarket} owned revision={revision} />

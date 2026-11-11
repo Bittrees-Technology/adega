@@ -187,6 +187,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('seller', {name: 'Tool Exchange'});
       await stranger('seller', {name: 'Another Shop'});
       market = (await seller('markets', {slug: 'tools', name: 'Tools', description: 'Workshop and hand tools.'}, 201)).value;
+      assert.deepEqual((await seller('my-markets?id=' + market.id)).value.items, [market]);
+      assert.deepEqual((await stranger('my-markets?id=' + market.id)).value.items, []);
+      await anon('my-markets?id=' + market.id, undefined, 401);
       assert.equal((await anon('market?slug=tools')).value.id, market.id);
       assert.equal((await anon('markets?q=tools')).value.items[0].id, market.id);
       await seller('markets', {slug: 'tools', name: 'Tools again', description: 'Workshop and hand tools.'}, 409);

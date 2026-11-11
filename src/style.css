@@ -118,6 +118,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .listing-fields { min-width:0; display:grid; gap:.65rem; padding:1rem; border:1px solid var(--edge); border-radius:.5rem; }
 .listing-fields legend { font-weight:700; padding:0 .35rem; }
 .listing-fields p { margin:0; }
+.listing-fields details > .form { margin-block:.75rem; }
 .shipping-choice { display:flex; flex-direction:row; align-items:center; }
 .shipping-choice input { width:auto; }
 .buyer-preview { border:1px solid var(--edge); border-radius:.5rem; padding:1rem; position:sticky; top:1rem; overflow-wrap:anywhere; }

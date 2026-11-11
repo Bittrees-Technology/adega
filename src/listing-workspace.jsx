@@ -104,7 +104,7 @@ function rememberedCategory(){
   try{return JSON.parse(sessionStorage.getItem(recentKey))||{};}catch{return {};}
 }
 
-function ListingEditor({item,enabled,MarketPicker,CategoryPicker,onExit,onSave}) {
+function ListingEditor({item,enabled,ListingPlacement,onExit,onSave}) {
   const {locale,t}=useLocale();
   const draft=item.status==='draft';
   const [version,setVersion]=useState(item.version);
@@ -156,6 +156,9 @@ function ListingEditor({item,enabled,MarketPicker,CategoryPicker,onExit,onSave})
     <button type="button" className="back" disabled={locked} onClick={back}>{t('Back to your listings')}</button>
     <h2>{t('Listing editor')}</h2>
     <div className="listing-editor">
+    <div className="editor-form">
+    <ListingPlacement market={market} category={category} locked={locked}
+      selectMarket={value=>{setMarket(value);setCategory(null);}} selectCategory={setCategory}/>
     <form className="editor-form" onSubmit={event=>{event.preventDefault();void save(true);}}>
       <PhotoEditor id={item.id} photos={photos} onChange={setPhotos} enabled={enabled} onBusy={setUploading} locked={locked}/>
       <fieldset className="listing-fields" disabled={busy}><legend>{t('Item details')}</legend>
@@ -164,10 +167,6 @@ function ListingEditor({item,enabled,MarketPicker,CategoryPicker,onExit,onSave})
         <label>{t('Condition')}<select name="condition" value={fields.condition} onChange={update}>
           <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>
         </select></label>
-        <details open={!market||!category}><summary>{t('Market and category')}</summary>
-          <MarketPicker market={market} select={value=>{setMarket(value);setCategory(null);}}/>
-          <CategoryPicker market={market} category={category} select={setCategory}/>
-        </details>
       </fieldset>
       <fieldset className="listing-fields" disabled={busy}><legend>{t('Price and delivery')}</legend>
         <div className="fields">
@@ -184,6 +183,7 @@ function ListingEditor({item,enabled,MarketPicker,CategoryPicker,onExit,onSave})
         {notice&&<p role={notice.error?'alert':'status'} className={notice.error?'error':'success'}>{t(notice.text)}</p>}
       </div>
     </form>
+    </div>
     <aside className={'buyer-preview'+(preview?' preview-open':'')} aria-label={t('Buyer preview')}>
       <h2>{t('Buyer preview')}</h2>
       {photos[0]&&<ListingPhoto photo={photos[0]} size="detail"/>}
@@ -204,7 +204,7 @@ function EditListing({id,...props}) {
   return <ListingEditor item={result} {...props}/>;
 }
 
-export function ListingWorkspace({revision,changed,enabled,MarketPicker,CategoryPicker}) {
+export function ListingWorkspace({revision,changed,enabled,ListingPlacement}) {
   const {locale,t}=useLocale();
   const [status,setStatus]=useState('');
   const [search,setSearch]=useState('');
@@ -233,7 +233,7 @@ export function ListingWorkspace({revision,changed,enabled,MarketPicker,Category
     finally{setBusy(false);}
   }
   if(editing)return <section className="seller-workspace">
-    <EditListing key={editing} id={editing} enabled={enabled} MarketPicker={MarketPicker} CategoryPicker={CategoryPicker}
+    <EditListing key={editing} id={editing} enabled={enabled} ListingPlacement={ListingPlacement}
       onSave={changed} onExit={text=>{setEditing(null);setNotice(text?{text}:null);changed();window.scrollTo(0,0);}}/>
   </section>;
   return <section className="seller-workspace">

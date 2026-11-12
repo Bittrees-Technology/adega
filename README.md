@@ -121,6 +121,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/011_social_contact_proofs.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/012_listing_currencies.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/013_social_authorizations.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/014_listing_reports.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 
@@ -149,6 +150,13 @@ account identities out of public catalog responses.
    its matching public key in Roles, and the Roles decision public key in
    Kioski. Root Safe approval is required for Superadmin appointments. Roles
    indexes finalized Admin and Superadmin events from the same registry.
+   Admin and Superadmin both have moderation access. The Kioski Catalog Manager
+   role grants standalone moderation. A Kioski Superadmin can prepare a wallet
+   assignment for this role from Manage roles → Moderator.
+   Verify an authorized production reviewer before setting
+   `KIOSKI_LISTING_FLAGS_ENABLED=1`. Signed-in users can then flag listings to
+   hide them immediately. The private Moderation queue records decisions to
+   clear flags or keep listings hidden.
    Decisions must apply to `ecosystem.kioski` and `project:kioski`. The
    Mercado scope and credentials are independent.
 6. Check the Vercel production commit and build output against the NAS release.

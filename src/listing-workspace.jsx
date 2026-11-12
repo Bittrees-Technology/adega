@@ -336,9 +336,9 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
           {item.market&&<span className="muted">{item.market}</span>}</div>
         <span>{item.price!==null&&item.currency?price(item,locale):'—'}</span>
         <div className="inventory-status"><span>{t(labels[item.status])}</span>
-          {item.moderated&&<span className="muted">{t('Hidden by moderation')}</span>}</div>
+          {item.moderated&&<span className="muted">{t(item.under_review?'Listing hidden pending review.':'Hidden by moderation')}</span>}</div>
         <div className="listing-actions">
-          {['draft','active','paused'].includes(item.status)&&<button type="button" onClick={()=>open(item.id)}>{t('Edit')}</button>}
+          {!item.under_review&&['draft','active','paused'].includes(item.status)&&<button type="button" onClick={()=>open(item.id)}>{t('Edit')}</button>}
           {item.status==='active'&&!item.moderated&&<a href={listingPath(item.id)}>{t('View listing')}</a>}
           <details className="inventory-menu"><summary>{t('Actions')}</summary>
             {actions[item.status]?.map(action=><button key={action} disabled={busy} type="button"

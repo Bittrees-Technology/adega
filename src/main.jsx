@@ -7,6 +7,7 @@ import {LocaleProvider, useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
 import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
+import {FlagListing, ListingReports} from './listing-moderation.jsx';
 import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
@@ -156,10 +157,11 @@ function Browse({open, revision, cart}) {
   </>;
 }
 
-function Listing({listing, account, signIn, openThread, changed, cart}) {
+function Listing({listing, account, signIn, openThread, changed, cart, canFlag}) {
   const {locale, t} = useLocale();
   const {result: item, error} = useResource(path('listing', {id: listing}));
   const [messageId] = useState(() => crypto.randomUUID());
+  const [flagged, setFlagged] = useState(false);
   const chat = useRef(null);
   useEffect(() => {
     if (item&&location.hash==='#chat') {
@@ -168,6 +170,7 @@ function Listing({listing, account, signIn, openThread, changed, cart}) {
     }
   },[item,account]);
   if (error) return <p role="alert">{t(error)}</p>;
+  if (flagged) return <p className="panel" role="status">{t('Listing hidden pending review.')}</p>;
   if (!item) return <p role="status">{t('Loading listing…')}</p>;
   return <article className="panel">
     <p className="muted">{item.market} / {categoryLabel(item.category, item.category_template, locale)}</p>
@@ -192,6 +195,7 @@ function Listing({listing, account, signIn, openThread, changed, cart}) {
         <ListingContactOptions listing={listing} title={item.title} />
       </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
     </section>
+    {account&&canFlag&&<FlagListing listing={listing} onFlagged={()=>setFlagged(true)}/>}
   </article>;
 }
 
@@ -320,6 +324,7 @@ function Inbox({thread, openThread, revision, changed}) {
 function Moderation() {
   const {t} = useLocale();
   return <section className="panel"><h1>{t('Listing moderation')}</h1>
+    <ListingReports/>
     <ActionForm button="Apply visibility decision" onSubmit={async data => {
       await api('moderate', {data: {id: data.id, hidden: data.action === 'hide', reason: data.reason}});
     }}>
@@ -390,7 +395,7 @@ function App() {
       </p>
       {view === 'browse' && (listing ? <>
         <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
-        <Listing key={listing} {...{listing, account, signIn, openThread, changed, cart}} />
+        <Listing key={listing} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} />)}
       {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}

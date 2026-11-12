@@ -33,9 +33,10 @@ export function RoleManagement({access}) {
 
   return <section className="panel"><h1>{t('Manage roles')}</h1>
     <p>{t('Finalized changes appear automatically in Roles.')}</p>
-    {access.superadmin && <ActionForm button={role === 'admin' ? 'Review in wallet' : 'Prepare TLD approval'}
-      complete={role === 'admin' ? 'Transaction submitted. Waiting for finality.' : 'Ready for TLD review.'} onSubmit={submit}>
+    {access.superadmin && <ActionForm button={role === 'superadmin' ? 'Prepare TLD approval' : 'Review in wallet'}
+      complete={role === 'superadmin' ? 'Ready for TLD review.' : 'Transaction submitted. Waiting for finality.'} onSubmit={submit}>
       <label>{t('Role')}<select name="role" value={role} onChange={event => setRole(event.target.value)}>
+        <option value="moderator">{t('Moderator')}</option>
         <option value="admin">{t('Admin')}</option>
         <option value="superadmin">{t('Superadmin')}</option>
       </select></label>

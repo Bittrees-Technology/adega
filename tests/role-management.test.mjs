@@ -1,7 +1,7 @@
 import {emailAdminRoleId,emailAdminSubject,kioskiProjectId} from '../shared/kioski-email-admin.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {decodeFunctionData, getAddress, keccak256, parseAbi, toBytes} from 'viem';
+import {decodeFunctionData, encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, toBytes} from 'viem';
 import {canModerate} from '../lib/permissions.mjs';
 import {managementAccess, prepareRoleChange} from '../lib/role-management.mjs';
 
@@ -27,6 +27,18 @@ test('Kioski management and admin moderation require a current verified wallet',
   assert.throws(() => prepareRoleChange(admin,{role:'admin',wallet:target,action:'revoke'},now), {status:403});
 });
 
+test('Admin, Superadmin and the project Catalog Manager can moderate independently', () => {
+  for (const role of ['admin','superadmin']) {
+    const staff = {...decision,administration:{...decision.administration,roles:[role]}};
+    assert.equal(canModerate(staff,actor,now),true);
+    assert.equal(canModerate(staff,actor,now+5000),false);
+  }
+  const moderator = {...decision,administration:undefined,actions:['role.catalog-manager']};
+  assert.equal(canModerate(moderator,actor,now),true);
+  assert.equal(managementAccess(actor,moderator,now).admin,false);
+  assert.equal(managementAccess(actor,moderator,now).superadmin,false);
+});
+
 test('a Superadmin can prepare an exact Kioski Admin change and an unsigned root request', () => {
   const access = managementAccess(actor,decision,now);
   const expiresAt = Math.floor(now/1000)+3600;
@@ -36,6 +48,14 @@ test('a Superadmin can prepare an exact Kioski Admin change and an unsigned root
   assert.deepEqual(decodeFunctionData({abi,data:admin.transaction.data}),{
     functionName:'assignAdmin',
     args:[keccak256(toBytes('bittrees.project.kioski.v1')),getAddress(target),BigInt(expiresAt)],
+  });
+  const moderator = prepareRoleChange(access,{role:'moderator',wallet:target,action:'assign',expiresAt},now);
+  assert.equal(moderator.transaction.from,actor);
+  assert.deepEqual(decodeFunctionData({abi,data:moderator.transaction.data}),{
+    functionName:'assignRole',
+    args:[kioskiProjectId,keccak256(encodeAbiParameters(parseAbiParameters('string,address'),
+      ['bittrees.wallet.v1',getAddress(target)])),
+      keccak256(toBytes('bittrees.project.kioski.role.catalog_manager.v1')),BigInt(expiresAt)],
   });
   const root = prepareRoleChange(access,{role:'superadmin',wallet:target,action:'revoke'},now);
   assert.equal(root.transaction,undefined);

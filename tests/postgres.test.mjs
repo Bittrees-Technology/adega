@@ -85,6 +85,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const authorizationMigration = 'migrations/013_social_authorizations.sql';
     dbTool('psql',[...db,'-f',authorizationMigration]);
     assert.match(dbTool('psql',[...db,'-f',authorizationMigration]),/already applied/);
+    const listingReportMigration = 'migrations/014_listing_reports.sql';
+    dbTool('psql',[...db,'-f',listingReportMigration]);
+    assert.match(dbTool('psql',[...db,'-f',listingReportMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -113,7 +116,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
       KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
-      KIOSKI_EMAIL_DAILY_LIMIT: '20', KIOSKI_ROLES_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
+      KIOSKI_EMAIL_DAILY_LIMIT: '20', KIOSKI_ROLES_ENABLED: '1', KIOSKI_LISTING_FLAGS_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
       KIOSKI_TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),KIOSKI_TWILIO_API_KEY:'SK'+'2'.repeat(32),
       KIOSKI_TWILIO_API_SECRET:'synthetic-key',KIOSKI_PHONE_VERIFICATION_DAILY_LIMIT:'5',
@@ -124,6 +127,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       KIOSKI_INSTAGRAM_APP_ID:'fixture-ig',KIOSKI_INSTAGRAM_APP_SECRET:'fixture-ig-secret',
       KIOSKI_X_CLIENT_ID:'fixture-x',KIOSKI_X_CLIENT_SECRET:'fixture-x-secret',KIOSKI_X_PROFILE_VERIFY_DAILY_LIMIT:'5',
       KIOSKI_IPFS_ADD_TOKEN: pinToken,
+      ROLES_FEED_SUBJECT_SECRET: 'synthetic-opaque-subject-secret-for-tests',
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
       ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
     }, fetcher: async (url, options) => {
@@ -633,6 +637,63 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       authority = 'absent';
       assert.equal((await stranger('roles/access')).value.moderation, false);
       await stranger('roles/change', {role:'admin',...change}, 403);
+    });
+
+    await t.test('signed-in flags hide listings until an authorized moderator reviews them', async () => {
+      const id = randomUUID();
+      const draft = (await stranger('create-draft',{id},201)).value;
+      const file = await sharp({create:{width:64,height:64,channels:3,background:'#c0ffee'}}).jpeg().toBuffer();
+      const photo = (await stranger('upload-listing-photo?listing='+id,file,201,{'content-type':'application/octet-stream'})).value;
+      const data = {...details,id,version:draft.version,market:market.id,category:category.id,photos:[{id:photo.id}]};
+      await stranger('publish-draft',data);
+      const image = 'listing-photo?id='+photo.id;
+      const flag = {id,reason:'Photo needs review'};
+      assert.equal((await buyer('session')).value.listingFlags,true);
+      await anon('flag-listing',flag,401);
+      await buyer('flag-listing',flag,403,{origin:'https://example.org'});
+      await buyer('flag-listing',flag,201);
+      await seller('flag-listing',flag,409);
+      await anon('listing?id='+id,undefined,404);
+      await anon(image,undefined,404);
+      await stranger(image);
+      assert.equal((await discover('/listings/'+id)).status,404);
+      assert.ok(!(await (await discover('/sitemap.xml')).text()).includes(id));
+      assert.deepEqual((await anon('cart-items?ids='+id)).value.items,[]);
+      assert.equal((await stranger('my-listings')).value.items.find(item=>item.id===id).under_review,true);
+      const locked = (await stranger('my-listing?id='+id)).value;
+      await stranger('update-listing',{...data,version:locked.version},409);
+      await buyer('listing-reports',undefined,403);
+      authority = 'valid';
+      const report = (await stranger('listing-reports')).value.items[0];
+      assert.equal(report.reason,flag.reason);
+      assert.equal(report.title,details.title);
+      assert.equal(report.reporter_id,undefined);
+      const reviewPhoto = 'review-listing-photo?id='+photo.id+'&report='+report.id;
+      await stranger(reviewPhoto);
+      await stranger('review-listing-photo?id='+photo.id+'&report='+randomUUID(),undefined,404);
+      await stranger('moderate',{id,hidden:false,reason:'Try direct restore'},409);
+      const review = {id:report.id,version:report.version,hidden:false,reason:'Photo cleared'};
+      await stranger('review-listing-report',{...review,version:review.version-1},409);
+      for (const mode of ['absent','mercado','expired']) {
+        authority = mode;
+        await stranger('review-listing-report',review,403);
+        await stranger(reviewPhoto,undefined,403);
+      }
+      authority = 'valid';
+      await stranger('review-listing-report',review);
+      await stranger('review-listing-report',review,409);
+      await stranger(reviewPhoto,undefined,404);
+      await anon('listing?id='+id);
+      await anon(image);
+      await buyer('flag-listing',flag,409);
+      await shared('flag-listing',flag,201);
+      const second = (await stranger('listing-reports')).value.items[0];
+      await stranger('review-listing-report',{...review,id:second.id,version:second.version,hidden:true});
+      await anon('listing?id='+id,undefined,404);
+      assert.deepEqual((await stranger('listing-reports')).value.items,[]);
+      assert.deepEqual(await sql`SELECT hidden FROM kioski.moderation_audit WHERE listing_id=${id} ORDER BY id`,
+        [{hidden:false},{hidden:true}]);
+      authority = 'absent';
     });
 
     await t.test('page cursors yield nonoverlapping results without a catalog-wide response', async () => {

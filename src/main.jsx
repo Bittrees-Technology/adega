@@ -110,37 +110,53 @@ function Browse({open, revision, cart}) {
   const [category, setCategory] = useState(null);
   const [template, setTemplate] = useState('');
   const [search, setSearch] = useState('');
+  const directory = useRef(null);
+  useEffect(() => {
+    const narrow = matchMedia('(max-width: 650px)');
+    function resetDirectory() {
+      if (directory.current) directory.current.open = !narrow.matches;
+    }
+    resetDirectory();
+    narrow.addEventListener('change', resetDirectory);
+    return () => narrow.removeEventListener('change', resetDirectory);
+  }, []);
   function selectMarket(value) {
     history.replaceState(null, '', value ? marketPath(value.slug) : '/');
     setAddress(null);
     setPicked(value);
     setCategory(null);
     setTemplate('');
+    if (value && directory.current && matchMedia('(max-width: 650px)').matches) {
+      directory.current.open = false;
+      directory.current.querySelector('summary')?.focus();
+    }
   }
   return <>
     <section className="hero">
-      <div className="hero-content"><h1>{t('Find goods.')}<br />{t('Meet the seller.')}</h1>
+      <div className="hero-content"><h1>{t('Find goods.')}<br />{' '}{t('Meet the seller.')}</h1>
         <p>{t('Browse independent markets and talk directly with the people selling what you’re looking for.')}</p></div>
       <div className="hero-note"><span>{t('Market directory')}</span><p>{t('Each market has its own categories. Browse them all or find a place to list your goods.')}</p></div>
     </section>
     <div className="browse">
-      <aside className="directory" aria-label={t('Market directory')}>
-        <h2>{t('Markets')}</h2>
+      <details className="directory" ref={directory}>
+        <summary>{t('Markets')}</summary>
         {selected.error && <p role="alert">{t(selected.error)}</p>}
         <MarketPicker market={market} select={selectMarket} revision={revision} />
-        {market ? <CategoryPicker market={market} category={category} select={setCategory} revision={revision} /> :
-          <label>{t('Goods categories')}
-            <select value={template} onChange={event=>setTemplate(event.target.value)}>
-              <option value="">{t('All categories')}</option>
-              {Object.entries(categoryTemplates).map(([key,labels])=>
-                <option key={key} value={key}>{labels[locale]}</option>)}
-            </select>
-          </label>}
-      </aside>
+      </details>
       <section className="listings">
         <h2>{category ? categoryLabel(category.name, category.template_key, locale) :
           market?.name || categoryTemplates[template]?.[locale] || t('Latest listings')}</h2>
-        <Search label={t('Search listings')} maxLength={120} onSearch={setSearch} />
+        <div className="browse-controls">
+          <Search label={t('Search listings')} maxLength={120} onSearch={setSearch} />
+          {market ? <CategoryPicker market={market} category={category} select={setCategory} revision={revision} /> :
+            <label>{t('Goods categories')}
+              <select value={template} onChange={event=>setTemplate(event.target.value)}>
+                <option value="">{t('All categories')}</option>
+                {Object.entries(categoryTemplates).map(([key,labels])=>
+                  <option key={key} value={key}>{labels[locale]}</option>)}
+              </select>
+            </label>}
+        </div>
         <Paged key={[market?.id, category?.id, template, search].join('/')} route="listings" revision={revision}
           query={{market: market?.id, category: category?.id, template:market?null:template, q: search}}
           empty="No listings here yet." render={items => <ul className="listing-list">

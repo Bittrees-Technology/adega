@@ -1,5 +1,6 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Kioski home': ['Página inicial do Kioski','Inicio de Kioski','Accueil de Kioski','Kioski-Startseite','Kioski 首页'],
   "Listing ratings": ["Avaliações do anúncio", "Valoraciones del anuncio", "Notes de l’annonce", "Angebotsbewertungen", "商品评分"],
   "Vendor ratings": ["Avaliações do vendedor", "Valoraciones del vendedor", "Notes du vendeur", "Verkäuferbewertungen", "卖家评分"],
   "Vendor listings": ["Anúncios do vendedor", "Anuncios del vendedor", "Annonces du vendeur", "Angebote des Verkäufers", "卖家的商品"],

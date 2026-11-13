@@ -1,12 +1,6 @@
 import React,{useEffect,useRef} from 'react';
 import {LanguageOptions,useLocale} from './locale.jsx';
 
-function visitHome(event,go) {
-  if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
-  event.preventDefault();
-  go('browse');
-}
-
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   const {locale,t} = useLocale();
   const tools = useRef(null);
@@ -30,7 +24,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   }
   return <header className="masthead">
     <div className="masthead-inner">
-      <a className="wordmark" id="site-top" href="/" onClick={event=>visitHome(event,navigate)}><Brand /></a>
+      <a className="wordmark" id="site-top" href="/" aria-label={t('Kioski home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
         <button type="button" onClick={()=>navigate('browse')} aria-current={view==='browse'?'page':undefined}>{t('Browse')}</button>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
@@ -71,7 +65,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   </header>;
 }
 
-export function SiteFooter({go}) {
+export function SiteFooter() {
   const {t} = useLocale();
   function toTop() {
     document.getElementById('site-top')?.focus({preventScroll:true});
@@ -79,7 +73,7 @@ export function SiteFooter({go}) {
   }
   return <footer className="site-footer">
     <div className="site-footer-inner">
-      <a className="footer-wordmark" href="/" onClick={event=>visitHome(event,go)}><Brand /></a>
+      <a className="footer-wordmark" href="/" aria-label={t('Kioski home')}><Brand /></a>
       <button type="button" onClick={toTop}>{t('Back to top')} <span aria-hidden="true">↑</span></button>
     </div>
   </footer>;

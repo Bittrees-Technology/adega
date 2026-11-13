@@ -422,7 +422,7 @@ function App() {
         <p role="status">{t('Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
-    <SiteFooter go={go}/>
+    <SiteFooter/>
   </>;
 }
 

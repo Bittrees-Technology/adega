@@ -114,7 +114,8 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .site-footer-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding-block:.65rem; }
 .footer-wordmark { font-weight:800; text-decoration:none; }
 .footer-wordmark img { width:20px; height:20px; }
-.footer-terms { display:inline-flex; align-items:center; min-height:44px; }
+.footer-legal { display:flex; flex-wrap:wrap; column-gap:1rem; }
+.footer-legal a { display:inline-flex; align-items:center; min-height:44px; }
 .terms-page { max-width:48rem; margin-inline:auto; overflow-wrap:anywhere; }
 .terms-page nav ul { margin-block:.3rem; padding-inline-start:1.25rem; }
 .terms-page nav a { display:inline-block; padding-block:.3rem; }

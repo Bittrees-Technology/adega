@@ -1,5 +1,6 @@
 import React,{useEffect,useRef} from 'react';
 import {LanguageOptions,useLocale} from './locale.jsx';
+import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
 import {termsPath,termsTitle} from '../shared/terms.mjs';
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
@@ -75,7 +76,10 @@ export function SiteFooter() {
   return <footer className="site-footer">
     <div className="site-footer-inner">
       <a className="footer-wordmark" href="/" aria-label={t('Kioski home')}><Brand /></a>
-      <a className="footer-terms" href={termsPath}>{t(termsTitle)}</a>
+      <div className="footer-legal">
+        <a href={termsPath}>{t(termsTitle)}</a>
+        <a href={privacyPath}>{t(privacyTitle)}</a>
+      </div>
       <button type="button" onClick={toTop}>{t('Back to top')} <span aria-hidden="true">↑</span></button>
     </div>
   </footer>;

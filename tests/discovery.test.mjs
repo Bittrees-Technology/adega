@@ -53,3 +53,14 @@ test('the public terms page works without a database or sign-in', async () => {
   assert.ok(markup.includes('rel="canonical" href="' + canonicalOrigin + '/terms"'));
   assert.match(markup, /id="moderation"/);
 });
+
+test('the privacy notice is public, cross-linked and independent of the database', async () => {
+  const query = () => assert.fail('legal page queried the database');
+  const privacy = await render('/privacy', query);
+  assert.equal(privacy.status, 200);
+  const markup = await privacy.text();
+  assert.match(markup, /<h1>Privacy Notice<\/h1>/);
+  assert.ok(markup.includes('rel="canonical" href="' + canonicalOrigin + '/privacy"'));
+  assert.match(markup, /href="\/terms">Terms of Use/);
+  assert.match(await (await render('/terms', query)).text(), /href="\/privacy">Privacy Notice/);
+});

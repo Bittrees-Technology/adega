@@ -14,7 +14,8 @@ import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.j
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
 import {Rating, Vendor} from './vendor.jsx';
 import {listingPath,marketPath,publicRoute,vendorPath} from '../shared/public-routes.mjs';
-import {Terms} from './terms.jsx';
+import {LegalPage} from './legal-page.jsx';
+import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
 import './style.css';
 
@@ -69,6 +70,7 @@ function SignIn({methods, onSignIn}) {
       emailControl ? 'Use your email address.' : 'Use a shared Bittrees session.')}
     notice={notice ? <span role="status">{t(notice)}</span> : null}
     footer={<>{shared}<p>{t('Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list goods.')}</p>
+      <p><a href={privacyPath}>{t(privacyTitle)}</a></p>
       {!emailControl && !wallet && !shared && <p>{t('Account sign-in is currently unavailable.')}</p>}</>} />;
 }
 
@@ -347,6 +349,7 @@ function Moderation() {
 }
 
 function routeView(query) {
+  if (location.pathname === privacyPath || location.pathname === privacyPath + '/') return 'privacy';
   if (location.pathname === termsPath || location.pathname === termsPath + '/') return 'terms';
   return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':query.has('cart')?'cart':query.has('seller')?'sell':'browse';
 }
@@ -363,7 +366,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [signInReturn, setSignInReturn] = useState('browse');
   const cart = useBuyerCart();
-  const signInView = view!=='browse'&&view!=='cart'&&view!=='vendor'&&view!=='terms';
+  const signInView = view!=='browse'&&view!=='cart'&&view!=='vendor'&&view!=='terms'&&view!=='privacy';
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
   const {result:roleAccess} = useResource(account && session.moderation ? 'roles/access' : null, sessionRevision);
@@ -412,7 +415,7 @@ function App() {
         <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
         <Listing key={listing} openVendor={id=>go('vendor',id)} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} />)}
-      {view==='terms'&&<Terms/>}
+      {(view==='terms'||view==='privacy')&&<LegalPage privacy={view==='privacy'}/>}
       {view==='vendor'&&vendor&&<Vendor key={vendor} id={vendor} openListing={id=>go('browse',id)} {...{account,signIn,cart,revision}} />}
       {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}

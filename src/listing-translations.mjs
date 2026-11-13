@@ -1,5 +1,7 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Privacy Notice': ['Aviso de privacidade','Aviso de privacidad','Avis de confidentialité','Datenschutzhinweise','隐私声明'],
+  'The privacy notice is available in English.': ['O aviso de privacidade está disponível em inglês.','El aviso de privacidad está disponible en inglés.','L’avis de confidentialité est disponible en anglais.','Die Datenschutzhinweise sind auf Englisch verfügbar.','隐私声明提供英文版本。'],
   'Terms of Use': ['Termos de utilização','Condiciones de uso','Conditions d’utilisation','Nutzungsbedingungen','使用条款'],
   'The terms are available in English.': ['Os termos estão disponíveis em inglês.','Las condiciones están disponibles en inglés.','Les conditions sont disponibles en anglais.','Die Bedingungen sind auf Englisch verfügbar.','使用条款提供英文版本。'],
   'Kioski home': ['Página inicial do Kioski','Inicio de Kioski','Accueil de Kioski','Kioski-Startseite','Kioski 首页'],

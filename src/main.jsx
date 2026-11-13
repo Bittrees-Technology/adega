@@ -12,7 +12,8 @@ import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
-import {listingPath,marketPath,publicRoute} from '../shared/public-routes.mjs';
+import {Rating, Vendor} from './vendor.jsx';
+import {listingPath,marketPath,publicRoute,vendorPath} from '../shared/public-routes.mjs';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -157,7 +158,7 @@ function Browse({open, revision, cart}) {
   </>;
 }
 
-function Listing({listing, account, signIn, openThread, changed, cart, canFlag}) {
+function Listing({listing, account, signIn, openThread, changed, cart, canFlag, openVendor}) {
   const {locale, t} = useLocale();
   const {result: item, error} = useResource(path('listing', {id: listing}));
   const [messageId] = useState(() => crypto.randomUUID());
@@ -181,7 +182,11 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag})
     <ListingTags tags={item.tags}/>
     {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
     {item.shipping&&<p>{t('Shipping available')}</p>}
-    <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
+    <p>{t('Listed by')} {item.vendor_id ? <a href={vendorPath(item.vendor_id)} onClick={event=>{
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      openVendor(item.vendor_id);
+    }}><strong>{item.seller_name}</strong></a> : <strong>{item.seller_name}</strong>}</p>
     <CartButton item={item} cart={cart}/>
     <section className="subsection" id="chat" ref={chat} tabIndex={-1}>
       <h2>{t('Kioski Chat')}</h2>
@@ -195,6 +200,7 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag})
         <ListingContactOptions listing={listing} title={item.title} />
       </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
     </section>
+    <Rating type="listing" id={listing} summary={item.rating} {...{account,signIn}} />
     {account&&canFlag&&<FlagListing listing={listing} onFlagged={()=>setFlagged(true)}/>}
   </article>;
 }
@@ -255,9 +261,11 @@ function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail})
   const [section, setSection] = useState(()=>new URLSearchParams(location.search).get('seller')==='profile'?'profile':'listings');
   const [ownedMarket, setOwnedMarket] = useState(null);
   const profile = <section className="subsection"><h2>{t(account.seller_name ? 'Seller profile' : 'Create a seller profile')}</h2>
-    <ActionForm button="Save seller name" onSubmit={async data => {await api('seller', {data}); changed();}}>
+    <ActionForm button="Save vendor profile" onSubmit={async data => {await api('seller', {data}); changed();}}>
       <label>{t('Public seller name')}<input name="name" required minLength={2} maxLength={80} defaultValue={account.seller_name || ''} /></label>
+      <label>{t('Public vendor bio')}<textarea name="bio" maxLength={500} rows={3} defaultValue={account.vendor_bio || ''}/></label>
     </ActionForm>
+    {account.vendor_id&&<p><a href={vendorPath(account.vendor_id)}>{t('View public profile')}</a></p>}
   </section>;
   return <section className="panel seller-desk">
     <h1>{t('Seller desk')}</h1>
@@ -337,20 +345,22 @@ function Moderation() {
 }
 
 function routeView(query) {
-  return query.has('thread')?'inbox':query.has('cart')?'cart':query.get('seller')==='profile'?'sell':'browse';
+  return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':query.has('cart')?'cart':query.has('seller')?'sell':'browse';
 }
 
 function App() {
   const {t} = useLocale();
   const [view, setView] = useState(() => routeView(new URLSearchParams(location.search)));
+  const [vendor, setVendor] = useState(() => publicRoute(location).vendor);
   const [listing, setListing] = useState(() => publicRoute(location).listing);
   const [browseRevision, resetBrowse] = useState(0);
   const [thread, setThread] = useState(() => new URLSearchParams(location.search).get('thread'));
   const [revision, setRevision] = useState(0);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [notice, setNotice] = useState('');
+  const [signInReturn, setSignInReturn] = useState('browse');
   const cart = useBuyerCart();
-  const signInView = view!=='browse'&&view!=='cart';
+  const signInView = view!=='browse'&&view!=='cart'&&view!=='vendor';
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
   const {result:roleAccess} = useResource(account && session.moderation ? 'roles/access' : null, sessionRevision);
@@ -362,6 +372,7 @@ function App() {
     const update = () => {
       const query = new URLSearchParams(location.search);
       setListing(publicRoute(location).listing);
+      setVendor(publicRoute(location).vendor);
       setThread(query.get('thread'));
       setView(routeView(query));
       resetBrowse(value => value + 1);
@@ -371,17 +382,18 @@ function App() {
   }, []);
 
   function go(next, item = null, chat = false) {
-    const target = item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
-      next==='cart'? '/?cart=1' : '/';
+    const target = next==='vendor' ? vendorPath(item) : item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
+      next==='cart'? '/?cart=1' : next==='sell' ? '/?seller=listings' : '/';
     if (location.pathname + location.search + location.hash !== target) history.pushState(null, '', target);
     setView(next);
     setListing(next==='browse'?item:null);
+    setVendor(next==='vendor'?item:null);
     setThread(next==='inbox'?item:null);
     if (next==='browse'&&!item) resetBrowse(value => value + 1);
     window.scrollTo(0, 0);
   }
   function openThread(value) {go('inbox',value);}
-  const signIn = () => {setView('sign-in'); window.scrollTo(0, 0);};
+  const signIn = () => {setSignInReturn(view==='vendor'?'vendor':'browse'); setView('sign-in'); window.scrollTo(0, 0);};
   async function signOut() {
     try {await api('auth/logout',{data:{}});go('browse');refresh();}
     catch(error) {setNotice(error.message);}
@@ -395,13 +407,14 @@ function App() {
       </p>
       {view === 'browse' && (listing ? <>
         <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
-        <Listing key={listing} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
+        <Listing key={listing} openVendor={id=>go('vendor',id)} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} />)}
+      {view==='vendor'&&vendor&&<Vendor key={vendor} id={vendor} openListing={id=>go('browse',id)} {...{account,signIn,cart,revision}} />}
       {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}
       {signInView && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
-        onSignIn={() => {if (view === 'sign-in') setView('browse'); refresh();}} /></div>}
-      {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => go('browse', listing)}>{t('Continue browsing')}</button></p>}
+        onSignIn={() => {if (view === 'sign-in') setView(signInReturn); refresh();}} /></div>}
+      {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => signInReturn==='vendor' ? go('vendor',vendor) : go('browse',listing)}>{t('Continue browsing')}</button></p>}
       {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos,
         canVerifyEmail:session.signIn.email, changed: () => {changed(); refresh();}}} />}
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}

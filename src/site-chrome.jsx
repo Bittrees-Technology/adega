@@ -35,12 +35,15 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
           {t('Cart')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
-        <button type="button" onClick={()=>navigate('sell')} aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
       </nav>
       <div className="header-tools">
         {account ? <button type="button" className="header-inbox" onClick={()=>navigate('inbox')}
           aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button> :
-          <button type="button" className="primary" onClick={()=>{closeMenu();signIn();}}>{t('Sign in')}</button>}
+          <div className="header-signin">
+            <button type="button" className="primary" onClick={()=>{closeMenu();signIn();}}>{t('Sign in')}</button>
+            <button type="button" className="header-sell" onClick={()=>navigate('sell')}
+              aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
+          </div>}
         <details className="header-menu" ref={menu} onKeyDown={event=>{
           if(event.key==='Escape'){event.preventDefault();closeMenu(true);}
         }}>
@@ -48,6 +51,8 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
           <div className="header-menu-content">
             <LanguageSelect onChange={()=>closeMenu(true)}/>
             {account&&<>
+              <button type="button" onClick={()=>navigate('sell')}
+                aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
               {access?.moderation&&<button type="button" onClick={()=>navigate('moderate')}>{t('Moderation')}</button>}
               {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
               <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>

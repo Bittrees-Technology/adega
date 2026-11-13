@@ -41,6 +41,13 @@ nav button:not(.primary) { border-color: transparent; }
 .primary-nav button, .header-tools > button, .header-menu > summary { min-height:2.5rem; padding:.45rem .7rem; }
 .primary-nav button[aria-current="page"], .header-inbox[aria-current="page"] { background:var(--shade); font-weight:700; }
 .header-tools { grid-area:tools; display:flex; align-items:center; justify-content:end; gap:.35rem; min-width:0; }
+.header-signin { display:grid; gap:.15rem; min-width:0; }
+.header-signin > button { min-height:2.5rem; padding:.45rem .7rem; }
+.header-sell { border-color:transparent; text-decoration:underline; text-underline-offset:.16em; }
+.vendor-profile h1, .vendor-profile h3 { overflow-wrap:anywhere; }
+.vendor-profile > .description { max-width:65ch; }
+.rating-form { max-width:20rem; }
+.rating-form label, .rating-form button, .header-menu-content button { overflow-wrap:anywhere; }
 .header-inbox { border-color:transparent; }
 .header-menu { position:relative; }
 .header-menu > summary { display:flex; align-items:center; gap:.45rem; border:1px solid var(--control-edge); border-radius:.45rem; cursor:pointer; }
@@ -133,6 +140,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 }
 @media (max-width: 720px) {
   .masthead-inner { grid-template-columns:auto minmax(0,1fr); grid-template-areas:"brand tools" "primary primary"; row-gap:.5rem; }
+  .header-tools { flex-wrap:wrap; }
   .primary-nav { border-top:1px solid var(--edge); padding-block-start:.45rem; }
 }
 .language-select {

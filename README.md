@@ -122,6 +122,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/012_listing_currencies.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/013_social_authorizations.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/014_listing_reports.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/015_vendor_ratings.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

@@ -88,6 +88,10 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const listingReportMigration = 'migrations/014_listing_reports.sql';
     dbTool('psql',[...db,'-f',listingReportMigration]);
     assert.match(dbTool('psql',[...db,'-f',listingReportMigration]),/already applied/);
+    dbTool('psql',[...db,'-c',"UPDATE kioski.accounts SET seller_name='Legacy vendor' WHERE identity='legacy@example.org'"]);
+    const vendorMigration = 'migrations/015_vendor_ratings.sql';
+    dbTool('psql',[...db,'-f',vendorMigration]);
+    assert.match(dbTool('psql',[...db,'-f',vendorMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -694,6 +698,42 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.deepEqual(await sql`SELECT hidden FROM kioski.moderation_audit WHERE listing_id=${id} ORDER BY id`,
         [{hidden:false},{hidden:true}]);
       authority = 'absent';
+    });
+
+    await t.test('vendor pages and ratings preserve visibility and private identities', async () => {
+      const original = (await anon('listing?id='+listing.id)).value;
+      const vendor = original.vendor_id;
+      assert.ok(vendor);
+      const legacy = (await sql`SELECT vendor_id FROM kioski.accounts WHERE seller_name='Legacy vendor'`)[0];
+      assert.equal((await anon('vendor?id='+legacy.vendor_id)).value.name,'Legacy vendor');
+      const profile = (await seller('seller',{name:'Tool Exchange',bio:'Independent tools <shop>'})).value;
+      assert.equal(profile.vendor_id,vendor);
+      const {value} = await anon('vendor?id='+vendor);
+      assert.deepEqual(value,{id:vendor,name:'Tool Exchange',bio:'Independent tools <shop>',rating:{average:null,count:0}});
+      assert.ok((await anon('listings?vendor='+vendor)).value.items.some(item=>item.id===listing.id));
+      const publicPage = await discover('/vendors/'+vendor);
+      assert.equal(publicPage.status,200);
+      assert.match(await publicPage.text(),/Independent tools &lt;shop&gt;/);
+      const rateListing = {type:'listing',id:listing.id,score:4};
+      const rateVendor = {type:'vendor',id:vendor,score:5};
+      await anon('rating',rateListing,401);
+      await seller('rating',rateListing,403);
+      await seller('rating',rateVendor,403);
+      await buyer('rating',{...rateListing,score:6},400);
+      await buyer('rating',rateVendor,403,{origin:'https://example.org'});
+      await buyer('rating',rateListing);
+      await buyer('rating',rateVendor);
+      await buyer('rating',{...rateListing,score:2});
+      await stranger('rating',{...rateListing,score:5});
+      assert.deepEqual((await buyer('rating?type=listing&id='+listing.id)).value,{canRate:true,score:2});
+      assert.deepEqual((await anon('listing?id='+listing.id)).value.rating,{average:3.5,count:2});
+      assert.deepEqual((await anon('vendor?id='+vendor)).value.rating,{average:5,count:1});
+      authority='valid';
+      await stranger('moderate',{id:listing.id,hidden:true,reason:'Test hidden rating'});
+      await buyer('rating',rateListing,404);
+      assert.ok(!(await anon('listings?vendor='+vendor)).value.items.some(item=>item.id===listing.id));
+      await stranger('moderate',{id:listing.id,hidden:false,reason:'Restore test listing'});
+      authority='absent';
     });
 
     await t.test('page cursors yield nonoverlapping results without a catalog-wide response', async () => {

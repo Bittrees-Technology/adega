@@ -44,3 +44,12 @@ test('private entry points carry noindex without querying the catalog', async ()
     assert.doesNotMatch(await result.text(), /rel="canonical"|application\/ld\+json/);
   }
 });
+
+test('the public terms page works without a database or sign-in', async () => {
+  const result = await render('/terms', () => assert.fail('terms queried the database'));
+  assert.equal(result.status, 200);
+  const markup = await result.text();
+  assert.match(markup, /<h1>Terms of Use<\/h1>/);
+  assert.ok(markup.includes('rel="canonical" href="' + canonicalOrigin + '/terms"'));
+  assert.match(markup, /id="moderation"/);
+});

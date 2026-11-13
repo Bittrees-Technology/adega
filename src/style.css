@@ -114,6 +114,11 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .site-footer-inner { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.5rem; padding-block:.65rem; }
 .footer-wordmark { font-weight:800; text-decoration:none; }
 .footer-wordmark img { width:20px; height:20px; }
+.footer-terms { display:inline-flex; align-items:center; min-height:44px; }
+.terms-page { max-width:48rem; margin-inline:auto; overflow-wrap:anywhere; }
+.terms-page nav ul { margin-block:.3rem; padding-inline-start:1.25rem; }
+.terms-page nav a { display:inline-block; padding-block:.3rem; }
+.terms-page section { scroll-margin-block-start:1rem; }
 .site-footer button { border-color:transparent; }
 .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .cart-notice { border-inline-start:3px solid var(--ink); padding-inline-start:.65rem; }

@@ -1,5 +1,7 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Terms of Use': ['Termos de utilização','Condiciones de uso','Conditions d’utilisation','Nutzungsbedingungen','使用条款'],
+  'The terms are available in English.': ['Os termos estão disponíveis em inglês.','Las condiciones están disponibles en inglés.','Les conditions sont disponibles en anglais.','Die Bedingungen sind auf Englisch verfügbar.','使用条款提供英文版本。'],
   'Kioski home': ['Página inicial do Kioski','Inicio de Kioski','Accueil de Kioski','Kioski-Startseite','Kioski 首页'],
   "Listing ratings": ["Avaliações do anúncio", "Valoraciones del anuncio", "Notes de l’annonce", "Angebotsbewertungen", "商品评分"],
   "Vendor ratings": ["Avaliações do vendedor", "Valoraciones del vendedor", "Notes du vendeur", "Verkäuferbewertungen", "卖家评分"],

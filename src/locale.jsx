@@ -28,12 +28,12 @@ export function useLocale() {
   return useContext(Locale);
 }
 
-export function LanguageSelect({onChange}) {
-  const {locale, setLocale, t} = useLocale();
-  return <label className="language-select">
-    <span>{t('Language')}</span>
-    <select value={locale} onChange={event=>{setLocale(event.target.value);onChange?.();}}>
-      {Object.entries(languages).map(([key, label]) => <option key={key} value={key} lang={key}>{label}</option>)}
-    </select>
-  </label>;
+export function LanguageOptions({onChange}) {
+  const {locale, setLocale} = useLocale();
+  return Object.entries(languages).map(([key, label]) =>
+    <button key={key} type="button" lang={key} aria-pressed={locale===key} onClick={()=>{
+      setLocale(key);
+      onChange();
+    }}>{label}</button>
+  );
 }

@@ -1,5 +1,5 @@
 import React,{useEffect,useRef} from 'react';
-import {LanguageSelect,useLocale} from './locale.jsx';
+import {LanguageOptions,useLocale} from './locale.jsx';
 
 function visitHome(event,go) {
   if (event.metaKey||event.ctrlKey||event.shiftKey||event.altKey) return;
@@ -9,16 +9,17 @@ function visitHome(event,go) {
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   const {locale,t} = useLocale();
-  const menu = useRef(null);
-  const trigger = useRef(null);
+  const tools = useRef(null);
   function closeMenu(focus = false) {
-    if (!menu.current?.open) return;
-    menu.current.open = false;
-    if (focus) trigger.current?.focus();
+    const open = tools.current?.querySelector('details[open]');
+    if (!open) return;
+    open.open = false;
+    if (focus) open.querySelector('summary')?.focus();
   }
   useEffect(() => {
     function outside(event) {
-      if (menu.current?.open&&!menu.current.contains(event.target)) menu.current.open=false;
+      const open = tools.current?.querySelector('details[open]');
+      if (open && !open.contains(event.target)) open.open = false;
     }
     document.addEventListener('pointerdown',outside);
     return () => document.removeEventListener('pointerdown',outside);
@@ -36,7 +37,12 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
           {t('Cart')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
       </nav>
-      <div className="header-tools">
+      <div className="header-tools" ref={tools} onKeyDown={event=>{
+        if (event.key==='Escape' && event.target.closest('details[open]')) {
+          event.preventDefault();
+          closeMenu(true);
+        }
+      }}>
         {account ? <button type="button" className="header-inbox" onClick={()=>navigate('inbox')}
           aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button> :
           <div className="header-signin">
@@ -44,21 +50,22 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
             <button type="button" className="header-sell" onClick={()=>navigate('sell')}
               aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
           </div>}
-        <details className="header-menu" ref={menu} onKeyDown={event=>{
-          if(event.key==='Escape'){event.preventDefault();closeMenu(true);}
-        }}>
-          <summary ref={trigger}>{t(account?'Account':'Language')}</summary>
-          <div className="header-menu-content">
-            <LanguageSelect onChange={()=>closeMenu(true)}/>
-            {account&&<>
-              <button type="button" onClick={()=>navigate('sell')}
-                aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
-              {access?.moderation&&<button type="button" onClick={()=>navigate('moderate')}>{t('Moderation')}</button>}
-              {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
-              <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>
-            </>}
+        <details className="header-menu" name="header-menu">
+          <summary>{t('Language')}</summary>
+          <div className="header-menu-content language-options">
+            <LanguageOptions onChange={()=>closeMenu(true)}/>
           </div>
         </details>
+        {account&&<details className="header-menu" name="header-menu">
+          <summary>{t('Account')}</summary>
+          <div className="header-menu-content">
+            <button type="button" onClick={()=>navigate('sell')}
+              aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
+            {access?.moderation&&<button type="button" onClick={()=>navigate('moderate')}>{t('Moderation')}</button>}
+            {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
+            <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>
+          </div>
+        </details>}
       </div>
     </div>
   </header>;

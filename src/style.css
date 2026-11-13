@@ -61,8 +61,7 @@ nav button:not(.primary) { border-color: transparent; }
   background:var(--paper); box-shadow:0 .5rem 1.5rem #0002; }
 .header-menu[open] .header-menu-content { display:grid; gap:.4rem; }
 .header-menu-content button { text-align:start; border-color:transparent; }
-.header-menu-content .language-select { display:grid; gap:.35rem; }
-.header-menu-content .language-select select { width:100%; }
+.language-options button[aria-pressed="true"] { background:var(--shade); font-weight:700; }
 main { flex:1 0 auto; width:min(76rem,calc(100% - 2rem)); margin:1.5rem auto 3rem; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, .35fr); gap: 1rem;
   background: var(--ink); color: var(--paper); border-radius: 1rem; overflow: hidden; }
@@ -143,14 +142,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .header-tools { flex-wrap:wrap; }
   .primary-nav { border-top:1px solid var(--edge); padding-block-start:.45rem; }
 }
-.language-select {
-  display: flex;
-  align-items: center;
-  gap: .4rem;
-  font-size: .875rem;
-}
-.language-select select { width: auto; padding: .45rem .55rem; }
-
 .contact-reload, .listing-contact-options { margin-top: 1rem; }
 .listing-contact-options li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .listing-contact-options li a {
@@ -226,7 +217,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
     background-repeat:no-repeat;
   }
   summary { min-height:44px; align-content:center; }
-  .cart-message, .listing-contact-options li a, .listing-contact-options li button {
+  .language-options button, .cart-message, .listing-contact-options li a, .listing-contact-options li button {
     display:inline-flex; align-items:center; min-height:44px;
   }
 }

@@ -8,7 +8,7 @@ export async function api(path, {data, signal} = {}) {
     ...(data === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)})
   });
   const value = await response.json().catch(() => ({}));
-  if (!response.ok) throw Error(value.error || 'Kioski is temporarily unavailable.');
+  if (!response.ok) throw Object.assign(Error(value.error || 'Kioski is temporarily unavailable.'), {status: response.status});
   return value;
 }
 
@@ -19,18 +19,18 @@ export function path(route, query) {
 
 export function useResource(url, revision = 0, keep = false) {
   const [result, setResult] = useState(null);
-  const [error, setError] = useState('');
+  const [failure, setFailure] = useState(null);
   useEffect(() => {
     if (!keep) setResult(null);
-    setError('');
+    setFailure(null);
     if (!url) return;
     const controller = new AbortController();
     api(url, {signal: controller.signal}).then(setResult).catch(err => {
-      if (!controller.signal.aborted) setError(err.message);
+      if (!controller.signal.aborted) setFailure(err);
     });
     return () => controller.abort();
   }, [url, revision, keep]);
-  return {result, error};
+  return {result, error: failure?.message || '', status: failure?.status};
 }
 
 export function Paged({route, query = {}, cursor = 'before', empty, render, revision = 0}) {

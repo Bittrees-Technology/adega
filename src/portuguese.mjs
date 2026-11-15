@@ -162,6 +162,8 @@ export const portuguese = {
   'Send JSON': 'Envie dados no formato JSON',
   'Request too large': 'O pedido é demasiado grande',
   'Send a JSON object': 'Envie um objeto JSON',
+  'Switch account': 'Mudar de conta',
+  'If you received this conversation on another account, sign in with that account.': 'Se recebeu esta conversa noutra conta, inicie sessão nessa conta.',
   'Conversation unavailable': 'Conversa indisponível',
   'Listing unavailable for contact': 'Não é possível contactar o vendedor deste anúncio',
   'Check the required fields': 'Verifique os campos obrigatórios',

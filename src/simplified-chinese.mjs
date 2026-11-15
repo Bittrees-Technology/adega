@@ -162,6 +162,8 @@ export const simplifiedChinese = {
   'Send JSON': '请发送 JSON 格式的数据',
   'Request too large': '请求内容过大',
   'Send a JSON object': '请发送 JSON 对象',
+  'Switch account': '切换账号',
+  'If you received this conversation on another account, sign in with that account.': '如果您是在另一个账号中收到此对话，请使用该账号登录。',
   'Conversation unavailable': '此对话不可用',
   'Listing unavailable for contact': '暂时无法联系此商品的卖家',
   'Check the required fields': '请检查必填项',

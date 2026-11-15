@@ -314,7 +314,7 @@ function Inbox({thread, openThread, revision, changed}) {
   const [before, setBefore] = useState(null);
   const [messageId, setMessageId] = useState(() => crypto.randomUUID());
   const [reportMessage,setReportMessage] = useState(null);
-  const {result, error} = useResource(thread ? path('thread', {id: thread, before}) : null, revision);
+  const {result, error, status} = useResource(thread ? path('thread', {id: thread, before}) : null, revision);
   return <section className="panel"><h1>{t('Inbox')}</h1>
     {!thread&&<ForwardingSettings/>}
     {!thread ? <Paged route="inbox" revision={revision} empty="You have no conversations yet."
@@ -324,6 +324,13 @@ function Inbox({thread, openThread, revision, changed}) {
       </li>)}</ul>} /> : <>
       <button type="button" onClick={() => openThread(null)}>{t('All conversations')}</button>
       {error && <p role="alert">{t(error)}</p>}
+      {status===404 && <div className="subsection">
+        <p>{t('If you received this conversation on another account, sign in with that account.')}</p>
+        <ActionForm button="Switch account" onSubmit={async () => {
+          await api('auth/logout', {data: {}});
+          window.location.reload();
+        }}/>
+      </div>}
       {!result && !error && <p role="status">{t('Loading conversation…')}</p>}
       {result && <>
         <h2>{result.title}</h2>
@@ -415,7 +422,11 @@ function App() {
     window.scrollTo(0, 0);
   }
   function openThread(value) {go('inbox',value);}
-  const signIn = () => {setSignInReturn(view==='vendor'?'vendor':'browse'); setView('sign-in'); window.scrollTo(0, 0);};
+  const signIn = () => {
+    setSignInReturn(view==='inbox'&&thread ? 'inbox' : view==='vendor' ? 'vendor' : 'browse');
+    setView('sign-in');
+    window.scrollTo(0, 0);
+  };
   async function signOut() {
     try {await api('auth/logout',{data:{}});go('browse');refresh();}
     catch(error) {setNotice(error.message);}

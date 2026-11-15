@@ -199,6 +199,8 @@ const messages = {
   'Send JSON': ['Envía datos en formato JSON', 'Envoyez des données au format JSON', 'Senden Sie Daten im JSON-Format'],
   'Request too large': ['La solicitud es demasiado grande', 'La requête est trop volumineuse', 'Die Anfrage ist zu groß'],
   'Send a JSON object': ['Envía un objeto JSON', 'Envoyez un objet JSON', 'Senden Sie ein JSON-Objekt'],
+  'Switch account': ['Cambiar de cuenta', 'Changer de compte', 'Konto wechseln'],
+  'If you received this conversation on another account, sign in with that account.': ['Si recibiste esta conversación en otra cuenta, inicia sesión con esa cuenta.', 'Si vous avez reçu cette conversation sur un autre compte, connectez-vous à ce compte.', 'Wenn Sie diese Unterhaltung über ein anderes Konto erhalten haben, melden Sie sich mit diesem Konto an.'],
   'Conversation unavailable': ['Conversación no disponible', 'Conversation indisponible', 'Unterhaltung nicht verfügbar'],
   'Listing unavailable for contact': ['No se puede contactar con el vendedor de este anuncio', 'Impossible de contacter le vendeur de cette annonce', 'Der Verkäufer dieses Angebots kann nicht kontaktiert werden'],
   'Check the required fields': ['Revisa los campos obligatorios', 'Vérifiez les champs obligatoires', 'Überprüfen Sie die Pflichtfelder'],

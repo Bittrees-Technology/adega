@@ -39,20 +39,15 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
           closeMenu(true);
         }
       }}>
-        {account ? <button type="button" className="header-inbox" onClick={()=>navigate('inbox')}
-          aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button> :
-          <div className="header-signin">
-            <button type="button" className="primary" onClick={()=>{closeMenu();signIn();}}>{t('Sign in')}</button>
-            <button type="button" className="header-sell" onClick={()=>navigate('sell')}
-              aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
-          </div>}
+        {account&&<button type="button" onClick={()=>navigate('inbox')}
+          aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button>}
         <details className="header-menu" name="header-menu">
           <summary>{t('Language')}</summary>
           <div className="header-menu-content language-options">
             <LanguageOptions onChange={()=>closeMenu(true)}/>
           </div>
         </details>
-        {account&&<details className="header-menu" name="header-menu">
+        {account ? <details className="header-menu" name="header-menu">
           <summary>{t('Account')}</summary>
           <div className="header-menu-content">
             <button type="button" onClick={()=>navigate('sell')}
@@ -61,7 +56,11 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
             {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
             <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>
           </div>
-        </details>}
+        </details> : <>
+          <button type="button" onClick={()=>navigate('sell')}
+            aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
+          <button type="button" className="primary" onClick={()=>{closeMenu();signIn();}}>{t('Sign in')}</button>
+        </>}
       </div>
     </div>
   </header>;

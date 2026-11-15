@@ -30,27 +30,29 @@ h2 { font-size: 1.35rem; }
 .masthead { position:relative; z-index:2; border-bottom:1px solid var(--edge); background:var(--paper); }
 .masthead-inner, .site-footer-inner { width:min(76rem,calc(100% - 2rem)); margin-inline:auto; }
 .masthead-inner { display:grid; grid-template-columns:auto minmax(0,1fr) auto; grid-template-areas:"brand primary tools";
-  align-items:center; column-gap:clamp(.75rem,3vw,2rem); padding-block:.65rem; }
+  align-items:center; column-gap:clamp(.65rem,2.5vw,1.75rem); padding-block:.6rem; }
 .wordmark { color: var(--ink); font-size: 1.45rem; font-weight: 800; text-decoration: none; letter-spacing: -.035em; }
 .wordmark, .footer-wordmark { display:inline-flex; align-items:center; gap:.3em; }
 .wordmark img, .footer-wordmark img { flex:none; }
 .masthead .wordmark { grid-area:brand; justify-self:start; }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 nav button:not(.primary) { border-color: transparent; }
-.primary-nav { grid-area:primary; gap:.25rem; }
-.primary-nav button, .header-tools > button, .header-menu > summary { min-height:2.5rem; padding:.45rem .7rem; }
-.primary-nav button[aria-current="page"], .header-inbox[aria-current="page"] { background:var(--shade); font-weight:700; }
-.header-tools { grid-area:tools; display:flex; align-items:center; justify-content:end; gap:.35rem; min-width:0; }
-.header-signin { display:grid; gap:.15rem; min-width:0; }
-.header-signin > button { min-height:2.5rem; padding:.45rem .7rem; }
-.header-sell { border-color:transparent; text-decoration:underline; text-underline-offset:.16em; }
+.primary-nav { grid-area:primary; flex-wrap:nowrap; gap:.15rem; }
+.primary-nav button, .header-tools > button, .header-menu > summary {
+  min-height:2.5rem; padding:.45rem .65rem; white-space:nowrap;
+}
+.masthead button[aria-current="page"] {
+  text-decoration:underline; text-decoration-thickness:.12em; text-underline-offset:.3em;
+}
+.header-tools { grid-area:tools; display:flex; align-items:center; justify-content:end; gap:.25rem; min-width:0; }
+.header-tools > button:not(.primary) { border-color:transparent; }
+.header-tools > .primary { padding-inline:.85rem; }
 .vendor-profile h1, .vendor-profile h3 { overflow-wrap:anywhere; }
 .vendor-profile > .description { max-width:65ch; }
 .rating-form { max-width:20rem; }
 .rating-form label, .rating-form button, .header-menu-content button { overflow-wrap:anywhere; }
-.header-inbox { border-color:transparent; }
 .header-menu { position:relative; }
-.header-menu > summary { display:flex; align-items:center; gap:.45rem; border:1px solid var(--control-edge); border-radius:.45rem; cursor:pointer; }
+.header-menu > summary { display:flex; align-items:center; gap:.45rem; border:1px solid transparent; border-radius:.45rem; cursor:pointer; }
 .header-menu > summary::-webkit-details-marker { display:none; }
 .header-menu > summary::after { content:""; width:.4rem; height:.4rem; border-right:1px solid; border-bottom:1px solid;
   transform:rotate(45deg); margin-block-start:-.2rem; }
@@ -143,11 +145,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .hero, .browse { grid-template-columns: minmax(0, 1fr); }
   .hero-note { padding: 1rem 1.5rem; }
   .hero-note p { margin: .35rem 0 0; }
-}
-@media (max-width: 720px) {
-  .masthead-inner { grid-template-columns:auto minmax(0,1fr); grid-template-areas:"brand tools" "primary primary"; row-gap:.5rem; }
-  .header-tools { flex-wrap:wrap; }
-  .primary-nav { border-top:1px solid var(--edge); padding-block-start:.45rem; }
 }
 .contact-reload, .listing-contact-options { margin-top: 1rem; }
 .listing-contact-options li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
@@ -263,17 +260,14 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 @media (max-width: 650px) {
   main { margin-block:1rem 2rem; }
   .masthead-inner {
+    grid-template-columns:auto minmax(0,1fr);
     grid-template-areas:"brand primary" "tools tools";
-    row-gap:.25rem;
+    row-gap:.15rem;
+    padding-block:.35rem;
   }
-  .primary-nav { border-top:0; padding-block-start:0; justify-content:end; }
-  .header-tools {
-    position:relative;
-    justify-content:space-between;
-    align-items:start;
-    border-top:1px solid var(--edge);
-    padding-block-start:.35rem;
-  }
+  .primary-nav { justify-content:end; }
+  .header-tools { position:relative; }
+  .header-tools > :first-child { margin-inline-end:auto; }
   .header-menu { position:static; }
   .header-menu-content { inset-block-start:100%; }
   .hero { gap:0; }

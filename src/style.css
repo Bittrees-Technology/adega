@@ -65,10 +65,10 @@ nav button:not(.primary) { border-color: transparent; }
 main { flex:1 0 auto; width:min(76rem,calc(100% - 2rem)); margin:1.5rem auto 3rem; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, .35fr); gap: 1rem;
   background: var(--ink); color: var(--paper); border-radius: 1rem; overflow: hidden; }
-.hero-content { padding: clamp(1.5rem, 5vw, 4.25rem); }
-.hero h1 { font-size: clamp(2.6rem, 6vw, 5.6rem); line-height: .98; letter-spacing: -.065em; margin: 0 0 .4em; }
+.hero-content { padding: clamp(1.5rem, 3vw, 2.5rem); }
+.hero h1 { font-size: clamp(2.35rem, 4.1vw, 3.75rem); line-height: 1.06; letter-spacing: -.05em; margin: 0 0 .4em; }
 .hero p { max-width: 34rem; margin-bottom: 0; }
-.hero-note { display: grid; align-content: end; padding: 1.5rem; background: #262626; }
+.hero-note { display: grid; align-content: center; padding: 1.5rem; background: #262626; }
 .hero-note span { font-weight: 800; }
 .browse { display: grid; grid-template-columns: minmax(13rem, .32fr) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.5rem; }
 .directory, .listings, .panel { background: var(--paper); padding: clamp(1rem, 3vw, 2rem); border: 1px solid var(--edge); border-radius: .7rem; }
@@ -123,6 +123,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .site-footer button { border-color:transparent; }
 .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .cart-notice { border-inline-start:3px solid var(--ink); padding-inline-start:.65rem; }
+.buyer-cart { max-width:64rem; }
 .cart-heading { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:.65rem; }
 .cart-heading h1 { margin:0; }
 .cart-group, .cart-totals { border-block-start:1px solid var(--edge); margin-block-start:1.25rem; padding-block-start:1.25rem; }
@@ -199,12 +200,14 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .inventory-row { grid-template-columns:3rem minmax(0,1fr) auto; }
   .inventory-status { grid-column:2; }
   .inventory-row > .listing-actions { grid-column:2 / -1; }
+}
+@media (max-width: 900px) {
   .listing-editor { grid-template-columns:minmax(0,1fr); }
   .preview-toggle, .preview-close { display:inline-block; }
   .buyer-preview { display:none; position:static; }
   .buyer-preview.preview-open { display:block; }
 }
-@media (max-width: 560px) {
+@media (max-width: 900px) {
   .cart-item { grid-template-columns:minmax(0,1fr) auto; }
   .cart-item-actions { grid-column:1/-1; }
 }
@@ -232,6 +235,29 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .directory[open] > summary { margin-block-end:.7rem; }
 .browse-controls { display:grid; gap:.75rem; }
 .browse-controls > label { max-width:24rem; }
+.browse-controls .search label { min-width:0; }
+
+@media (min-width: 740px) {
+  .listing-list {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr));
+    gap:.85rem;
+  }
+  .listing-list > li { min-width:0; display:flex; }
+  .listing-list article {
+    flex:1; min-width:0; display:flex; flex-direction:column; align-items:start;
+    gap:.55rem; padding:1rem; border:1px solid var(--edge); border-radius:.5rem;
+  }
+  .listing-list article :is(h3,p) { margin:0; }
+  .listing-list article .listing-meta { margin-block-start:auto; padding-block-start:.25rem; }
+  .listing-list article .photo-thumb { aspect-ratio:4/3; background:var(--shade); border-radius:.3rem; }
+}
+@media (min-width: 1024px) {
+  .browse-controls:has(> label) {
+    grid-template-columns:minmax(0,1fr) minmax(10rem, .47fr);
+    align-items:end;
+  }
+}
 .header-menu-content { max-height:min(24rem,65dvh); overflow-y:auto; }
 
 @media (max-width: 650px) {
@@ -260,7 +286,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .directory > summary { min-height:44px; align-content:center; font-size:1rem; }
   .directory[open] { padding-block-end:1rem; }
   .listings h2 { margin-block-end:.55rem; }
-  .browse-controls .search label { min-width:0; }
   .browse-controls select, .browse-controls input { min-height:44px; }
   .editor-footer {
     position:sticky;

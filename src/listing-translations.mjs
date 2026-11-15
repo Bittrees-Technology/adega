@@ -10,6 +10,8 @@ export const listingTranslations = {
   "Vendor listings": ["Anúncios do vendedor", "Anuncios del vendedor", "Annonces du vendeur", "Angebote des Verkäufers", "卖家的商品"],
   "Save vendor profile": ["Guardar perfil do vendedor", "Guardar perfil del vendedor", "Enregistrer le profil vendeur", "Verkäuferprofil speichern", "保存卖家资料"],
   "Public vendor bio": ["Descrição pública do vendedor", "Descripción pública del vendedor", "Présentation publique du vendeur", "Öffentliche Verkäuferbeschreibung", "公开卖家简介"],
+  "My seller profile": ["O meu perfil de vendedor", "Mi perfil de vendedor", "Mon profil vendeur", "Mein Verkäuferprofil", "我的卖家资料"],
+  "View seller profile": ["Ver perfil do vendedor", "Ver perfil del vendedor", "Voir le profil vendeur", "Verkäuferprofil ansehen", "查看卖家资料"],
   "View public profile": ["Ver perfil público", "Ver perfil público", "Voir le profil public", "Öffentliches Profil ansehen", "查看公开资料"],
   "{score} out of 5": ["{score} de 5", "{score} de 5", "{score} sur 5", "{score} von 5", "{score} / 5"],
   "Ratings received": ["Avaliações recebidas", "Valoraciones recibidas", "Notes reçues", "Erhaltene Bewertungen", "收到的评分"],

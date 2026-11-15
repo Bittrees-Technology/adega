@@ -2,6 +2,7 @@ import React,{useEffect,useRef} from 'react';
 import {LanguageOptions,useLocale} from './locale.jsx';
 import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
+import {vendorPath} from '../shared/public-routes.mjs';
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   const {locale,t} = useLocale();
@@ -28,7 +29,6 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
     <div className="masthead-inner">
       <a className="wordmark" id="site-top" href="/" aria-label={t('Kioski home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
-        <button type="button" onClick={()=>navigate('browse')} aria-current={view==='browse'?'page':undefined}>{t('Browse')}</button>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
           {t('Cart')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
@@ -39,8 +39,6 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
           closeMenu(true);
         }
       }}>
-        {account&&<button type="button" onClick={()=>navigate('inbox')}
-          aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button>}
         <details className="header-menu" name="header-menu">
           <summary>{t('Language')}</summary>
           <div className="header-menu-content language-options">
@@ -50,6 +48,9 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
         {account ? <details className="header-menu" name="header-menu">
           <summary>{t('Account')}</summary>
           <div className="header-menu-content">
+            <button type="button" onClick={()=>navigate('inbox')}
+              aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button>
+            {account.seller_name&&account.vendor_id&&<a href={vendorPath(account.vendor_id)}>{t('My seller profile')}</a>}
             <button type="button" onClick={()=>navigate('sell')}
               aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
             {access?.moderation&&<button type="button" onClick={()=>navigate('moderate')}>{t('Moderation')}</button>}

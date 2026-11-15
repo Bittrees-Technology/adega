@@ -202,12 +202,15 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
     <ListingTags tags={item.tags}/>
     {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
     {item.shipping&&<p>{t('Shipping available')}</p>}
-    <p>{t('Listed by')} {item.vendor_id ? <a href={vendorPath(item.vendor_id)} onClick={event=>{
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      openVendor(item.vendor_id);
-    }}><strong>{item.seller_name}</strong></a> : <strong>{item.seller_name}</strong>}</p>
-    <CartButton item={item} cart={cart}/>
+    <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
+    <div className="listing-actions">
+      <CartButton item={item} cart={cart}/>
+      {item.vendor_id&&<a className="profile-link" href={vendorPath(item.vendor_id)} onClick={event=>{
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        openVendor(item.vendor_id);
+      }}>{t('View seller profile')}</a>}
+    </div>
     <section className="subsection" id="chat" ref={chat} tabIndex={-1}>
       <h2>{t('Kioski Chat')}</h2>
       {account ? <><ActionForm button="Send message" onSubmit={async data => {
@@ -285,7 +288,7 @@ function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail})
       <label>{t('Public seller name')}<input name="name" required minLength={2} maxLength={80} defaultValue={account.seller_name || ''} /></label>
       <label>{t('Public vendor bio')}<textarea name="bio" maxLength={500} rows={3} defaultValue={account.vendor_bio || ''}/></label>
     </ActionForm>
-    {account.vendor_id&&<p><a href={vendorPath(account.vendor_id)}>{t('View public profile')}</a></p>}
+    {account.seller_name&&account.vendor_id&&<p><a className="profile-link" href={vendorPath(account.vendor_id)}>{t('View public profile')}</a></p>}
   </section>;
   return <section className="panel seller-desk">
     <h1>{t('Seller desk')}</h1>

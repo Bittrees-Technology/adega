@@ -1,7 +1,7 @@
 import React,{useEffect,useRef} from 'react';
 import {LanguageOptions,useLocale} from './locale.jsx';
-import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
-import {termsPath,termsTitle} from '../shared/terms.mjs';
+import {privacyPath} from '../shared/privacy.mjs';
+import {termsPath} from '../shared/terms.mjs';
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
   const {locale,t} = useLocale();
@@ -75,11 +75,13 @@ export function SiteFooter() {
   return <footer className="site-footer">
     <div className="site-footer-inner">
       <a className="footer-wordmark" href="/" aria-label={t('Kioski home')}><Brand /></a>
-      <div className="footer-legal">
-        <a href={termsPath}>{t(termsTitle)}</a>
-        <a href={privacyPath}>{t(privacyTitle)}</a>
-      </div>
-      <button type="button" onClick={toTop}>{t('Back to top')} <span aria-hidden="true">↑</span></button>
+      <nav className="footer-legal" aria-label={t('Legal')}>
+        <a href={termsPath}>{t('Terms')}</a>
+        <a href={privacyPath}>{t('Privacy')}</a>
+      </nav>
+      <button type="button" className="footer-top" aria-label={t('Back to top')} title={t('Back to top')} onClick={toTop}>
+        <span aria-hidden="true">↑</span>
+      </button>
     </div>
   </footer>;
 }

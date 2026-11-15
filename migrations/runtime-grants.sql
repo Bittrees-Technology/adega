@@ -25,3 +25,4 @@ COMMIT;
 \ir 013_runtime_grants.sql
 \ir 014_runtime_grants.sql
 \ir 015_runtime_grants.sql
+\ir 016_runtime_grants.sql

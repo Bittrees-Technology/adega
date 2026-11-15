@@ -92,6 +92,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const vendorMigration = 'migrations/015_vendor_ratings.sql';
     dbTool('psql',[...db,'-f',vendorMigration]);
     assert.match(dbTool('psql',[...db,'-f',vendorMigration]),/already applied/);
+    const deleteDraftMigration = 'migrations/016_delete_listing_drafts.sql';
+    dbTool('psql',[...db,'-f',deleteDraftMigration]);
+    assert.match(dbTool('psql',[...db,'-f',deleteDraftMigration]),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -449,6 +452,33 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(restored.status,'paused');
       await seller('listing-state',{...restored,action:'sold'});
       await anon('listing?id='+id,undefined,404);
+    });
+
+    await t.test('only the seller can delete an unpublished draft and its private photos', async () => {
+      const draftSeller=client('192.0.2.11');
+      await signIn(draftSeller,wallet());
+      await draftSeller('seller',{name:'Draft test seller'});
+      const draft=(await draftSeller('create-draft',{id:randomUUID()},201)).value;
+      const file=await sharp({create:{width:12,height:12,channels:3,background:'#888'}}).png().toBuffer();
+      const headers={'content-type':'application/octet-stream'};
+      const photo=(await draftSeller('upload-listing-photo?listing='+draft.id,file,201,headers)).value;
+      const saved=(await draftSeller('save-draft',{...draft,title:'Disposable draft',photos:[{id:photo.id,alt:''}]})).value;
+      await anon('delete-draft',saved,401);
+      await stranger('delete-draft',saved,409);
+      await draftSeller('delete-draft',draft,409);
+      await seller('delete-draft',listing,409);
+      await draftSeller('listing-photo?id='+photo.id);
+      const archived=(await draftSeller('listing-state',{...saved,action:'archive'})).value;
+      const results=await Promise.allSettled([draftSeller('delete-draft',archived),draftSeller('delete-draft',archived)]);
+      assert.equal(results.filter(result=>result.status==='fulfilled').length,1);
+      assert.match(results.find(result=>result.status==='rejected').reason.message,/409/);
+      await draftSeller('my-listing?id='+draft.id,undefined,404);
+      await draftSeller('listing-photo?id='+photo.id,undefined,404);
+      assert.equal((await sql`SELECT count(*)::int AS count FROM kioski.listing_images WHERE listing_id=${draft.id}`)[0].count,0);
+      await assert.rejects(sql`DELETE FROM kioski.listings WHERE id=${listing.id}`,{code:'42501'});
+      const blank=(await draftSeller('create-draft',{id:randomUUID()},201)).value;
+      await draftSeller('delete-draft',blank);
+      await draftSeller('my-listing?id='+blank.id,undefined,404);
     });
 
     await t.test('external contact is opt-in, listing-scoped, and revocable', async () => {

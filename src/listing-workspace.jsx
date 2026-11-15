@@ -11,7 +11,7 @@ const states=['draft','active','paused','sold','archived'];
 const labels={draft:'Draft',active:'Active',paused:'Paused',sold:'Sold',archived:'Archived'};
 const actions={draft:['archive'],active:['pause','sold','archive'],paused:['resume','sold','archive'],
   sold:['archive'],archived:['restore']};
-const actionLabel={pause:'Pause',resume:'Resume',sold:'Mark sold',archive:'Archive',restore:'Restore'};
+const actionLabel={pause:'Pause',resume:'Resume',sold:'Mark sold',archive:'Archive',restore:'Restore',delete:'Delete draft'};
 
 export function ListingPhoto({photo,size='thumb'}) {
   const gateway = ipfsPhotoUrl(photo,size);
@@ -294,6 +294,15 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState(null);
   const newDraftId=useRef(null);
+  const inventory=useRef(null);
+  useEffect(()=>{
+    function closeOutside(event){
+      const open=inventory.current?.querySelector('details[open]');
+      if(open&&!open.contains(event.target))open.open=false;
+    }
+    document.addEventListener('pointerdown',closeOutside);
+    return ()=>document.removeEventListener('pointerdown',closeOutside);
+  },[]);
   function open(id){setEditing(id);setNotice(null);window.scrollTo(0,0);}
   async function create(){
     if(busy)return;
@@ -306,12 +315,18 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
     }catch(error){setNotice({error:true,text:error.message});}
     finally{setBusy(false);}
   }
-  async function retire(item,action){
+  async function runAction(item,action,menu){
     if(busy)return;
+    const deleting=action==='delete';
+    menu.open=false;
+    menu.querySelector('summary')?.focus();
+    if(deleting&&!window.confirm(t('Permanently delete this draft and its photos?')))return;
     if(action==='sold'&&!window.confirm(t('Mark this item sold? Buyers will no longer see it.')))return;
     setBusy(true);setNotice(null);
-    try{await api('listing-state',{data:{id:item.id,version:item.version,action}});changed();setNotice({text:'Listing updated.'});}
-    catch(error){setNotice({error:true,text:error.message});}
+    try{
+      await api(deleting?'delete-draft':'listing-state',{data:{id:item.id,version:item.version,action}});
+      changed();setNotice({text:deleting?'Draft deleted.':'Listing updated.'});
+    }catch(error){setNotice({error:true,text:error.message});}
     finally{setBusy(false);}
   }
   if(editing)return <section className="seller-workspace">
@@ -330,21 +345,39 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
     </div>
     {notice&&<p role={notice.error?'alert':'status'}>{t(notice.text)}</p>}
     <Paged route="my-listings" query={{q:search,status}} revision={revision} empty="No listings match."
-      render={items=><ul className="seller-inventory">{items.map(item=><li key={item.id} className="inventory-row">
-        {item.cover?<ListingPhoto photo={item.cover}/>:<span className="photo-placeholder" aria-hidden="true"/>}
-        <div className="inventory-title"><strong>{item.title||t('Untitled item')}</strong>
-          {item.market&&<span className="muted">{item.market}</span>}</div>
-        <span>{item.price!==null&&item.currency?price(item,locale):'—'}</span>
-        <div className="inventory-status"><span>{t(labels[item.status])}</span>
-          {item.moderated&&<span className="muted">{t(item.under_review?'Listing hidden pending review.':'Hidden by moderation')}</span>}</div>
-        <div className="listing-actions">
-          {!item.under_review&&['draft','active','paused'].includes(item.status)&&<button type="button" onClick={()=>open(item.id)}>{t('Edit')}</button>}
-          {item.status==='active'&&!item.moderated&&<a href={listingPath(item.id)}>{t('View listing')}</a>}
-          <details className="inventory-menu"><summary>{t('Actions')}</summary>
-            {actions[item.status]?.map(action=><button key={action} disabled={busy} type="button"
-              onClick={()=>void retire(item,action)}>{t(actionLabel[action])}</button>)}
-          </details>
-        </div>
-      </li>)}</ul>}/>
+      render={items=><ul ref={inventory} className="seller-inventory">{items.map(item=>{
+        const canDelete=!item.moderated&&!item.under_review&&
+          (item.status==='draft'||(item.status==='archived'&&item.archived_from==='draft'));
+        const available=canDelete?[...actions[item.status],'delete']:actions[item.status];
+        return <li key={item.id} className="inventory-row">
+          <div className="inventory-summary">
+            {item.cover?<ListingPhoto photo={item.cover}/>:<span className="photo-placeholder" aria-hidden="true"/>}
+            <div className="inventory-title"><strong>{item.title||t('Untitled item')}</strong>
+              {item.market&&<span className="muted">{item.market}</span>}</div>
+          </div>
+          <div className="inventory-status">
+            <span className="inventory-state">{t(labels[item.status])}</span>
+            {item.price!==null&&item.currency&&<strong>{price(item,locale)}</strong>}
+            {item.moderated&&<span className="muted">{t(item.under_review?'Listing hidden pending review.':'Hidden by moderation')}</span>}
+          </div>
+          <div className="listing-actions">
+            {!item.under_review&&['draft','active','paused'].includes(item.status)&&<button type="button" onClick={()=>open(item.id)}>{t('Edit')}</button>}
+            {item.status==='active'&&!item.moderated&&<a href={listingPath(item.id)}>{t('View listing')}</a>}
+            <details className="inventory-menu" name="inventory-actions" onKeyDown={event=>{
+              if(event.key!=='Escape'||!event.currentTarget.open)return;
+              event.currentTarget.open=false;
+              event.currentTarget.querySelector('summary')?.focus();
+            }}>
+              <summary>{t('Actions')}</summary>
+              <div className="inventory-menu-content">
+                {available.map(action=><button key={action} className={action==='delete'?'delete-draft':undefined}
+                  disabled={busy} type="button" onClick={event=>void runAction(item,action,event.currentTarget.closest('details'))}>
+                  {t(actionLabel[action])}
+                </button>)}
+              </div>
+            </details>
+          </div>
+        </li>;
+      })}</ul>}/>
   </section>;
 }

@@ -12,6 +12,7 @@ import {createApp} from '../lib/app.mjs';
 import {discovery} from '../lib/discovery.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
+import {marketGroups} from '../shared/market-directory.mjs';
 import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
 import {listingTagLabel} from '../shared/listing-tags.mjs';
 import {pkce} from '../shared/sso/client.mjs';
@@ -99,6 +100,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     assert.match(dbTool('psql',[...db,'-f','migrations/017_market_directory.sql']),/already applied/);
     dbTool('psql',[...db,'-f','migrations/018_approved_markets.sql']);
     assert.match(dbTool('psql',[...db,'-f','migrations/018_approved_markets.sql']),/already applied/);
+    const expandedMarketsMigration = 'migrations/019_expand_approved_markets.sql';
+    dbTool('psql', [...db, '-f', expandedMarketsMigration]);
+    assert.match(dbTool('psql', [...db, '-f', expandedMarketsMigration]), /already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -310,16 +314,23 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
       price: '125.00', currency: 'EUR', condition: 'used'};
     await t.test('seller accounts, approved markets, indexed browse and listing ownership', async () => {
-      assert.equal(Object.keys(categoryTemplates).length, 32);
       const legacy = (await anon('market?slug=legacy')).value;
       const legacyCategory = (await anon('categories?market=' + legacy.id)).value.items[0];
       assert.equal(legacyCategory.template_key, null);
       assert.equal(categoryLabel(legacyCategory.name, legacyCategory.template_key, 'pt-PT'), 'Custom label');
       await seller('seller', {name: 'Tool Exchange'});
       await stranger('seller', {name: 'Another Shop'});
-      const approved=(await anon('markets')).value.items;
-      assert.equal((await pool.query('SELECT count(*)::int AS count FROM kioski.categories c JOIN kioski.markets m ON m.id=c.market_id WHERE m.approved')).rows[0].count,32);
-      assert.equal(approved.length,6);assert(approved.every(m=>m.approved&&m.market_group!=='other'));
+      const approved = (await anon('markets')).value.items;
+      assert.deepEqual(approved.map(m => m.market_group).sort(), Object.keys(marketGroups).sort());
+      assert(approved.every(m => m.approved));
+      const usedTemplates = [];
+      for (const entry of approved) {
+        const categories = (await anon('categories?market=' + entry.id)).value.items;
+        const keys = categories.map(c => c.template_key);
+        assert.deepEqual(keys.sort(), [...marketGroups[entry.market_group].categories].sort());
+        usedTemplates.push(...keys);
+      }
+      assert.deepEqual(usedTemplates.sort(), Object.keys(categoryTemplates).sort());
       market=approved.find(m=>m.market_group==='business');
       assert.deepEqual((await seller('my-markets?id='+market.id)).value.items,[]);
       assert.deepEqual((await stranger('my-markets?id='+market.id)).value.items,[]);
@@ -461,11 +472,11 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const c=client('192.0.2.45');await signIn(c,wallet());await c('seller',{name:'Location tester'});
       const legacy=(await anon('market?slug=legacy')).value;
       assert.equal(legacy.approved,false);assert.equal(legacy.market_group,'other');
-      const m=(await anon('markets')).value.items.find(m=>m.market_group==='home');
-      const cat=(await anon('categories?market='+m.id)).value.items.find(c=>c.template_key==='furniture');
+      const m=(await anon('markets')).value.items.find(m=>m.market_group==='pantry');
+      const cat=(await anon('categories?market='+m.id)).value.items.find(c=>c.template_key==='coffee-tea');
       let item=(await c('listings',{...details,market:m.id,category:cat.id,country:'pt',city:'Lisboa'},201)).value;
       assert.equal((await anon('listing?id='+item.id)).value.city,'Lisboa');
-      assert.deepEqual((await anon('listings?country=PT&city=LISBOA&group=home&template=furniture')).value.items.map(row=>row.id),[item.id]);
+      assert.deepEqual((await anon('listings?country=PT&city=LISBOA&group=pantry&template=coffee-tea')).value.items.map(row=>row.id),[item.id]);
       await c('update-market',{...m,city:'Porto'},403);
       item=(await c('update-listing',{...details,...item,market:m.id,category:cat.id,country:'US',city:'New York'})).value;
       assert.deepEqual((await anon('listings?country=PT&city=Lisboa')).value.items,[]);

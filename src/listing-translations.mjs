@@ -1,5 +1,8 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "Pantry & beverages": ["Despensa e bebidas", "Despensa y bebidas", "Épicerie et boissons", "Vorräte & Getränke", "食品与饮品"],
+  "Farm & ranch": ["Agricultura e pecuária", "Agricultura y ganadería", "Agriculture et élevage", "Landwirtschaft & Tierhaltung", "农业与牧场"],
+  "Events & celebrations": ["Eventos e celebrações", "Eventos y celebraciones", "Événements et célébrations", "Veranstaltungen & Feiern", "活动与庆典"],
   "Market": ["Mercado", "Mercado", "Marché", "Markt", "市场"],
   "Location filter active": ["Filtro de localização ativo", "Filtro de ubicación activo", "Filtre de lieu actif", "Standortfilter aktiv", "地点筛选已启用"],
   "Choose an approved market": ["Escolha um mercado aprovado", "Elige un mercado aprobado", "Choisissez un marché approuvé", "Einen freigegebenen Markt wählen", "选择已批准的市场"],

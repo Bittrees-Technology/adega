@@ -114,6 +114,51 @@ export const categoryTemplates = Object.freeze({
   'vinyl-records': {
     en: 'Vinyl Records', 'pt-PT': 'Discos de Vinil', es: 'Discos de vinilo', fr: 'Disques vinyles', de: 'Schallplatten',
     'zh-CN': '黑胶唱片'
+  },
+  "shelf-stable-groceries": {
+    "en": "Shelf-stable groceries", "pt-PT": "Alimentos de despensa", "es": "Alimentos de despensa", "fr": "Aliments de longue conservation", "de": "Haltbare Lebensmittel", "zh-CN": "常温食品"
+  },
+  "coffee-tea": {
+    "en": "Coffee & tea", "pt-PT": "Café e chá", "es": "Café y té", "fr": "Café et thé", "de": "Kaffee & Tee", "zh-CN": "咖啡与茶"
+  },
+  "snacks-sweets": {
+    "en": "Snacks & sweets", "pt-PT": "Aperitivos e doces", "es": "Aperitivos y dulces", "fr": "Snacks et sucreries", "de": "Snacks & Süßwaren", "zh-CN": "零食与糖果"
+  },
+  "sauces-seasonings": {
+    "en": "Sauces & seasonings", "pt-PT": "Molhos e temperos", "es": "Salsas y condimentos", "fr": "Sauces et assaisonnements", "de": "Soßen & Gewürze", "zh-CN": "酱料与调味品"
+  },
+  "non-alcoholic-drinks": {
+    "en": "Non-alcoholic drinks", "pt-PT": "Bebidas sem álcool", "es": "Bebidas sin alcohol", "fr": "Boissons sans alcool", "de": "Alkoholfreie Getränke", "zh-CN": "无酒精饮品"
+  },
+  "farm-equipment": {
+    "en": "Farm equipment", "pt-PT": "Equipamento agrícola", "es": "Equipos agrícolas", "fr": "Matériel agricole", "de": "Landwirtschaftsgeräte", "zh-CN": "农用设备"
+  },
+  "irrigation-supplies": {
+    "en": "Irrigation supplies", "pt-PT": "Material de rega", "es": "Material de riego", "fr": "Matériel d’irrigation", "de": "Bewässerungsbedarf", "zh-CN": "灌溉用品"
+  },
+  "fencing-enclosures": {
+    "en": "Fencing & enclosures", "pt-PT": "Vedações e recintos", "es": "Vallas y recintos", "fr": "Clôtures et enclos", "de": "Zäune & Gehege", "zh-CN": "围栏与围场"
+  },
+  "livestock-poultry-supplies": {
+    "en": "Livestock & poultry supplies", "pt-PT": "Material para gado e aves", "es": "Material para ganado y aves de corral", "fr": "Matériel pour le bétail et la volaille", "de": "Nutztier- & Geflügelbedarf", "zh-CN": "畜禽养殖用品"
+  },
+  "harvest-storage": {
+    "en": "Harvest & storage", "pt-PT": "Colheita e armazenamento", "es": "Cosecha y almacenamiento", "fr": "Récolte et stockage", "de": "Ernte & Lagerung", "zh-CN": "收获与储存"
+  },
+  "party-kits": {
+    "en": "Party kits", "pt-PT": "Conjuntos para festas", "es": "Kits para fiestas", "fr": "Kits de fête", "de": "Partysets", "zh-CN": "派对套装"
+  },
+  "wedding-decor": {
+    "en": "Wedding decor", "pt-PT": "Decoração de casamento", "es": "Decoración para bodas", "fr": "Décoration de mariage", "de": "Hochzeitsdeko", "zh-CN": "婚礼装饰"
+  },
+  "event-furniture-displays": {
+    "en": "Event furniture & displays", "pt-PT": "Mobiliário e expositores para eventos", "es": "Mobiliario y expositores para eventos", "fr": "Mobilier et présentoirs événementiels", "de": "Veranstaltungsmöbel & Displays", "zh-CN": "活动家具与展示架"
+  },
+  "gift-wrap-favors": {
+    "en": "Gift wrap & party favors", "pt-PT": "Embrulhos e lembranças", "es": "Envoltorios y recuerdos de fiesta", "fr": "Emballages cadeaux et petits cadeaux de fête", "de": "Geschenkverpackungen & Gastgeschenke", "zh-CN": "礼品包装与派对伴手礼"
+  },
+  "event-signs-banners": {
+    "en": "Event signs & banners", "pt-PT": "Placas e faixas para eventos", "es": "Carteles y pancartas para eventos", "fr": "Panneaux et banderoles pour événements", "de": "Veranstaltungsschilder & Banner", "zh-CN": "活动标牌与横幅"
   }
 });
 

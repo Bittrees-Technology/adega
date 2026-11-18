@@ -125,6 +125,8 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/015_vendor_ratings.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/016_delete_listing_drafts.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/017_market_directory.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/018_approved_markets.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/019_expand_approved_markets.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 
@@ -216,4 +218,4 @@ collected data. Listing titles and descriptions are seller-authored. The
 language selector translates the interface while these listings keep a single
 canonical URL.
 
-Approved catalog: apply `migrations/018_approved_markets.sql` and `migrations/018_runtime_grants.sql` with the runtime role. The six fixed markets and 32 categories are shared by all sellers; runtime catalog writes are revoked. Existing market/listing IDs and conversations are retained. Legacy drafts must select an approved market before saving or publishing. Header location filters apply to goods.
+Approved catalog: apply `migrations/018_approved_markets.sql` and `migrations/018_runtime_grants.sql` with the runtime role. The approved markets and categories are shared by all sellers; runtime catalog writes are revoked. Existing market/listing IDs and conversations are retained. Legacy drafts must select an approved market before saving or publishing. Header location filters apply to goods.

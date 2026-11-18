@@ -109,8 +109,8 @@ Use the Streamable HTTP endpoint `https://kioski.bittrees.org/api/mcp` in an
 MCP client that supports a custom bearer token. Save the one-time token in the
 client's secret store and send it in the `Authorization: Bearer` header to
 Kioski. The Bittrees MCP catalog provides tool discovery and passes no account
-permission to Kioski. Each connection expires after seven days and can be revoked
-from the same Kioski page.
+permission to Kioski. The account owner can choose **7 days** or **Until revoked**
+when creating a connection. Revoke either type from the same Kioski page.
 
 Read the current listing version before editing. Generate one UUID per new
 draft or chat message and retain it for safe retries. Create the seller profile

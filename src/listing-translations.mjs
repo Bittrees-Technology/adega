@@ -1,14 +1,19 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
   'Agent access': ['Acesso de agentes','Acceso de agentes','Accès des agents','Agentenzugriff','代理访问'],
-  'Choose what an AI agent can do on your Kioski account. Connections expire after seven days and can be revoked at any time.': [
-    'Escolha o que um agente de IA pode fazer na sua conta Kioski. As ligações expiram após sete dias e podem ser revogadas a qualquer momento.',
-    'Elige qué puede hacer un agente de IA en tu cuenta de Kioski. Las conexiones caducan a los siete días y puedes revocarlas en cualquier momento.',
-    'Choisissez ce qu’un agent IA peut faire sur votre compte Kioski. Les connexions expirent après sept jours et peuvent être révoquées à tout moment.',
-    'Lege fest, was ein KI-Agent mit deinem Kioski-Konto tun darf. Verbindungen laufen nach sieben Tagen ab und können jederzeit widerrufen werden.',
-    '选择 AI 代理可以在你的 Kioski 账号中执行的操作。连接将在七天后过期，也可以随时撤销。'
+  'Give an AI agent access to your listings or conversations.': [
+    'Dê a um agente de IA acesso aos seus anúncios ou conversas.',
+    'Da a un agente de IA acceso a tus anuncios o conversaciones.',
+    'Donnez à un agent IA accès à vos annonces ou à vos discussions.',
+    'Gib einem KI-Agenten Zugriff auf deine Angebote oder Unterhaltungen.',
+    '允许 AI 代理访问你的商品或对话。'
   ],
+  'New connection': ['Nova ligação','Nueva conexión','Nouvelle connexion','Neue Verbindung','新建连接'],
   'Connection name': ['Nome da ligação','Nombre de la conexión','Nom de la connexion','Verbindungsname','连接名称'],
+  'Connection duration': ['Duração da ligação','Duración de la conexión','Durée de la connexion','Verbindungsdauer','连接有效期'],
+  '7 days': ['7 dias','7 días','7 jours','7 Tage','7 天'],
+  'Until revoked': ['Até ser revogada','Hasta que se revoque','Jusqu’à révocation','Bis zum Widerruf','直到撤销'],
+  'Choose a connection duration.': ['Escolha a duração da ligação.','Elige la duración de la conexión.','Choisissez la durée de la connexion.','Wähle die Verbindungsdauer aus.','请选择连接有效期。'],
   Permissions: ['Permissões','Permisos','Autorisations','Berechtigungen','权限'],
   'Manage my listings': ['Gerir os meus anúncios','Gestionar mis anuncios','Gérer mes annonces','Meine Angebote verwalten','管理我的商品'],
   'Read my conversations': ['Ler as minhas conversas','Leer mis conversaciones','Lire mes conversations','Meine Unterhaltungen lesen','读取我的对话'],
@@ -24,8 +29,14 @@ export const listingTranslations = {
   ],
   'MCP server URL': ['URL do servidor MCP','URL del servidor MCP','URL du serveur MCP','MCP-Server-URL','MCP 服务器 URL'],
   'Bearer token': ['Token Bearer','Token Bearer','Jeton Bearer','Bearer-Token','Bearer 令牌'],
+  'Copy URL': ['Copiar URL','Copiar URL','Copier l’URL','URL kopieren','复制 URL'],
+  'Copy token': ['Copiar token','Copiar token','Copier le jeton','Token kopieren','复制令牌'],
+  'Copied.': ['Copiado.','Copiado.','Copié.','Kopiert.','已复制。'],
+  'Use your device’s copy command.': ['Utilize o comando de cópia do seu dispositivo.','Usa el comando de copia de tu dispositivo.','Utilisez la commande de copie de votre appareil.','Verwende den Kopierbefehl deines Geräts.','请使用设备的复制命令。'],
   'Active connections': ['Ligações ativas','Conexiones activas','Connexions actives','Aktive Verbindungen','有效连接'],
   'No active connections.': ['Não há ligações ativas.','No hay conexiones activas.','Aucune connexion active.','Keine aktiven Verbindungen.','没有有效连接。'],
+  'Loading connections…': ['A carregar ligações…','Cargando conexiones…','Chargement des connexions…','Verbindungen werden geladen…','正在加载连接…'],
+  'Connection revoked.': ['Ligação revogada.','Conexión revocada.','Connexion révoquée.','Verbindung widerrufen.','连接已撤销。'],
   'Revoke this agent connection?': ['Revogar esta ligação de agente?','¿Revocar esta conexión de agente?','Révoquer cette connexion d’agent ?','Diese Agentenverbindung widerrufen?','撤销此代理连接？'],
   'Connection unavailable.': ['Ligação indisponível.','Conexión no disponible.','Connexion indisponible.','Verbindung nicht verfügbar.','连接不可用。'],
   'Choose the permissions to grant.': ['Escolha as permissões a conceder.','Selecciona los permisos que quieres conceder.','Choisissez les autorisations à accorder.','Wähle die zu erteilenden Berechtigungen aus.','选择要授予的权限。'],

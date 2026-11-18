@@ -43,7 +43,7 @@
           "kioski.delete_draft"
         ]
       },
-      "boundary": "The account owner creates a seven-day token in Kioski under Account → Agent access. Pass it as the bearer credential to Kioski. Kioski checks the grant and listing ownership or conversation membership on every call."
+      "boundary": "The account owner creates a revocable token in Kioski under Account → Agent access. Pass it as the bearer credential to Kioski. Kioski checks the grant and listing ownership or conversation membership on every call."
     }
   ]
 }

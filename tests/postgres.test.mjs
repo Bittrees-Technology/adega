@@ -807,13 +807,25 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await buyerClient(settings,requestGrant('Invalid scope',['admin']),400);
       await buyerClient(settings,requestGrant('Seller scope',['listings.manage']),403);
       await buyerClient(settings,requestGrant('Foreign origin',['chat.read']),403,{origin:'https://example.org'});
+      for (const duration of [null,'forever']) {
+        await buyerClient(settings,{...requestGrant('Invalid duration',['chat.read']),duration},400);
+      }
       const sellerGrant = (await sellerClient(settings,requestGrant('Synthetic seller',all),201)).value;
-      const buyerGrant = (await buyerClient(settings,requestGrant('Synthetic buyer',['chat.read','chat.send']),201)).value;
-      const readGrant = (await buyerClient(settings,requestGrant('Read only',['chat.read']),201)).value;
+      const buyerGrant = (await buyerClient(settings,{...requestGrant('Synthetic buyer',['chat.read','chat.send']),duration:'until-revoked'},201)).value;
+      const readGrant = (await buyerClient(settings,{...requestGrant('Read only',['chat.read']),duration:'seven-days'},201)).value;
       const unrelated = (await stranger(settings,requestGrant('Another account',['chat.read','chat.send']),201)).value;
       assert.deepEqual((await sellerClient(settings)).value.grants,[sellerGrant.grant]);
+      for (const timed of [sellerGrant,readGrant]) {
+        const days = (new Date(timed.grant.expires_at).getTime()-Date.now())/86400000;
+        assert.ok(days>6 && days<8);
+      }
+      assert.equal(buyerGrant.grant.expires_at,null);
+      const {grants} = (await buyerClient(settings)).value;
+      assert.deepEqual(grants.find(grant=>grant.id===buyerGrant.grant.id),buyerGrant.grant);
+      assert.equal((await sql`SELECT isfinite(expires_at) AS finite FROM kioski.agent_grants WHERE id=${buyerGrant.grant.id}`)[0].finite,false);
       assert.equal((await sql`SELECT credential_hash FROM kioski.agent_grants WHERE id=${sellerGrant.grant.id}`)[0].credential_hash.length,64);
       await buyerClient(settings,{action:'revoke',id:sellerGrant.grant.id},404);
+      await sellerClient(settings,{action:'revoke',id:buyerGrant.grant.id},404);
 
       async function rpc(token,method,params,expected=200,extraHeaders={}) {
         const headers = {'Content-Type':'application/json',...extraHeaders};

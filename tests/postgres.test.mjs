@@ -1059,6 +1059,33 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const yenPage = await (await discover('/listings/'+yen.id)).text();
       assert.match(yenPage,/"priceCurrency":"JPY"/);
     });
+
+    await t.test('approved imports publish one owned listing and retry without duplicates', async () => {
+      const importer = client('192.0.2.92');
+      await signIn(importer,wallet());
+      const id = randomUUID();
+      const input = {...details,id,market:market.id,category:category.id,title:'CSV toolbox',
+        country:'PT',city:'Lisbon',pickup_area:'Near the station',shipping:true};
+      await anon('listings',input,401);
+      await importer('listings',input,403);
+      await importer('seller',{name:'Import test shop'});
+      await importer('listings',{...input,category:randomUUID()},400);
+      assert.deepEqual((await importer('my-listings')).value.items,[]);
+      const first = (await importer('listings',input,201)).value;
+      assert.equal(first.id,id);
+      assert.deepEqual((await importer('listings',{...input,title:'Retry'})).value,first);
+      await stranger('listings',input,409);
+      const items = (await importer('my-listings')).value.items;
+      assert.equal(items.length,1);
+      assert.equal(items[0].title,'CSV toolbox');
+      const listing = (await anon('listing?id='+id)).value;
+      assert.equal(listing.shipping,true);
+      assert.equal(listing.pickup_area,'Near the station');
+      const draftId = randomUUID();
+      await importer('create-draft',{id:draftId},201);
+      await importer('listings',{...input,id:draftId},409);
+      assert.equal((await importer('my-listing?id='+draftId)).value.status,'draft');
+    });
   } finally {
     await pool?.end();
     if (started) dbTool('pg_ctl', ['-D', data, '-m', 'fast', '-w', 'stop']);

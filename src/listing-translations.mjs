@@ -1,5 +1,44 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Import CSV': ['Importar CSV','Importar CSV','Importer un CSV','CSV importieren','导入 CSV'],
+  'Import listings from CSV': ['Importar anúncios de um CSV','Importar anuncios de un CSV','Importer des annonces depuis un CSV','Angebote aus einer CSV importieren','从 CSV 导入商品'],
+  'Download CSV template': ['Descarregar modelo CSV','Descargar plantilla CSV','Télécharger le modèle CSV','CSV-Vorlage herunterladen','下载 CSV 模板'],
+  'Choose CSV file': ['Escolher ficheiro CSV','Elegir archivo CSV','Choisir un fichier CSV','CSV-Datei auswählen','选择 CSV 文件'],
+  'Download the template, replace the example, and add up to 30 goods. Review and publish each item separately.': [
+    'Descarregue o modelo, substitua o exemplo e adicione até 30 itens. Reveja e publique cada item separadamente.',
+    'Descarga la plantilla, sustituye el ejemplo y añade hasta 30 artículos. Revisa y publica cada artículo por separado.',
+    'Téléchargez le modèle, remplacez l’exemple et ajoutez jusqu’à 30 articles. Vérifiez et publiez chaque article séparément.',
+    'Laden Sie die Vorlage herunter, ersetzen Sie das Beispiel und fügen Sie bis zu 30 Artikel hinzu. Prüfen und veröffentlichen Sie jeden Artikel einzeln.',
+    '下载模板，替换示例，最多添加 30 件商品。逐件审核并发布。'
+  ],
+  'Leave market and category blank to choose them during review. Use a currency code and a two-letter country code.': [
+    'Deixe o mercado e a categoria em branco para os escolher durante a revisão. Use um código de moeda e um código de país de duas letras.',
+    'Deja el mercado y la categoría en blanco para elegirlos al revisar. Usa un código de moneda y un código de país de dos letras.',
+    'Laissez le marché et la catégorie vides pour les sélectionner lors de la vérification. Utilisez un code de devise et un code pays à deux lettres.',
+    'Lassen Sie Markt und Kategorie leer, um sie bei der Prüfung auszuwählen. Verwenden Sie einen Währungscode und einen zweibuchstabigen Ländercode.',
+    '可将市场和分类留空，在审核时选择。请使用货币代码和两位字母国家代码。'
+  ],
+  'Item {current} of {total}': ['Item {current} de {total}','Artículo {current} de {total}','Article {current} sur {total}','Artikel {current} von {total}','第 {current} 件，共 {total} 件'],
+  'Published {published}. Skipped {skipped}.': ['Publicados: {published}. Ignorados: {skipped}.','Publicados: {published}. Omitidos: {skipped}.','Publiés : {published}. Ignorés : {skipped}.','Veröffentlicht: {published}. Übersprungen: {skipped}.','已发布 {published} 件，已跳过 {skipped} 件。'],
+  'Approve and publish': ['Aprovar e publicar','Aprobar y publicar','Approuver et publier','Freigeben und veröffentlichen','批准并发布'],
+  'Skip item': ['Ignorar item','Omitir artículo','Ignorer l’article','Artikel überspringen','跳过商品'],
+  'Choose a currency': ['Escolher moeda','Elegir moneda','Choisir une devise','Währung auswählen','选择货币'],
+  'Choose a condition': ['Escolher estado','Elegir estado','Choisir un état','Zustand auswählen','选择成色'],
+  'Add photos from Edit after publishing.': ['Adicione fotos em Editar após publicar.','Añade fotos desde Editar después de publicar.','Ajoutez des photos via Modifier après la publication.','Fügen Sie nach der Veröffentlichung unter Bearbeiten Fotos hinzu.','发布后可在编辑页面添加照片。'],
+  'Exit CSV import? Remaining items will be discarded.': ['Sair da importação CSV? Os itens restantes serão descartados.','¿Salir de la importación CSV? Se descartarán los artículos restantes.','Quitter l’import CSV ? Les articles restants seront écartés.','CSV-Import beenden? Die verbleibenden Artikel werden verworfen.','退出 CSV 导入？剩余商品将被丢弃。'],
+  'Choose a CSV file under 512 KB.': ['Escolha um ficheiro CSV com menos de 512 KB.','Elige un archivo CSV de menos de 512 KB.','Choisissez un fichier CSV de moins de 512 Ko.','Wählen Sie eine CSV-Datei unter 512 KB.','请选择小于 512 KB 的 CSV 文件。'],
+  'Save the file as a UTF-8 CSV and try again.': ['Guarde o ficheiro como CSV UTF-8 e tente novamente.','Guarda el archivo como CSV UTF-8 e inténtalo otra vez.','Enregistrez le fichier au format CSV UTF-8 et réessayez.','Speichern Sie die Datei als UTF-8-CSV und versuchen Sie es erneut.','请将文件另存为 UTF-8 CSV 后重试。'],
+  'Check the CSV formatting and quotation marks.': ['Verifique o formato e as aspas do CSV.','Revisa el formato y las comillas del CSV.','Vérifiez le format et les guillemets du CSV.','Prüfen Sie das CSV-Format und die Anführungszeichen.','请检查 CSV 格式和引号。'],
+  'Keep the CSV to 30 goods per file.': ['Limite cada ficheiro CSV a 30 itens.','Limita cada archivo CSV a 30 artículos.','Limitez chaque fichier CSV à 30 articles.','Beschränken Sie jede CSV-Datei auf 30 Artikel.','每个 CSV 文件最多包含 30 件商品。'],
+  'Use the headings from the CSV template.': ['Use os cabeçalhos do modelo CSV.','Usa los encabezados de la plantilla CSV.','Utilisez les en-têtes du modèle CSV.','Verwenden Sie die Spaltenüberschriften der CSV-Vorlage.','请使用 CSV 模板中的列标题。'],
+  'Add at least one item to the CSV.': ['Adicione pelo menos um item ao CSV.','Añade al menos un artículo al CSV.','Ajoutez au moins un article au CSV.','Fügen Sie der CSV mindestens einen Artikel hinzu.','请在 CSV 中添加至少一件商品。'],
+  'Check the title, description, price, currency, condition, market, and category.': [
+    'Verifique o título, a descrição, o preço, a moeda, o estado, o mercado e a categoria.',
+    'Revisa el título, la descripción, el precio, la moneda, el estado, el mercado y la categoría.',
+    'Vérifiez le titre, la description, le prix, la devise, l’état, le marché et la catégorie.',
+    'Prüfen Sie Titel, Beschreibung, Preis, Währung, Zustand, Markt und Kategorie.',
+    '请检查标题、描述、价格、货币、成色、市场和分类。'
+  ],
   "Saved items": ["Itens guardados", "Artículos guardados", "Articles enregistrés", "Gespeicherte Artikel", "已收藏商品"],
   "Save item": ["Guardar item", "Guardar artículo", "Enregistrer l’article", "Artikel speichern", "收藏商品"],
   "Remove from saved items": ["Remover dos itens guardados", "Quitar de los artículos guardados", "Retirer des articles enregistrés", "Aus gespeicherten Artikeln entfernen", "取消收藏"],

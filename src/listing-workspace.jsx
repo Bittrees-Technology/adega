@@ -7,6 +7,7 @@ import {currencyPrecision,fiatCurrencies,maxPriceInputLength,priceUnits} from '.
 import {listingTagLabel,maxListingTags,maxTagLength,tagLocales} from '../shared/listing-tags.mjs';
 import {LocationFields,LocationLabel} from './location-fields.jsx';
 import {languages} from './translations.mjs';
+import {ListingCsv} from './listing-csv.jsx';
 
 const states=['draft','active','paused','sold','archived'];
 const labels={draft:'Draft',active:'Active',paused:'Paused',sold:'Sold',archived:'Archived'};
@@ -144,10 +145,11 @@ function PhotoEditor({id,photos,onChange,enabled,onBusy,locked}) {
 }
 
 
-function CurrencySelect({value,onChange}) {
+function CurrencySelect({value,onChange,choose=false}) {
   const {locale,t} = useLocale();
   const names = new Intl.DisplayNames(locale,{type:'currency'});
   return <select name="currency" value={value} onChange={onChange}>
+    {choose&&<option value="">{t('Choose a currency')}</option>}
     <optgroup label={t('Fiat currencies')}>
       {fiatCurrencies.map(code=><option key={code} value={code}>{code} · {names.of(code)}</option>)}
     </optgroup>
@@ -159,13 +161,13 @@ function CurrencySelect({value,onChange}) {
   </select>;
 }
 
-function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave}) {
+function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,importing=false,onSkip,onPublished}) {
   const {locale,t}=useLocale();
   const draft=item.status==='draft';
   const [version,setVersion]=useState(item.version);
   const [fields,setFields]=useState(()=>({
-    title:item.title||'',description:item.description||'',price:item.price||'',currency:item.currency||'EUR',
-    condition:item.condition||'used',pickup_area:item.pickup_area||'',shipping:item.shipping||false,country:item.country||'',city:item.city||''
+    title:item.title||'',description:item.description||'',price:item.price||'',currency:item.currency||(importing?'':'EUR'),
+    condition:item.condition||(importing?'':'used'),pickup_area:item.pickup_area||'',shipping:item.shipping||false,country:item.country||'',city:item.city||''
   }));
   const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug,approved:item.market_approved,market_group:item.market_group,country:item.market_country,city:item.market_city}:null);
   const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:null);
@@ -184,12 +186,14 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
     previewButton.current?.focus();
   }
   const [busy,setBusy]=useState(false);
+  const saving=useRef(false);
   const [uploading,setUploading]=useState(false);
   const [notice,setNotice]=useState(null);
   const snapshot=JSON.stringify({fields,market:market?.id,category:category?.id,photos,tags});
   const savedSnapshot=useRef(snapshot);
   function back(){
-    if(busy||uploading)return;
+    if(saving.current||uploading)return;
+    if(importing){onExit();return;}
     if(savedSnapshot.current!==snapshot&&!window.confirm(t('Discard unsaved changes?')))return;
     onExit('');
   }
@@ -199,15 +203,22 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
   };
   const amount=fields.price.replace(',','.');
   const validAmount=priceUnits(amount,fields.currency)!==null;
-  const missing=!market?.approved||!category||fields.title.trim().length<2||fields.description.trim().length<2||!validAmount;
+  const missing=!market?.approved||!category||fields.title.trim().length<2||fields.description.trim().length<2||
+    !validAmount||!['used','new','refurbished'].includes(fields.condition);
   async function save(publish) {
-    if(busy||uploading)return;
-    if(publish&&missing){setNotice({error:true,text:'Add a market, category, title, description, and valid price.'});return;}
+    if(saving.current||uploading)return;
+    if(publish&&missing){setNotice({error:true,text:importing?'Check the title, description, price, currency, condition, market, and category.':'Add a market, category, title, description, and valid price.'});return;}
+    saving.current=true;
     setBusy(true);setNotice(null);
     try{
       const labels=tags.map(tag=>({label:tag.label.trim(),translations:Object.fromEntries(
         Object.entries(tag.translations).filter(([,value])=>value.trim())
       )})).filter(tag=>tag.label || Object.keys(tag.translations).length);
+      if(importing){
+        await api('listings',{data:{...fields,price:amount,id:item.id,market:market.id,category:category.id,tags:labels}});
+        onPublished();
+        return;
+      }
       const response=await api(draft?(publish?'publish-draft':'save-draft'):'update-listing',{data:{
         ...fields,price:amount,id:item.id,version,market:market?.id,category:category?.id,photos,tags:labels
       }});
@@ -216,22 +227,24 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       if(publish)onExit(draft?'Listing published.':'Changes saved.');
       else {setNotice({text:'Draft saved.'});onSave();}
     }catch(error){setNotice({error:true,text:error.message});}
-    finally{setBusy(false);}
+    finally{saving.current=false;setBusy(false);}
   }
   const locked=busy||uploading;
   return <>
     <button type="button" className="back" disabled={locked} onClick={back}>{t('Back to your listings')}</button>
-    <h2>{t('Listing editor')}</h2>
+    {!importing&&<h2>{t('Listing editor')}</h2>}
     <div className="listing-editor">
     <div className="editor-form">
     <ListingPlacement market={market} category={category} locked={locked}
       selectMarket={value=>{setMarket(value);setCategory(null);}} selectCategory={setCategory}/>
-    <form className="editor-form" onSubmit={event=>{event.preventDefault();void save(true);}}>
-      <PhotoEditor id={item.id} photos={photos} onChange={setPhotos} enabled={enabled} onBusy={setUploading} locked={locked}/>
+    <form className="editor-form" onSubmit={event=>{event.preventDefault();if(!importing)void save(true);}}>
+      {importing ? <p className="muted">{t('Add photos from Edit after publishing.')}</p> :
+        <PhotoEditor id={item.id} photos={photos} onChange={setPhotos} enabled={enabled} onBusy={setUploading} locked={locked}/>}
       <fieldset className="listing-fields" disabled={busy}><legend>{t('Item details')}</legend>
         <label>{t('Title')}<input name="title" value={fields.title} maxLength={120} onChange={update}/></label>
         <label>{t('Description')}<textarea name="description" value={fields.description} maxLength={3000} rows={5} onChange={update}/></label>
         <label>{t('Condition')}<select name="condition" value={fields.condition} onChange={update}>
+          {importing&&<option value="">{t('Choose a condition')}</option>}
           <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>
         </select></label>
       </fieldset>
@@ -240,7 +253,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
         <div className="fields">
           <label>{t('Price')}<input name="price" inputMode={currencyPrecision(fields.currency)===0?'numeric':'decimal'}
             value={fields.price} onChange={update} maxLength={maxPriceInputLength}/></label>
-          <label>{t('Currency')}<CurrencySelect value={fields.currency} onChange={update}/></label>
+          <label>{t('Currency')}<CurrencySelect value={fields.currency} onChange={update} choose={importing}/></label>
         </div>
         <LocationFields country={fields.country} city={fields.city} empty="Use market location"
           onCountry={country=>setFields(previous=>({...previous,country,city:''}))}
@@ -249,8 +262,13 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
         <label className="shipping-choice"><input type="checkbox" name="shipping" checked={fields.shipping} onChange={update}/>{t('Shipping available')}</label>
       </fieldset>
       <div className="editor-footer listing-actions">
-        <button type="submit" className="primary" disabled={locked}>{t(draft?'Publish listing':'Save changes')}</button>
-        {draft&&<button type="button" disabled={locked} onClick={()=>void save(false)}>{t('Save draft')}</button>}
+        {importing ? <>
+          <button type="button" className="primary" disabled={locked} onClick={()=>void save(true)}>{t('Approve and publish')}</button>
+          <button type="button" disabled={locked} onClick={onSkip}>{t('Skip item')}</button>
+        </> : <>
+          <button type="submit" className="primary" disabled={locked}>{t(draft?'Publish listing':'Save changes')}</button>
+          {draft&&<button type="button" disabled={locked} onClick={()=>void save(false)}>{t('Save draft')}</button>}
+        </>}
         <button type="button" className="preview-toggle" ref={previewButton} aria-expanded={preview}
           aria-controls="buyer-preview" onClick={()=>setPreview(value=>!value)}>{t('Preview')}</button>
         {notice&&<p role={notice.error?'alert':'status'} className={notice.error?'error':'success'}>{t(notice.text)}</p>}
@@ -288,6 +306,7 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
   const [status,setStatus]=useState('');
   const [search,setSearch]=useState('');
   const [editing,setEditing]=useState(null);
+  const [importing,setImporting]=useState(false);
   const [busy,setBusy]=useState(false);
   const [notice,setNotice]=useState(null);
   const newDraftId=useRef(null);
@@ -330,9 +349,15 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
     <EditListing key={editing} id={editing} enabled={enabled} ipfsPhotos={ipfsPhotos} ListingPlacement={ListingPlacement}
       onSave={changed} onExit={text=>{setEditing(null);setNotice(text?{text}:null);changed();window.scrollTo(0,0);}}/>
   </section>;
+  if(importing)return <ListingCsv Editor={ListingEditor} {...{ListingPlacement,changed}}
+    onClose={()=>{setImporting(false);window.scrollTo(0,0);}}/>;
   return <section className="seller-workspace">
     <div className="seller-heading"><h2>{t('Your listings')}</h2>
-      <button type="button" className="primary" disabled={busy} onClick={create}>{t('New listing')}</button></div>
+      <div className="listing-actions">
+        <button type="button" disabled={busy} onClick={()=>{setImporting(true);window.scrollTo(0,0);}}>{t('Import CSV')}</button>
+        <button type="button" className="primary" disabled={busy} onClick={create}>{t('New listing')}</button>
+      </div>
+    </div>
     <div className="seller-filters">
       <Search label={t('Search listings')} maxLength={120} onSearch={setSearch}/>
       <label>{t('Listing status')}<select value={status} onChange={event=>setStatus(event.target.value)}>

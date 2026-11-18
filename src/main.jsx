@@ -106,41 +106,51 @@ function Browse({open,revision,cart,place,changeLocation}) {
   const [address,setAddress]=useState(()=>publicRoute(location).market);
   const selected=useResource(address?path('market',{slug:address}):null);
   const [picked,setPicked]=useState(null);
-  const market=picked||selected.result;
+  const market = picked || (address ? selected.result : null);
   const [category,setCategory]=useState(null);
   const [template,setTemplate]=useState(()=>{
     const key=new URLSearchParams(location.search).get('template');
     return Object.hasOwn(categoryTemplates,key)?key:'';
   });
   const [search,setSearch]=useState('');
-  const directoryHeading=useRef(null),listingHeading=useRef(null);
-  function focusBrowse(target){requestAnimationFrame(()=>{target.current?.focus();target.current?.scrollIntoView({block:'start'});});}
-  function selectionUrl(value=template,marketValue=market){
-    const query=new URLSearchParams(Object.entries(place).filter(([,value])=>value));
-    if(value&&!marketValue)query.set('template',value);
-    return (marketValue?marketPath(marketValue.slug):'/')+(query.size?'?'+query:'');
+  const heading=useRef(null);
+  function navigate(target, href) {
+    const current = location.pathname + location.search + location.hash;
+    if (current !== href) history.pushState(null, '', href);
+    setAddress(null);
+    setPicked(target.market || null);
+    setTemplate(target.template || '');
+    setCategory(null);
+    setSearch('');
+    requestAnimationFrame(() => {
+      heading.current?.focus({preventScroll:true});
+      window.scrollTo(0, 0);
+    });
   }
-  function selectMarket(value){
-    history.replaceState(null,'',selectionUrl('',value));
-    setAddress(null);setPicked(value);setCategory(null);setTemplate('');setSearch('');
-    focusBrowse(value?listingHeading:directoryHeading);
-  }
-  function selectTemplate(value){
-    setAddress(null);setPicked(null);setCategory(null);setTemplate(value);setSearch('');
-    history.replaceState(null,'',selectionUrl(value,null)+'#listings');focusBrowse(listingHeading);
-  }
-  return <>
-    <section className="market-directory" id="market-directory">
-      <header className="directory-heading"><h1 ref={directoryHeading} tabIndex={-1}>{t('Markets')}</h1></header>
-      {selected.error&&<p role="alert">{t(selected.error)}</p>}
-      {market?<div className="selected-market"><h2>{t(marketGroups[market.market_group]?.label||market.name)}</h2>
-        <button type="button" onClick={()=>selectMarket(null)}>{t('All markets')}</button>
-      </div>:<MarketDirectory filters={place} revision={revision} selectedTemplate={template}
-        categoryHref={value=>selectionUrl(value,null)+'#listings'} {...{selectTemplate,selectMarket}}/>}
-    </section>
-    {(market||template)&&<section className="listings directory-listings" id="listings">
-      <h2 ref={listingHeading} tabIndex={-1}>{category?categoryLabel(category.name,category.template_key,locale):
-        categoryTemplates[template]?.[locale]||t(marketGroups[market?.market_group]?.label||market?.name||'Listings')}</h2>
+  const directoryHref = path('/', place);
+  const marketHref = market => path(marketPath(market.slug), place);
+  const categoryHref = template => path('/', {...place, template});
+  if (!address && !market && !template) return <section className="market-directory" id="market-directory">
+    <header className="directory-heading"><h1 ref={heading} tabIndex={-1}>{t('Markets')}</h1></header>
+    <MarketDirectory revision={revision} {...{marketHref,categoryHref}}
+      selectMarket={market => navigate({market}, marketHref(market))}
+      selectTemplate={template => navigate({template}, categoryHref(template))}/>
+  </section>;
+
+  const title = category ? categoryLabel(category.name,category.template_key,locale) :
+    categoryTemplates[template]?.[locale] || t(marketGroups[market?.market_group]?.label || market?.name || 'Listings');
+  return <section className="listings directory-listings" id="listings">
+    <header className="directory-heading">
+      <h1 ref={heading} tabIndex={-1}>{title}</h1>
+      <a href={directoryHref} onClick={event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        navigate({}, directoryHref);
+      }}>{t('All markets')}</a>
+    </header>
+    {selected.error && <p role="alert">{t(selected.error)}</p>}
+    {address && !market && !selected.error && <p role="status">{t('Loading…')}</p>}
+    {(market || template) && <>
       {place.country&&<div className="browse-context"><LocationLabel {...place}/>
         <button type="button" onClick={changeLocation}>{t('Change location')}</button></div>}
       <div className="browse-controls"><Search label={t('Search listings')} maxLength={120} onSearch={setSearch}/>
@@ -150,7 +160,7 @@ function Browse({open,revision,cart,place,changeLocation}) {
         empty="No listings here yet." render={items=><ul className="listing-list">{items.map(item=><li key={item.id}><article>
           {item.cover&&<ListingPhoto photo={item.cover}/>}
           <p className="muted">{t(item.market)} / {categoryLabel(item.category,item.category_template,locale)}</p>
-          <h3><a href={listingPath(item.id)} onClick={event=>{
+          <h3><a href={path(listingPath(item.id), place)} onClick={event=>{
             if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
             event.preventDefault();open(item.id);
           }}>{item.title}</a></h3>
@@ -158,8 +168,8 @@ function Browse({open,revision,cart,place,changeLocation}) {
           <p className="listing-meta"><strong>{price(item,locale)}</strong><span>{t(item.condition)}</span></p>
           <LocationLabel country={item.country} city={item.city}/><CartButton item={item} cart={cart}/>
         </article></li>)}</ul>}/>
-    </section>}
-  </>;
+    </>}
+  </section>;
 }
 
 function Listing({listing, account, signIn, openThread, changed, cart, canFlag, openVendor}) {
@@ -312,6 +322,15 @@ function routeView(query) {
   return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':query.has('cart')?'cart':query.has('seller')?'sell':'browse';
 }
 
+function withLocation(target, place) {
+  const url = new URL(target, location.origin);
+  for (const key of ['country', 'city']) {
+    if (place[key]) url.searchParams.set(key, place[key]);
+    else url.searchParams.delete(key);
+  }
+  return url.pathname + url.search + url.hash;
+}
+
 function App() {
   const {t} = useLocale();
   const [place,setPlace]=useState(readLocation);
@@ -336,7 +355,9 @@ function App() {
   useEffect(() => {
     const update = () => {
       const query = new URLSearchParams(location.search);
-      setPlace(readLocation());
+      const current = location.pathname + location.search + location.hash;
+      const target = withLocation(current, place);
+      if (target !== current) history.replaceState(history.state, '', target);
       setListing(publicRoute(location).listing);
       setVendor(publicRoute(location).vendor);
       setThread(query.get('thread'));
@@ -345,13 +366,16 @@ function App() {
     };
     window.addEventListener('popstate', update);
     return () => window.removeEventListener('popstate', update);
-  }, []);
+  }, [place]);
 
   function go(next, item = null, chat = false) {
     let target = next==='vendor' ? vendorPath(item) : item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
       next==='cart'? '/?cart=1' : next==='sell' ? '/?seller=listings' : '/';
-    if(next==='browse'&&!item){const query=new URLSearchParams(Object.entries(place).filter(([,value])=>value));if(query.size)target+='?'+query;}
-    if (location.pathname + location.search + location.hash !== target) history.pushState(null, '', target);
+    target = withLocation(target, place);
+    const fromResults = next === 'browse' && item && view === 'browse' && !listing;
+    if (location.pathname + location.search + location.hash !== target) {
+      history.pushState(fromResults ? {fromResults:true} : null, '', target);
+    }
     setView(next);
     setListing(next==='browse'?item:null);
     setVendor(next==='vendor'?item:null);
@@ -361,10 +385,7 @@ function App() {
   }
   function updateLocation(next){
     setPlace(next);
-    const url=new URL(location.href);
-    for(const key of ['country','city']){if(next[key])url.searchParams.set(key,next[key]);else url.searchParams.delete(key);}
-    url.searchParams.delete('group');
-    history.replaceState(null,'',url.pathname+url.search+url.hash);
+    history.replaceState(history.state, '', withLocation(location.href, next));
   }
   function changeLocation(){
     const menu=document.querySelector('.location-menu');
@@ -380,15 +401,16 @@ function App() {
     try {await api('auth/logout',{data:{}});go('browse');refresh();}
     catch(error) {setNotice(error.message);}
   }
+  const homeHref = path('/', place);
   return <>
-    <SiteHeader {...{view,account,go,signIn,signOut,place}} onLocation={updateLocation} access={roleAccess} cartCount={cart.entries.length}/>
+    <SiteHeader {...{view,account,go,signIn,signOut,place,homeHref}} onLocation={updateLocation} access={roleAccess} cartCount={cart.entries.length}/>
     <main>
       {notice && <p role="alert">{t(notice)}</p>}
       <p className={cart.notice?.visible?'cart-notice':'visually-hidden'} role="status">
         {cart.notice&&t(cart.notice.text)}
       </p>
       {view === 'browse' && (listing ? <>
-        <button className="back" type="button" onClick={() => go('browse')}>{t('Back to listings')}</button>
+        <button className="back" type="button" onClick={() => history.state?.fromResults ? history.back() : go('browse')}>{t('Back to listings')}</button>
         <Listing key={listing} openVendor={id=>go('vendor',id)} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} {...{place,changeLocation}} />)}
       {(view==='terms'||view==='privacy')&&<LegalPage privacy={view==='privacy'}/>}
@@ -405,7 +427,7 @@ function App() {
         <p role="status">{t('Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
-    <SiteFooter/>
+    <SiteFooter homeHref={homeHref}/>
   </>;
 }
 

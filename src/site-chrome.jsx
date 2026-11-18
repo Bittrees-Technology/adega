@@ -5,7 +5,7 @@ import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
 import {vendorPath} from '../shared/public-routes.mjs';
 
-export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation}) {
+export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation,homeHref}) {
   const {locale,t} = useLocale();
   const tools = useRef(null);
   function closeMenu(focus = false) {
@@ -28,7 +28,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
   }
   return <header className="masthead">
     <div className="masthead-inner">
-      <a className="wordmark" id="site-top" href="/" aria-label={t('Kioski home')}><Brand /></a>
+      <a className="wordmark" id="site-top" href={homeHref} aria-label={t('Kioski home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
           {t('Cart')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
@@ -69,7 +69,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
   </header>;
 }
 
-export function SiteFooter() {
+export function SiteFooter({homeHref}) {
   const {t} = useLocale();
   function toTop() {
     document.getElementById('site-top')?.focus({preventScroll:true});
@@ -77,7 +77,7 @@ export function SiteFooter() {
   }
   return <footer className="site-footer">
     <div className="site-footer-inner">
-      <a className="footer-wordmark" href="/" aria-label={t('Kioski home')}><Brand /></a>
+      <a className="footer-wordmark" href={homeHref} aria-label={t('Kioski home')}><Brand /></a>
       <nav className="footer-legal" aria-label={t('Legal')}>
         <a href={termsPath}>{t('Terms')}</a>
         <a href={privacyPath}>{t('Privacy')}</a>

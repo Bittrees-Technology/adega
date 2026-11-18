@@ -3,6 +3,7 @@ import {LocationMenu} from './location-menu.jsx';
 import {LanguageOptions,useLocale} from './locale.jsx';
 import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
+import {reportPath} from '../shared/report-routes.mjs';
 import {vendorPath} from '../shared/public-routes.mjs';
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation,homeHref}) {
@@ -31,7 +32,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
       <a className="wordmark" id="site-top" href={homeHref} aria-label={t('Kioski home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
-          {t('Cart')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
+          {t('Saved items')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
       </nav>
       <div className="header-tools" ref={tools} onKeyDown={event=>{
@@ -83,6 +84,7 @@ export function SiteFooter({homeHref,appearanceHref}) {
         <a href={termsPath}>{t('Terms')}</a>
         <a href={privacyPath}>{t('Privacy')}</a>
         <a href={appearanceHref}>{t('Appearance')}</a>
+        <a href={reportPath}>{t('Report a problem')}</a>
       </nav>
       <button type="button" className="footer-top" aria-label={t('Back to top')} title={t('Back to top')} onClick={toTop}>
         <span aria-hidden="true">↑</span>

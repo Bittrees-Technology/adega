@@ -8,6 +8,8 @@ import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs
 import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx';
 import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
 import {FlagListing, ListingReports} from './listing-moderation.jsx';
+import {PublicReport, PublicReportQueue} from './public-reports.jsx';
+import {reportLink,reportPath} from '../shared/report-routes.mjs';
 import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
@@ -220,6 +222,7 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
       </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
     </section>
     <Rating type="listing" id={listing} summary={item.rating} {...{account,signIn}} />
+    <p><a className="report-link" href={reportLink('listing', listing)}>{t('Report this listing')}</a></p>
     {account&&canFlag&&<FlagListing listing={listing} onFlagged={()=>setFlagged(true)}/>}
   </article>;
 }
@@ -310,6 +313,7 @@ function Inbox({thread, openThread, revision, changed}) {
 function Moderation() {
   const {t} = useLocale();
   return <section className="panel"><h1>{t('Listing moderation')}</h1>
+    <PublicReportQueue/>
     <ListingReports/>
     <ActionForm button="Apply visibility decision" onSubmit={async data => {
       await api('moderate', {data: {id: data.id, hidden: data.action === 'hide', reason: data.reason}});
@@ -323,9 +327,10 @@ function Moderation() {
 }
 
 function routeView(query) {
+  if (location.pathname === reportPath || location.pathname === reportPath + '/') return 'report';
   if (location.pathname === privacyPath || location.pathname === privacyPath + '/') return 'privacy';
   if (location.pathname === termsPath || location.pathname === termsPath + '/') return 'terms';
-  return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':query.has('cart')?'cart':query.has('seller')?'sell':query.get('settings')==='appearance'?'settings':'browse';
+  return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':(query.has('saved') || query.has('cart'))?'cart':query.has('seller')?'sell':query.get('settings')==='appearance'?'settings':'browse';
 }
 
 function withLocation(target, place) {
@@ -377,7 +382,7 @@ function App() {
 
   function go(next, item = null, chat = false) {
     let target = next==='vendor' ? vendorPath(item) : item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
-      next==='cart'? '/?cart=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' : '/';
+      next==='cart'? '/?saved=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' : '/';
     target = withLocation(target, place);
     const fromResults = next === 'browse' && item && view === 'browse' && !listing;
     if (location.pathname + location.search + location.hash !== target) {
@@ -423,6 +428,7 @@ function App() {
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} {...{place,changeLocation}} />)}
       {(view==='terms'||view==='privacy')&&<LegalPage privacy={view==='privacy'}/>}
       {view==='vendor'&&vendor&&<Vendor key={vendor} id={vendor} openListing={id=>go('browse',id)} {...{account,signIn,cart,revision}} />}
+      {view==='report'&&<PublicReport/>}
       {view==='settings'&&<AppearanceSettings {...{account,appearance}} ready={session!==null || Boolean(error)}/>}
       {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}

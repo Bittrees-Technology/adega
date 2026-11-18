@@ -3,6 +3,7 @@ import {ActionForm, api, Paged, path, price, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {categoryLabel} from '../shared/category-templates.mjs';
 import {listingPath,vendorPhotoPath} from '../shared/public-routes.mjs';
+import {reportLink} from '../shared/report-routes.mjs';
 import {photoMaxBytes,photoTypes} from '../shared/listing-media.mjs';
 import {ListingPhoto} from './listing-workspace.jsx';
 import {CartButton} from './buyer-cart.jsx';
@@ -108,6 +109,7 @@ export function Vendor({id, account, signIn, cart, revision, openListing}) {
       </div>
     </header>
     {vendor.bio && <p className="description">{vendor.bio}</p>}
+    <p><a className="report-link" href={reportLink('vendor', vendor.id)}>{t('Report this seller')}</a></p>
     <Rating key={vendor.id} type="vendor" id={vendor.id} summary={vendor.rating} {...{account,signIn}} />
     <section className="subsection">
       <h2>{t('Vendor listings')}</h2>

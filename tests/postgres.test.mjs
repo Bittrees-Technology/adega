@@ -109,6 +109,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const appearanceMigration = 'migrations/021_account_appearance.sql';
     dbTool('psql', [...db, '-f', appearanceMigration]);
     assert.match(dbTool('psql', [...db, '-f', appearanceMigration]), /already applied/);
+    const publicReportsMigration = 'migrations/022_public_reports.sql';
+    dbTool('psql', [...db, '-f', publicReportsMigration]);
+    assert.match(dbTool('psql', [...db, '-f', publicReportsMigration]), /already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -868,6 +871,54 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const cleared = (await anon('vendor?id=' + vendor)).value;
       assert.equal(cleared.website, null);
       assert.equal(cleared.photo_id, null);
+    });
+
+    await t.test('public reports preserve visibility and only live Kioski authority may review or hide', async () => {
+      const reporter = client('192.0.2.90');
+      const submit = 'public-report';
+      const queue = 'public-reports';
+      const review = 'review-public-report';
+      const vendor = (await anon('listing?id=' + listing.id)).value.vendor_id;
+      const listingReport = {url:origin + '/listings/' + listing.id,reason:'Please review the listing.'};
+      const sellerReport = {url:origin + '/vendors/' + vendor,reason:'Please review the seller.'};
+      await reporter(submit, {...listingReport,url:'https://mercado.bittrees.org/listings/'+listing.id}, 400);
+      await reporter(submit, listingReport, 403, {origin:'https://example.org'});
+      await reporter(submit, {...listingReport,url:origin+'/listings/'+randomUUID()}, 404);
+      await reporter(submit, listingReport, 201);
+      await reporter(submit, listingReport, 201);
+      await reporter(submit, sellerReport, 201);
+      await reporter(submit, {...sellerReport,reason:'Rate limited.'}, 201);
+      await reporter(submit, {...sellerReport,reason:'Another report.'}, 429);
+      await anon('listing?id='+listing.id);
+      await reporter(queue, undefined, 401);
+      await stranger(queue, undefined, 403);
+      authority = 'valid';
+      const reports = (await stranger(queue)).value.items;
+      assert.equal(reports.length,3);
+      const listingRow = reports.find(report => report.target_kind==='listing');
+      assert.equal(listingRow.can_hide, true);
+      assert.equal(listingRow.reporter_id, undefined);
+      const vendorRow = reports.find(report => report.target_kind==='vendor');
+      const visibility = {id:listingRow.id,outcome:'hide',reason:'Hide after review.'};
+      for (const mode of ['absent','mercado','expired']) {
+        authority = mode;
+        await stranger(review, visibility, 403);
+      }
+      authority = 'valid';
+      await stranger(review, {...visibility,id:vendorRow.id}, 409);
+      for (const entry of reports.filter(report => report.target_kind==='vendor')) {
+        await stranger(review, {id:entry.id,outcome:'reviewed',reason:'Profile checked.'});
+      }
+      await stranger(review, visibility);
+      await stranger(review, visibility, 409);
+      await anon('listing?id='+listing.id,undefined,404);
+      assert.deepEqual((await stranger(queue)).value.items,[]);
+      await stranger('moderate',{id:listing.id,hidden:false,reason:'Review complete; restore listing.'});
+      await anon('listing?id='+listing.id);
+      assert.equal((await sql`SELECT COUNT(*)::int AS count FROM kioski.moderation_audit
+        WHERE listing_id=${listing.id} AND reason='Hide after review.'`)[0].count,1);
+      assert.equal((await discover('/report?listing='+listing.id)).headers.get('x-robots-tag'),'noindex');
+      authority = 'absent';
     });
 
     await t.test('page cursors yield nonoverlapping results without a catalog-wide response', async () => {

@@ -46,21 +46,21 @@ export function useBuyerCart() {
       localStorage.setItem(cartStorageKey,JSON.stringify(next));
       setNotice({text:message});
     } catch {
-      setNotice({text:'Cart updated for this visit.',visible:true});
+      setNotice({text:'Saved items updated for this visit.',visible:true});
     }
   }
 
   function remove(id) {
-    save(entries.filter(entry=>entry.id!==id),'Item removed from cart.');
+    save(entries.filter(entry=>entry.id!==id),'Item removed from saved items.');
   }
 
   function add(item) {
     if (entries.some(entry=>entry.id===item.id)) return;
     if (entries.length>=maxCartItems) {
-      setNotice({text:'The cart can hold up to 40 listings.',visible:true});
+      setNotice({text:'You can save up to 40 items.',visible:true});
       return;
     }
-    save([...entries,{id:item.id,title:item.title}],'Item added to cart.');
+    save([...entries,{id:item.id,title:item.title}],'Item saved.');
   }
 
   return {entries,add,remove,notice};
@@ -71,7 +71,7 @@ export function CartButton({item,cart}) {
   const added = cart.entries.some(entry=>entry.id===item.id);
   return <button type="button"
     onClick={()=>added?cart.remove(item.id):cart.add(item)}>
-    {t(added?'Remove from cart':'Add to cart')}
+    {t(added?'Remove from saved items':'Save item')}
   </button>;
 }
 
@@ -98,13 +98,13 @@ export function BuyerCart({cart,open,browse,revision}) {
 
   return <section className="panel buyer-cart">
     <header className="cart-heading">
-      <h1>{t('Your cart')}</h1>
+      <h1>{t('Saved items')}</h1>
       <button type="button" onClick={browse}>{t('Continue browsing')}</button>
     </header>
-    {!ids&&<p>{t('Your cart is empty.')}</p>}
+    {!ids&&<p>{t('You have no saved items yet.')}</p>}
     {ids&&!result&&!error&&<p role="status">{t('Checking current listings…')}</p>}
     {ids&&error&&<>
-      <p role="alert">{t('Could not check your cart. Your items are still saved.')}</p>
+      <p role="alert">{t('Could not check availability. Your items are still saved.')}</p>
       <button type="button" onClick={()=>setAttempt(value=>value+1)}>{t('Retry')}</button>
     </>}
     {ids&&result&&!error&&<>
@@ -131,7 +131,7 @@ export function BuyerCart({cart,open,browse,revision}) {
                 event.preventDefault();
                 open(item.id,true);
               }}>{t('Message seller')}</a>
-              <button type="button" aria-label={t('Remove from cart')+' ('+item.title+')'}
+              <button type="button" aria-label={t('Remove from saved items')+' ('+item.title+')'}
                 onClick={()=>cart.remove(item.id)}>{t('Remove')}</button>
             </div>
           </li>)}
@@ -142,7 +142,7 @@ export function BuyerCart({cart,open,browse,revision}) {
         <ul className="cart-items">
           {unavailable.map(entry=><li key={entry.id} className="cart-item">
             <span className="cart-item-details">{entry.title}</span>
-            <button type="button" aria-label={t('Remove from cart')+' ('+entry.title+')'}
+            <button type="button" aria-label={t('Remove from saved items')+' ('+entry.title+')'}
               onClick={()=>cart.remove(entry.id)}>{t('Remove')}</button>
           </li>)}
         </ul>

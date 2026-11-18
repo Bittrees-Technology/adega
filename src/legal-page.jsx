@@ -1,6 +1,7 @@
 import React from 'react';
 import {termsContactUrl, termsIntro, termsPath, termsSections, termsTitle} from '../shared/terms.mjs';
 import {privacyIntro, privacyPath, privacySections, privacyTitle} from '../shared/privacy.mjs';
+import {reportPath} from '../shared/report-routes.mjs';
 import {useLocale} from './locale.jsx';
 
 export function LegalPage({privacy}) {
@@ -24,6 +25,7 @@ export function LegalPage({privacy}) {
     <p><a href={termsContactUrl}>Contact Bittrees</a>{privacy
       ? ' for privacy questions or to request access, correction, or deletion.'
       : ' for questions or legal notices.'}</p>
+    {!privacy && <p><a href={reportPath}>Report a listing or seller</a></p>}
     <p><a href={privacy ? termsPath : privacyPath}>{privacy ? termsTitle : privacyTitle}</a></p>
   </article>;
 }

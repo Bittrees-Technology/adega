@@ -129,6 +129,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/019_expand_approved_markets.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/020_vendor_profile_media.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/021_account_appearance.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/022_public_reports.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 
@@ -163,7 +164,8 @@ account identities out of public catalog responses.
    Verify an authorized production reviewer before setting
    `KIOSKI_LISTING_FLAGS_ENABLED=1`. Signed-in users can then flag listings to
    hide them immediately. The private Moderation queue records decisions to
-   clear flags or keep listings hidden.
+   clear flags or keep listings hidden. The public `/report` form sends listing
+   and seller profile reports to the moderation queue without changing visibility.
    Decisions must apply to `ecosystem.kioski` and `project:kioski`. The
    Mercado scope and credentials are independent.
 6. Check the Vercel production commit and build output against the NAS release.

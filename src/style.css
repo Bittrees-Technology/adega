@@ -495,3 +495,8 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 }
 .sign-in .bt-login-context { color:light-dark(#53655d,#bac9c0); }
 .sign-in .bt-login-context a { color:light-dark(#075137,#a6e6c0); }
+
+.public-report { max-width:38rem; margin-inline:auto; }
+.public-report-review .form { max-width:34rem; }
+.public-report-review code { overflow-wrap:anywhere; }
+.report-link { display:inline-flex; align-items:center; min-height:44px; }

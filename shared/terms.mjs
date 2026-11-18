@@ -15,7 +15,7 @@ export const termsSections = [
     id: 'marketplace',
     title: 'Buying and selling',
     paragraphs: [
-      'Kioski provides a place to advertise goods and contact sellers. Adding an item to the cart saves it for reference. It does not place an order or reserve the item. Buyers and sellers make their own agreements about price, payment, delivery or pickup, returns, and refunds.',
+      'Kioski provides a place to advertise goods and contact sellers. Saved items are bookmarks for listings. There is no order or reservation when you save an item. Buyers and sellers make their own agreements about price, payment, delivery or pickup, returns, and refunds.',
       'Kioski does not sell listed goods, process payments, hold funds in escrow, or guarantee transactions. Buyers should check the item, seller, and payment details before paying. If you agree to pay in cryptocurrency outside Kioski, verify the network, address, currency, and amount before sending. Transfers may be irreversible.'
     ]
   },
@@ -47,7 +47,7 @@ export const termsSections = [
     id: 'moderation',
     title: 'Reports, moderation, and disputes',
     paragraphs: [
-      'Use the reporting controls where available. You can also use the Bittrees contact channel below to report illegal or unsafe content or ask for a moderation decision to be reviewed. Include the listing or profile link and the reason for your request.',
+      'Use the Kioski report form to report a listing or seller. You can also use the Bittrees contact channel below to report illegal or unsafe content or ask for a moderation decision to be reviewed. Include the listing or profile link and the reason for your request.',
       'Kioski may restrict access to content or accounts in response to suspected fraud, abuse, unsafe or illegal goods, or legal requirements. A listing may be hidden while it is reviewed. Moderation changes what appears on Kioski. Buyers and sellers remain responsible for resolving their own transaction disputes and may use any remedies available to them.'
     ]
   },

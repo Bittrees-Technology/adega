@@ -46,7 +46,7 @@ export const privacySections = [
     id: 'storage',
     title: 'Cookies, browser storage, and retention',
     paragraphs: [
-      'Kioski uses cookies for sign-in, session security, and shared sign-in preferences. Your browser stores your language and cart choices locally and can remember recent listing selections for the browser session. You can clear these choices through your browser settings.',
+      'Kioski uses cookies for sign-in, session security, and shared sign-in preferences. Your browser stores your language and saved items locally and can remember recent listing selections for the browser session. You can clear these choices through your browser settings.',
       'Sign-in challenges and sessions expire according to their security settings. Account, listing, chat, rating, and moderation records may be kept as needed to provide the service, prevent abuse, handle disputes, and meet legal obligations. Signing out ends the session. You can remove optional contact details in Seller Desk and turn off forwarding in Inbox. Removing data from Kioski cannot recall copies already sent by email or published through IPFS.'
     ]
   },

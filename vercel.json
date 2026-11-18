@@ -15,6 +15,7 @@
     {"source": "/listings/:id", "destination": "/api/discovery"},
     {"source": "/sitemap.xml", "destination": "/api/discovery"},
     {"source": "/sitemaps/:file", "destination": "/api/discovery"},
+    {"source": "/api/mcp", "destination": "/api/index"},
     {"source": "/api/:path*", "destination": "/api/index"}
   ],
   "headers": [{

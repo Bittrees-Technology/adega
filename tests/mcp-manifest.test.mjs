@@ -11,4 +11,8 @@ test('published MCP manifest matches the live tool definitions', () => {
   assert.equal(connection.endpoint,agentEndpoint);
   assert.equal(connection.setup.authentication,'bearer');
   assert.deepEqual(connection.operations,operations);
+  const {rewrites} = JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url)));
+  const mcpRewrite = rewrites.findIndex(rewrite=>rewrite.source===new URL(agentEndpoint).pathname);
+  // The generic rewrite appends a captured query parameter, which the MCP route rejects.
+  assert.ok(mcpRewrite>=0 && mcpRewrite<rewrites.findIndex(rewrite=>rewrite.source==='/api/:path*'));
 });

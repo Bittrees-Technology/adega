@@ -548,7 +548,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         sms: '+1 (202) 555-0124',facebook:'https://m.facebook.com/people/Tools-Shop/12345/',
         instagram:'@Tools.Shop',twitter:'https://twitter.com/Tools_Shop?s=21'};
       assert.deepEqual((await seller('seller-contact', {version: 0, options})).value, {options: shared, version: 1});
-      assert.deepEqual((await buyer(route)).value, {options: shared});
+      const {email: contactAddress, ...optionalLinks} = shared;
+      assert.deepEqual((await buyer(route)).value, {options: optionalLinks});
+      assert.equal((await seller('seller-contact')).value.options.email, contactAddress);
       await seller('contact-email/send',{purpose:'seller',email:'unsaved@example.org'},409);
       const contactProof = {purpose:'seller',...(await seller('contact-email/send',{purpose:'seller',email:shared.email})).value,code};
       await stranger('contact-email/verify',contactProof,401);

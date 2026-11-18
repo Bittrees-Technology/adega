@@ -169,6 +169,11 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .hero-note p { margin: .35rem 0 0; }
 }
 .contact-reload, .listing-contact-options { margin-top: 1rem; }
+.seller-contact-settings .form { max-width:34rem; }
+.contact-email-status { margin-block:1rem; }
+.contact-disclosure { margin-block:1rem; border-block-start:1px solid var(--edge); }
+.contact-disclosure > summary { min-height:44px; align-content:center; cursor:pointer; font-weight:650; }
+.listing-contact-email { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; }
 .listing-contact-options li { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
 .listing-contact-options li a {
   display: inline-flex;

@@ -13,13 +13,13 @@ const callbackMessages = {
   unavailable:'Automatic verification is unavailable.'
 };
 
-export function SellerChannelVerification({options}) {
+export function SellerChannelVerification({options,enabled}) {
   const {t} = useLocale();
   const [revision,setRevision] = useState(0);
   const [telegramUrl,setTelegramUrl] = useState('');
   const [callbackStatus,setCallbackStatus] = useState(()=>new URLSearchParams(location.search).get('contactStatus'));
-  const {result,error} = useResource('seller-verification',revision,true);
   const savedChannels = Object.keys(methods).filter(channel=>options[channel]);
+  const {result,error} = useResource(enabled && savedChannels.length ? 'seller-verification' : null,revision,true);
   const refresh = () => setRevision(value=>value+1);
   if (!savedChannels.length) return null;
   return <div className="subsection">

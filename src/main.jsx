@@ -21,6 +21,7 @@ import {marketGroups} from '../shared/market-directory.mjs';
 import {LocationLabel} from './location-fields.jsx';
 import {readLocation,saveLocation} from './location-menu.jsx';
 import {MarketDirectory} from './market-directory.jsx';
+import {AppearanceSettings,useAppearance} from './appearance.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -324,7 +325,7 @@ function Moderation() {
 function routeView(query) {
   if (location.pathname === privacyPath || location.pathname === privacyPath + '/') return 'privacy';
   if (location.pathname === termsPath || location.pathname === termsPath + '/') return 'terms';
-  return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':query.has('cart')?'cart':query.has('seller')?'sell':'browse';
+  return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':query.has('cart')?'cart':query.has('seller')?'sell':query.get('settings')==='appearance'?'settings':'browse';
 }
 
 function withLocation(target, place) {
@@ -349,13 +350,14 @@ function App() {
   const [notice, setNotice] = useState('');
   const [signInReturn, setSignInReturn] = useState('browse');
   const cart = useBuyerCart();
-  const signInView = view!=='browse'&&view!=='cart'&&view!=='vendor'&&view!=='terms'&&view!=='privacy';
+  const signInView = ['sell','inbox','moderate','roles','sign-in'].includes(view);
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
   const {result:roleAccess} = useResource(account && session.moderation ? 'roles/access' : null, sessionRevision);
   const changed = () => setRevision(previous => previous + 1);
   const refresh = () => setSessionRevision(previous => previous + 1);
   useSharedSignIn(sessionRevision, session !== null);
+  const appearance = useAppearance(account, refresh);
 
   useEffect(() => {
     const update = () => {
@@ -375,7 +377,7 @@ function App() {
 
   function go(next, item = null, chat = false) {
     let target = next==='vendor' ? vendorPath(item) : item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
-      next==='cart'? '/?cart=1' : next==='sell' ? '/?seller=listings' : '/';
+      next==='cart'? '/?cart=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' : '/';
     target = withLocation(target, place);
     const fromResults = next === 'browse' && item && view === 'browse' && !listing;
     if (location.pathname + location.search + location.hash !== target) {
@@ -421,6 +423,7 @@ function App() {
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} {...{place,changeLocation}} />)}
       {(view==='terms'||view==='privacy')&&<LegalPage privacy={view==='privacy'}/>}
       {view==='vendor'&&vendor&&<Vendor key={vendor} id={vendor} openListing={id=>go('browse',id)} {...{account,signIn,cart,revision}} />}
+      {view==='settings'&&<AppearanceSettings {...{account,appearance}} ready={session!==null || Boolean(error)}/>}
       {view==='cart'&&<BuyerCart cart={cart} open={(id,chat)=>go('browse',id,chat)} browse={()=>go('browse')} revision={revision}/>}
       {signInView && !session && <p role="status">{t(error || 'Checking your account…')}</p>}
       {signInView && session && !account && <div className="sign-in"><SignIn methods={session.signIn}
@@ -433,7 +436,7 @@ function App() {
         <p role="status">{t('Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
-    <SiteFooter homeHref={homeHref}/>
+    <SiteFooter homeHref={homeHref} appearanceHref={path('/', {settings:'appearance', ...place})}/>
   </>;
 }
 

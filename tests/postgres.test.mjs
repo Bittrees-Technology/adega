@@ -106,6 +106,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const profileMediaMigration = 'migrations/020_vendor_profile_media.sql';
     dbTool('psql', [...db, '-f', profileMediaMigration]);
     assert.match(dbTool('psql', [...db, '-f', profileMediaMigration]), /already applied/);
+    const appearanceMigration = 'migrations/021_account_appearance.sql';
+    dbTool('psql', [...db, '-f', appearanceMigration]);
+    assert.match(dbTool('psql', [...db, '-f', appearanceMigration]), /already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -311,6 +314,22 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const [record] = await sql`SELECT s.auth_time FROM kioski.sessions s JOIN kioski.accounts a
         ON a.id=s.account_id WHERE a.identity='shared@example.org'`;
       assert.equal(record.auth_time.getTime(), authTime);
+    });
+
+    await t.test('appearance preferences persist per account without a seller profile', async () => {
+      const route = 'settings/appearance';
+      await anon(route, {appearance:'dark'}, 401);
+      await buyer(route, {appearance:'dark'}, 403, {origin:'https://example.org'});
+      await buyer(route, {appearance:'unknown'}, 400);
+      assert.equal((await buyer('session')).value.account.appearance, undefined);
+      assert.deepEqual((await buyer(route, {appearance:'dark', account:strangerWallet.address})).value, {appearance:'dark'});
+      assert.equal((await buyer('session')).value.account.appearance, 'dark');
+      assert.equal((await stranger('session')).value.account.appearance, undefined);
+      const freshSession = client('192.0.2.88');
+      await signIn(freshSession, buyerWallet);
+      assert.equal((await freshSession('session')).value.account.appearance, 'dark');
+      await freshSession(route, {appearance:'system'});
+      assert.equal((await buyer('session')).value.account.appearance, 'system');
     });
 
     let market, category, listing;

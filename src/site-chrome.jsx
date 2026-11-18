@@ -57,6 +57,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
               aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
             {access?.moderation&&<button type="button" onClick={()=>navigate('moderate')}>{t('Moderation')}</button>}
             {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
+            <button type="button" onClick={()=>navigate('settings')} aria-current={view==='settings'?'page':undefined}>{t('Settings')}</button>
             <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>
           </div>
         </details> : <>
@@ -69,7 +70,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
   </header>;
 }
 
-export function SiteFooter({homeHref}) {
+export function SiteFooter({homeHref,appearanceHref}) {
   const {t} = useLocale();
   function toTop() {
     document.getElementById('site-top')?.focus({preventScroll:true});
@@ -78,9 +79,10 @@ export function SiteFooter({homeHref}) {
   return <footer className="site-footer">
     <div className="site-footer-inner">
       <a className="footer-wordmark" href={homeHref} aria-label={t('Kioski home')}><Brand /></a>
-      <nav className="footer-legal" aria-label={t('Legal')}>
+      <nav className="footer-links" aria-label={t('Footer navigation')}>
         <a href={termsPath}>{t('Terms')}</a>
         <a href={privacyPath}>{t('Privacy')}</a>
+        <a href={appearanceHref}>{t('Appearance')}</a>
       </nav>
       <button type="button" className="footer-top" aria-label={t('Back to top')} title={t('Back to top')} onClick={toTop}>
         <span aria-hidden="true">↑</span>

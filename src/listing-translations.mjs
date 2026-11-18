@@ -1,5 +1,15 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "Footer navigation": ["Navegação do rodapé", "Navegación del pie de página", "Navigation du pied de page", "Navigation in der Fußzeile", "页脚导航"],
+  "Could not save to your account. Select the theme again to retry.": ["Não foi possível guardar na sua conta. Selecione o tema novamente para tentar de novo.", "No se pudo guardar en tu cuenta. Vuelve a seleccionar el tema para reintentar.", "Impossible d’enregistrer dans votre compte. Sélectionnez à nouveau le thème pour réessayer.", "Deine Auswahl konnte nicht in deinem Konto gespeichert werden. Wähle das Design erneut aus.", "无法保存到您的账号。请重新选择主题以重试。"],
+  "Appearance": ["Aparência", "Apariencia", "Apparence", "Darstellung", "外观"],
+  "Settings": ["Definições", "Configuración", "Paramètres", "Einstellungen", "设置"],
+  "System": ["Sistema", "Sistema", "Système", "Systemeinstellung", "跟随系统"],
+  "Light": ["Claro", "Claro", "Clair", "Hell", "浅色"],
+  "Dark": ["Escuro", "Oscuro", "Sombre", "Dunkel", "深色"],
+  "Your theme is saved to your account and this browser.": ["O seu tema é guardado na conta e neste navegador.", "Tu tema se guarda en tu cuenta y en este navegador.", "Votre thème est enregistré dans votre compte et dans ce navigateur.", "Dein Design wird in deinem Konto und in diesem Browser gespeichert.", "主题设置会保存在您的账号和此浏览器中。"],
+  "Your theme is saved in this browser.": ["O seu tema é guardado neste navegador.", "Tu tema se guarda en este navegador.", "Votre thème est enregistré dans ce navigateur.", "Dein Design wird in diesem Browser gespeichert.", "主题设置会保存在此浏览器中。"],
+  "Choose Light, Dark, or System.": ["Escolha Claro, Escuro ou Sistema.", "Elige Claro, Oscuro o Sistema.", "Choisissez Clair, Sombre ou Système.", "Wähle Hell, Dunkel oder Systemeinstellung.", "请选择浅色、深色或跟随系统。"],
   "Website (optional)": ["Site (opcional)", "Sitio web (opcional)", "Site web (facultatif)", "Website (optional)", "网站（选填）"],
   "Visit website": ["Visitar site", "Visitar sitio web", "Voir le site web", "Website besuchen", "访问网站"],
   "Profile photo": ["Fotografia de perfil", "Foto de perfil", "Photo de profil", "Profilfoto", "头像"],

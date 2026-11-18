@@ -1,5 +1,15 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "Website (optional)": ["Site (opcional)", "Sitio web (opcional)", "Site web (facultatif)", "Website (optional)", "网站（选填）"],
+  "Visit website": ["Visitar site", "Visitar sitio web", "Voir le site web", "Website besuchen", "访问网站"],
+  "Profile photo": ["Fotografia de perfil", "Foto de perfil", "Photo de profil", "Profilfoto", "头像"],
+  "Choose a profile photo": ["Escolher uma fotografia de perfil", "Elegir una foto de perfil", "Choisir une photo de profil", "Profilfoto auswählen", "选择头像"],
+  "JPEG, PNG, or WebP. Maximum 3 MB.": ["JPEG, PNG ou WebP. Máximo de 3 MB.", "JPEG, PNG o WebP. Máximo de 3 MB.", "JPEG, PNG ou WebP. 3 Mo maximum.", "JPEG, PNG oder WebP. Maximal 3 MB.", "支持 JPEG、PNG 或 WebP，最大 3 MB。"],
+  "Upload profile photo": ["Carregar fotografia de perfil", "Subir foto de perfil", "Importer la photo de profil", "Profilfoto hochladen", "上传头像"],
+  "Remove profile photo": ["Remover fotografia de perfil", "Eliminar foto de perfil", "Supprimer la photo de profil", "Profilfoto entfernen", "移除头像"],
+  "Profile photo saved.": ["Fotografia de perfil guardada.", "Foto de perfil guardada.", "Photo de profil enregistrée.", "Profilfoto gespeichert.", "头像已保存。"],
+  "Profile photo removed.": ["Fotografia de perfil removida.", "Foto de perfil eliminada.", "Photo de profil supprimée.", "Profilfoto entfernt.", "头像已移除。"],
+  "Enter a valid website URL beginning with https:// or http://.": ["Introduza um endereço válido que comece por https:// ou http://.", "Introduce una URL válida que empiece por https:// o http://.", "Saisissez une adresse valide commençant par https:// ou http://.", "Gib eine gültige Adresse ein, die mit https:// oder http:// beginnt.", "请输入以 https:// 或 http:// 开头的有效网址。"],
   "Kioski Chat is the default. To offer direct email, save an address and verify it. Only signed-in buyers can see it.": ["O chat do Kioski é a opção predefinida. Para permitir contacto direto por e-mail, guarde e verifique um endereço. Só os compradores com sessão iniciada o podem ver.", "El chat de Kioski es la opción predeterminada. Para permitir el contacto directo por correo, guarda y verifica una dirección. Solo los compradores que hayan iniciado sesión podrán verla.", "La messagerie Kioski est activée par défaut. Pour permettre le contact direct par e-mail, enregistrez et vérifiez une adresse. Seuls les acheteurs connectés pourront la voir.", "Der Kioski-Chat ist der Standard. Speichere und bestätige eine E-Mail-Adresse für direkten Kontakt. Nur angemeldete Käufer können sie sehen.", "Kioski 聊天是默认联系方式。如需通过电子邮件直接联系，请保存并验证邮箱地址。只有已登录的买家才能看到该地址。"],
   "Save contact email": ["Guardar e-mail de contacto", "Guardar correo de contacto", "Enregistrer l’e-mail de contact", "Kontakt-E-Mail speichern", "保存联系邮箱"],
   "Contact email saved.": ["E-mail de contacto guardado.", "Correo de contacto guardado.", "E-mail de contact enregistré.", "Kontakt-E-Mail gespeichert.", "联系邮箱已保存。"],

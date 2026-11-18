@@ -10,6 +10,10 @@ export function vendorPath(id) {
   return '/vendors/' + encodeURIComponent(id);
 }
 
+export function vendorPhotoPath(id) {
+  return '/api/vendor-photo?id=' + encodeURIComponent(id);
+}
+
 export function publicRoute({pathname, search}) {
   const query = new URLSearchParams(search);
   const listing = /^\/listings\/([^/]+)\/?$/.exec(pathname);

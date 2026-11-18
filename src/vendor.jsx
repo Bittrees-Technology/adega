@@ -2,7 +2,8 @@ import React, {useState} from 'react';
 import {ActionForm, api, Paged, path, price, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {categoryLabel} from '../shared/category-templates.mjs';
-import {listingPath} from '../shared/public-routes.mjs';
+import {listingPath,vendorPhotoPath} from '../shared/public-routes.mjs';
+import {photoMaxBytes,photoTypes} from '../shared/listing-media.mjs';
 import {ListingPhoto} from './listing-workspace.jsx';
 import {CartButton} from './buyer-cart.jsx';
 
@@ -36,13 +37,76 @@ export function Rating({type, id, summary, account, signIn}) {
   </section>;
 }
 
+export function VendorPhotoSettings({photoId, changed}) {
+  const {t} = useLocale();
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+
+  async function update(form) {
+    if (busy) return;
+    setNotice(null);
+    const file = form ? new FormData(form).get('photo') : null;
+    if (form && (!file?.size || !photoTypes.includes(file.type))) {
+      setNotice({error:true, text:'Choose a JPEG, PNG, or WebP photo'});
+      return;
+    }
+    if (file && file.size > photoMaxBytes) {
+      setNotice({error:true, text:'Photo exceeds 3 MB'});
+      return;
+    }
+    setBusy(true);
+    try {
+      if (file) {
+        const response = await fetch('/api/vendor-photo', {
+          method:'POST', headers:{'Content-Type':'application/octet-stream'}, body:file
+        });
+        if (!response.ok) {
+          const error = await response.json().catch(() => ({}));
+          throw Error(error.error || 'Kioski is temporarily unavailable.');
+        }
+        form.reset();
+      } else {
+        await api('remove-vendor-photo', {data:{}});
+      }
+      changed();
+      setNotice({text:file ? 'Profile photo saved.' : 'Profile photo removed.'});
+    } catch (error) {
+      setNotice({error:true, text:error.message});
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return <section className="vendor-photo-settings">
+    <h3>{t('Profile photo')}</h3>
+    {photoId && <img className="vendor-photo" src={vendorPhotoPath(photoId)} width="96" height="96" alt=""/>}
+    <form className="form" onSubmit={event => {event.preventDefault(); void update(event.currentTarget);}}>
+      <label>{t('Choose a profile photo')}
+        <input type="file" name="photo" accept={photoTypes.join(',')} required disabled={busy}/>
+      </label>
+      <p className="muted">{t('JPEG, PNG, or WebP. Maximum 3 MB.')}</p>
+      <div className="listing-actions">
+        <button className="primary" disabled={busy}>{t(busy ? 'Please wait…' : 'Upload profile photo')}</button>
+        {photoId && <button type="button" disabled={busy} onClick={() => void update(null)}>{t('Remove profile photo')}</button>}
+      </div>
+    </form>
+    {notice && <p role={notice.error ? 'alert' : 'status'}>{t(notice.text)}</p>}
+  </section>;
+}
+
 export function Vendor({id, account, signIn, cart, revision, openListing}) {
   const {locale, t} = useLocale();
   const {result: vendor, error} = useResource(path('vendor',{id}), revision);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!vendor) return <p role="status">{t('Loading…')}</p>;
   return <article className="panel vendor-profile">
-    <h1>{vendor.name}</h1>
+    <header className="vendor-profile-heading">
+      {vendor.photo_id && <img className="vendor-photo" src={vendorPhotoPath(vendor.photo_id)} width="96" height="96" alt=""/>}
+      <div>
+        <h1>{vendor.name}</h1>
+        {vendor.website && <a className="profile-link" href={vendor.website} rel="noreferrer nofollow ugc">{t('Visit website')}</a>}
+      </div>
+    </header>
     {vendor.bio && <p className="description">{vendor.bio}</p>}
     <Rating key={vendor.id} type="vendor" id={vendor.id} summary={vendor.rating} {...{account,signIn}} />
     <section className="subsection">

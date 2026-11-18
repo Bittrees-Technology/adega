@@ -49,6 +49,14 @@ nav button:not(.primary) { border-color: transparent; }
 .header-tools > .primary { padding-inline:.85rem; }
 .vendor-profile h1, .vendor-profile h3 { overflow-wrap:anywhere; }
 .vendor-profile > .description { max-width:65ch; }
+.vendor-profile-heading { display:flex; align-items:center; gap:1rem; }
+.vendor-profile-heading > div { min-width:0; }
+.vendor-profile-heading h1 { margin:0; }
+.vendor-profile-heading a { margin-block-start:.5rem; }
+.vendor-photo { width:clamp(3.5rem,15vw,6rem); height:auto; aspect-ratio:1; object-fit:cover; border-radius:50%; background:var(--shade); flex:none; }
+.vendor-photo-settings { margin-block:1.5rem; }
+.vendor-photo-settings .form { max-width:34rem; }
+.vendor-photo-settings > img { margin-block-end:.75rem; }
 .rating-form { max-width:20rem; }
 .rating-form label, .rating-form button, .header-menu-content :is(button, a) { overflow-wrap:anywhere; }
 .header-menu { position:relative; }

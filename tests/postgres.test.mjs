@@ -103,6 +103,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const expandedMarketsMigration = 'migrations/019_expand_approved_markets.sql';
     dbTool('psql', [...db, '-f', expandedMarketsMigration]);
     assert.match(dbTool('psql', [...db, '-f', expandedMarketsMigration]), /already applied/);
+    const profileMediaMigration = 'migrations/020_vendor_profile_media.sql';
+    dbTool('psql', [...db, '-f', profileMediaMigration]);
+    assert.match(dbTool('psql', [...db, '-f', profileMediaMigration]), /already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -779,7 +782,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const profile = (await seller('seller',{name:'Tool Exchange',bio:'Independent tools <shop>'})).value;
       assert.equal(profile.vendor_id,vendor);
       const {value} = await anon('vendor?id='+vendor);
-      assert.deepEqual(value,{id:vendor,name:'Tool Exchange',bio:'Independent tools <shop>',rating:{average:null,count:0}});
+      assert.deepEqual(value,{id:vendor,name:'Tool Exchange',bio:'Independent tools <shop>',website:null,photo_id:null,rating:{average:null,count:0}});
       assert.ok((await anon('listings?vendor='+vendor)).value.items.some(item=>item.id===listing.id));
       const publicPage = await discover('/vendors/'+vendor);
       assert.equal(publicPage.status,200);
@@ -804,6 +807,48 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.ok(!(await anon('listings?vendor='+vendor)).value.items.some(item=>item.id===listing.id));
       await stranger('moderate',{id:listing.id,hidden:false,reason:'Restore test listing'});
       authority='absent';
+    });
+
+    await t.test('seller website and resized public photo are optional, scoped, and removable', async () => {
+      const vendor = (await seller('session')).value.account.vendor_id;
+      const website = 'https://example.org/workshop?ref=kioski&section=shop';
+      for (const invalid of ['javascript:alert(1)', 'https://user:password@example.org', 'https://example.org/\npath']) {
+        await seller('seller', {name:'Tool Exchange', website:invalid}, 400);
+      }
+      await seller('seller', {name:'Tool Exchange', website});
+      await seller('seller', {name:'Tool Exchange'});
+      assert.equal((await anon('vendor?id=' + vendor)).value.website, website);
+      const original = await sharp({create:{width:800,height:600,channels:3,background:'#222'}})
+        .jpeg().withMetadata({orientation:6}).toBuffer();
+      const binary = {'content-type':'application/octet-stream'};
+      await anon('vendor-photo', original, 401, binary);
+      await buyer('vendor-photo', original, 403, binary);
+      await seller('vendor-photo', original, 403, {...binary,origin:'https://example.org'});
+      await seller('vendor-photo', Buffer.from('invalid photo'), 400, binary);
+      const photo = (await seller('vendor-photo', original, 200, binary)).value.photo_id;
+      assert.equal((await seller('session')).value.account.vendor_photo_id, photo);
+      const profile = (await anon('vendor?id=' + vendor)).value;
+      assert.equal(profile.photo_id, photo);
+      assert.equal(profile.email, undefined);
+      assert.equal(profile.vendor_photo_webp, undefined);
+      const publicPhoto = await anon('vendor-photo?id=' + photo);
+      const info = await sharp(publicPhoto.value).metadata();
+      assert.deepEqual([info.format,info.width,info.height,info.exif], ['webp',240,320,undefined]);
+      assert.equal(publicPhoto.response.headers.get('x-content-type-options'), 'nosniff');
+      const markup = await (await discover('/vendors/' + vendor)).text();
+      assert.ok(markup.includes('/api/vendor-photo?id=' + photo));
+      assert.ok(markup.includes(website.replace('&', '&amp;')));
+      const replacement = (await seller('vendor-photo', original, 200, binary)).value.photo_id;
+      assert.notEqual(replacement, photo);
+      await anon('vendor-photo?id=' + photo, undefined, 404);
+      await stranger('remove-vendor-photo?id=' + replacement, {});
+      await anon('vendor-photo?id=' + replacement);
+      await seller('remove-vendor-photo', {});
+      await anon('vendor-photo?id=' + replacement, undefined, 404);
+      await seller('seller', {name:'Tool Exchange', website:''});
+      const cleared = (await anon('vendor?id=' + vendor)).value;
+      assert.equal(cleared.website, null);
+      assert.equal(cleared.photo_id, null);
     });
 
     await t.test('page cursors yield nonoverlapping results without a catalog-wide response', async () => {

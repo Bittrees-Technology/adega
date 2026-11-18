@@ -12,7 +12,7 @@ import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
-import {Rating, Vendor} from './vendor.jsx';
+import {Rating, Vendor, VendorPhotoSettings} from './vendor.jsx';
 import {listingPath,marketPath,publicRoute,vendorPath} from '../shared/public-routes.mjs';
 import {LegalPage} from './legal-page.jsx';
 import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
@@ -238,7 +238,12 @@ function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail})
     <ActionForm button="Save vendor profile" onSubmit={async data => {await api('seller', {data}); changed();}}>
       <label>{t('Public seller name')}<input name="name" required minLength={2} maxLength={80} defaultValue={account.seller_name || ''} /></label>
       <label>{t('Public vendor bio')}<textarea name="bio" maxLength={500} rows={3} defaultValue={account.vendor_bio || ''}/></label>
+      <label>{t('Website (optional)')}
+        <input name="website" type="url" maxLength={2048} autoComplete="url" placeholder="https://example.com"
+          defaultValue={account.vendor_website || ''}/>
+      </label>
     </ActionForm>
+    {account.seller_name&&<VendorPhotoSettings photoId={account.vendor_photo_id} changed={changed}/>}
     {account.seller_name&&account.vendor_id&&<p><a className="profile-link" href={vendorPath(account.vendor_id)}>{t('View public profile')}</a></p>}
   </section>;
   return <section className="panel seller-desk">

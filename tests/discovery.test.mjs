@@ -53,7 +53,7 @@ test('large catalogs publish a sitemap index and bounded child documents', async
 test('private entry points carry noindex without querying the catalog', async () => {
   const query = () => assert.fail('private route attempted to query the catalog');
   for (const path of ['/?saved=1', '/?cart=1', '/?thread=' + listing, '/?inbox=1', '/?inbox=archived',
-    '/?seller=profile', '/?settings=appearance', '/report', '/moderation', '/moderation/']) {
+    '/?seller=profile', '/?settings=appearance', '/?settings=agent-access', '/report', '/moderation', '/moderation/']) {
     const result = await render(path, query);
     assert.equal(result.status, 200);
     assert.equal(result.headers.get('x-robots-tag'), 'noindex');

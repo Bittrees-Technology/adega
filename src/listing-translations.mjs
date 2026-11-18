@@ -1,5 +1,34 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Agent access': ['Acesso de agentes','Acceso de agentes','Accès des agents','Agentenzugriff','代理访问'],
+  'Choose what an AI agent can do on your Kioski account. Connections expire after seven days and can be revoked at any time.': [
+    'Escolha o que um agente de IA pode fazer na sua conta Kioski. As ligações expiram após sete dias e podem ser revogadas a qualquer momento.',
+    'Elige qué puede hacer un agente de IA en tu cuenta de Kioski. Las conexiones caducan a los siete días y puedes revocarlas en cualquier momento.',
+    'Choisissez ce qu’un agent IA peut faire sur votre compte Kioski. Les connexions expirent après sept jours et peuvent être révoquées à tout moment.',
+    'Lege fest, was ein KI-Agent mit deinem Kioski-Konto tun darf. Verbindungen laufen nach sieben Tagen ab und können jederzeit widerrufen werden.',
+    '选择 AI 代理可以在你的 Kioski 账号中执行的操作。连接将在七天后过期，也可以随时撤销。'
+  ],
+  'Connection name': ['Nome da ligação','Nombre de la conexión','Nom de la connexion','Verbindungsname','连接名称'],
+  Permissions: ['Permissões','Permisos','Autorisations','Berechtigungen','权限'],
+  'Manage my listings': ['Gerir os meus anúncios','Gestionar mis anuncios','Gérer mes annonces','Meine Angebote verwalten','管理我的商品'],
+  'Read my conversations': ['Ler as minhas conversas','Leer mis conversaciones','Lire mes conversations','Meine Unterhaltungen lesen','读取我的对话'],
+  'Send messages as me': ['Enviar mensagens em meu nome','Enviar mensajes en mi nombre','Envoyer des messages en mon nom','Nachrichten in meinem Namen senden','以我的名义发送消息'],
+  'Create connection': ['Criar ligação','Crear conexión','Créer une connexion','Verbindung erstellen','创建连接'],
+  'Connect your MCP client': ['Ligue o seu cliente MCP','Conecta tu cliente MCP','Connectez votre client MCP','MCP-Client verbinden','连接你的 MCP 客户端'],
+  'Save this token in your client’s secret settings as its bearer token. Kioski shows it only here.': [
+    'Guarde este token na configuração de segredos do cliente como token Bearer. O Kioski só o mostra aqui.',
+    'Guarda este token en la configuración de secretos de tu cliente como token Bearer. Kioski solo lo muestra aquí.',
+    'Enregistrez ce jeton Bearer dans les paramètres secrets de votre client. Kioski l’affiche uniquement ici.',
+    'Speichere dieses Token als Bearer-Token in den geheimen Einstellungen deines Clients. Kioski zeigt es nur hier an.',
+    '请在客户端的机密设置中将此令牌保存为 Bearer 令牌。Kioski 仅在此处显示它。'
+  ],
+  'MCP server URL': ['URL do servidor MCP','URL del servidor MCP','URL du serveur MCP','MCP-Server-URL','MCP 服务器 URL'],
+  'Bearer token': ['Token Bearer','Token Bearer','Jeton Bearer','Bearer-Token','Bearer 令牌'],
+  'Active connections': ['Ligações ativas','Conexiones activas','Connexions actives','Aktive Verbindungen','有效连接'],
+  'No active connections.': ['Não há ligações ativas.','No hay conexiones activas.','Aucune connexion active.','Keine aktiven Verbindungen.','没有有效连接。'],
+  'Revoke this agent connection?': ['Revogar esta ligação de agente?','¿Revocar esta conexión de agente?','Révoquer cette connexion d’agent ?','Diese Agentenverbindung widerrufen?','撤销此代理连接？'],
+  'Connection unavailable.': ['Ligação indisponível.','Conexión no disponible.','Connexion indisponible.','Verbindung nicht verfügbar.','连接不可用。'],
+  'Choose the permissions to grant.': ['Escolha as permissões a conceder.','Selecciona los permisos que quieres conceder.','Choisissez les autorisations à accorder.','Wähle die zu erteilenden Berechtigungen aus.','选择要授予的权限。'],
   'Chat folders': ['Pastas de conversas','Carpetas de chat','Dossiers de discussion','Chatordner','聊天文件夹'],
   'Archived chats': ['Conversas arquivadas','Chats archivados','Discussions archivées','Archivierte Chats','已归档的聊天'],
   'You have no archived chats.': ['Não tem conversas arquivadas.','No tienes chats archivados.','Vous n’avez aucune discussion archivée.','Du hast keine archivierten Chats.','你没有已归档的聊天。'],

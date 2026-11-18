@@ -98,6 +98,24 @@ moderation. Staff roles do not grant access to private conversations. Kioski
 stores session token digests, preserves original authentication time, and keeps
 account identities out of public catalog responses.
 
+## MCP agent access
+
+Sign in and open **Account → Agent access**. Name the connection and choose
+which of your capabilities to grant. Buyers and sellers can grant conversation
+read and send access separately. Sellers can also grant access to manage and
+publish their own listings.
+
+Use the Streamable HTTP endpoint `https://kioski.bittrees.org/api/mcp` in an
+MCP client that supports a custom bearer token. Save the one-time token in the
+client's secret store and send it in the `Authorization: Bearer` header to
+Kioski. The Bittrees MCP catalog provides tool discovery and passes no account
+permission to Kioski. Each connection expires after seven days and can be revoked
+from the same Kioski page.
+
+Read the current listing version before editing. Generate one UUID per new
+draft or chat message and retain it for safe retries. Create the seller profile
+and upload photos through the Kioski site.
+
 ## Deployment
 
 1. Confirm spending authorization for Kioski on the existing Vercel and Neon
@@ -131,6 +149,7 @@ account identities out of public catalog responses.
    psql "$KIOSKI_MIGRATION_URL" -f migrations/021_account_appearance.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/022_public_reports.sql
    psql "$KIOSKI_MIGRATION_URL" -f migrations/023_chat_inbox.sql
+   psql "$KIOSKI_MIGRATION_URL" -f migrations/024_agent_access.sql
    psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
    ```
 

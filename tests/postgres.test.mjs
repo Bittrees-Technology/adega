@@ -115,6 +115,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const chatInboxMigration = 'migrations/023_chat_inbox.sql';
     dbTool('psql', [...db, '-f', chatInboxMigration]);
     assert.match(dbTool('psql', [...db, '-f', chatInboxMigration]), /already applied/);
+    const agentAccessMigration = 'migrations/024_agent_access.sql';
+    dbTool('psql', [...db, '-f', agentAccessMigration]);
+    assert.match(dbTool('psql', [...db, '-f', agentAccessMigration]), /already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -790,6 +793,83 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await shopper('chat-folder', {thread,action:'restore'});
       await shopper('reply', {thread,message:'Thanks, that works.',messageId:randomUUID()}, 201);
       assert.equal((await seller(route)).value.items.length, 3);
+    });
+
+    await t.test('MCP grants bind listing and chat tools to the authorizing account', async () => {
+      const settings = 'settings/agent-access';
+      const requestGrant = (label,scopes) => ({action:'create',label,scopes});
+      const all = ['listings.manage','chat.read','chat.send'];
+      const sellerClient = client('192.0.2.95'), buyerClient = client('192.0.2.96');
+      await signIn(sellerClient,wallet());
+      await signIn(buyerClient,wallet());
+      await sellerClient('seller',{name:'MCP test seller'});
+      await anon(settings,requestGrant('Anonymous client',all),401);
+      await buyerClient(settings,requestGrant('Invalid scope',['admin']),400);
+      await buyerClient(settings,requestGrant('Seller scope',['listings.manage']),403);
+      await buyerClient(settings,requestGrant('Foreign origin',['chat.read']),403,{origin:'https://example.org'});
+      const sellerGrant = (await sellerClient(settings,requestGrant('Synthetic seller',all),201)).value;
+      const buyerGrant = (await buyerClient(settings,requestGrant('Synthetic buyer',['chat.read','chat.send']),201)).value;
+      const readGrant = (await buyerClient(settings,requestGrant('Read only',['chat.read']),201)).value;
+      const unrelated = (await stranger(settings,requestGrant('Another account',['chat.read','chat.send']),201)).value;
+      assert.deepEqual((await sellerClient(settings)).value.grants,[sellerGrant.grant]);
+      assert.equal((await sql`SELECT credential_hash FROM kioski.agent_grants WHERE id=${sellerGrant.grant.id}`)[0].credential_hash.length,64);
+      await buyerClient(settings,{action:'revoke',id:sellerGrant.grant.id},404);
+
+      async function rpc(token,method,params,expected=200,extraHeaders={}) {
+        const headers = {'Content-Type':'application/json',...extraHeaders};
+        if (token) headers.Authorization = 'Bearer ' + token;
+        const response = await app(new Request(origin+'/api/mcp',{method:'POST',headers,
+          body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}));
+        const data = await response.json();
+        assert.equal(response.status,expected,JSON.stringify(data));
+        assert.match(response.headers.get('cache-control'),/no-store/);
+        return data;
+      }
+      const call = (grant,name,args) => rpc(grant.token,'tools/call',{name:'kioski.'+name,arguments:args});
+      const success = async (grant,name,args) => {
+        const {result,error} = await call(grant,name,args);
+        assert.ok(result && !result.isError,JSON.stringify(result ?? error));
+        return result.structuredContent;
+      };
+      const denied = async (grant,name,args) => assert.equal((await call(grant,name,args)).result?.isError,true);
+      await rpc(null,'tools/list',{},401);
+      await rpc(sellerGrant.token,'tools/list',{},403,{origin:'https://example.org'});
+      await rpc(sellerGrant.token,'tools/list',{},403,{cookie:'irrelevant=1'});
+      assert.equal((await rpc(sellerGrant.token,'initialize',{protocolVersion:'2025-11-25'})).result.protocolVersion,'2025-11-25');
+      assert.ok((await rpc(sellerGrant.token,'tools/list',{})).result.tools.some(tool=>tool.name==='kioski.publish_draft'));
+      const draftId = randomUUID();
+      await denied(buyerGrant,'create_draft',{id:draftId});
+      const draft = await success(sellerGrant,'create_draft',{id:draftId});
+      assert.equal((await success(sellerGrant,'create_draft',{id:draftId})).id,draftId);
+      const create = {...details,id:draftId,version:draft.version,title:'Synthetic MCP listing',market:market.id,category:category.id};
+      assert.equal((await call(sellerGrant,'publish_draft',{...create,seller_id:randomUUID()})).error.code,-32602);
+      const published = await success(sellerGrant,'publish_draft',create);
+      assert.equal((await success(buyerGrant,'get_listing',{id:draftId})).title,'Synthetic MCP listing');
+      const message = {listing:draftId,message:'Do you deliver?',messageId:randomUUID()};
+      await denied(readGrant,'contact_seller',message);
+      const received = await success(buyerGrant,'contact_seller',message);
+      const {thread_id:thread} = received;
+      assert.deepEqual(await success(buyerGrant,'contact_seller',message),received);
+      assert.equal((await success(sellerGrant,'list_conversations',{})).items.some(row=>row.id===thread),true);
+      await denied(unrelated,'read_conversation',{id:thread});
+      await denied(unrelated,'reply',{thread,message:'Foreign reply',messageId:randomUUID()});
+      await success(sellerGrant,'reply',{thread,message:'Yes, I can deliver.',messageId:randomUUID()});
+      assert.deepEqual((await success(readGrant,'read_conversation',{id:thread})).items.map(row=>row.body),
+        ['Yes, I can deliver.','Do you deliver?']);
+      const strangerSeller = client('192.0.2.98');
+      await signIn(strangerSeller,wallet());
+      await strangerSeller('seller',{name:'Second MCP seller'});
+      const otherListings = (await strangerSeller(settings,requestGrant('Other seller',['listings.manage']),201)).value;
+      await denied(otherListings,'get_my_listing',{id:draftId});
+      await denied(otherListings,'update_listing',{...create,version:published.version});
+      const current = await success(sellerGrant,'update_listing',{...create,version:published.version,title:'Updated MCP listing'});
+      await success(sellerGrant,'change_listing_state',{id:draftId,version:current.version,action:'archive'});
+      await denied(buyerGrant,'get_listing',{id:draftId});
+      await buyerClient(settings,{action:'revoke',id:buyerGrant.grant.id});
+      await rpc(buyerGrant.token,'tools/list',{},401);
+      dbTool('psql',[...db,'-c',`UPDATE kioski.agent_grants SET expires_at=now()-interval '1 second' WHERE id='${readGrant.grant.id}'`]);
+      await rpc(readGrant.token,'tools/list',{},401);
+      await denied(otherListings,'list_conversations',{});
     });
 
     await t.test('signed-in flags hide listings until an authorized moderator reviews them', async () => {

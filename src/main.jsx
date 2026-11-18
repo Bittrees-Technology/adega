@@ -24,6 +24,7 @@ import {LocationLabel} from './location-fields.jsx';
 import {readLocation,saveLocation} from './location-menu.jsx';
 import {MarketDirectory} from './market-directory.jsx';
 import {AppearanceSettings,useAppearance} from './appearance.jsx';
+import {AgentAccess} from './agent-access.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -368,6 +369,7 @@ function routeView(query) {
   if (location.pathname === moderationPath || location.pathname === moderationPath + '/') return 'moderate';
   if (location.pathname === privacyPath || location.pathname === privacyPath + '/') return 'privacy';
   if (location.pathname === termsPath || location.pathname === termsPath + '/') return 'terms';
+  if (query.get('settings') === 'agent-access') return 'agent-access';
   return publicRoute(location).vendor ? 'vendor' : query.has('thread')||query.has('inbox')?'inbox':(query.has('saved') || query.has('cart'))?'cart':query.has('seller')?'sell':query.get('settings')==='appearance'?'settings':'browse';
 }
 
@@ -396,7 +398,7 @@ function App() {
   const [notice, setNotice] = useState('');
   const [signInReturn, setSignInReturn] = useState('browse');
   const cart = useBuyerCart();
-  const signInView = ['sell','inbox','moderate','roles','sign-in'].includes(view);
+  const signInView = ['sell','inbox','moderate','roles','sign-in','agent-access'].includes(view);
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
   const {result:roleAccess,error:roleError} = useResource(account && session.moderation ? 'roles/access' : null,
@@ -432,7 +434,7 @@ function App() {
     } else {
       target = next==='vendor' ? vendorPath(item) : item ? listingPath(item)+(chat?'#chat':'') :
         next==='cart'? '/?saved=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' :
-        next==='moderate' ? moderationPath : '/';
+        next==='moderate' ? moderationPath : next==='agent-access' ? '/?settings=agent-access' : '/';
     }
     target = withLocation(target, place);
     const fromResults = next === 'browse' && item && view === 'browse' && !listing;
@@ -493,6 +495,7 @@ function App() {
       {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation /> :
         <p role="status">{t(session.moderation && !roleAccess && !roleError ? 'Checking your account…' : 'Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
+      {view === 'agent-access' && account && <AgentAccess seller={Boolean(account.seller_name)} />}
     </main>
     <SiteFooter homeHref={homeHref} appearanceHref={path('/', {settings:'appearance', ...place})}/>
   </>;

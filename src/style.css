@@ -206,6 +206,11 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .chat-folder-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-block:.75rem; }
 .chat-folder-actions button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
 .chat-folder-actions .delete-chat { color:light-dark(#991b1b,#ffadad); }
+.agent-access form, .agent-access .subsection > label { max-inline-size:32rem; }
+.agent-access fieldset { display:grid; gap:.5rem; padding:.75rem; }
+.agent-access fieldset label { display:flex; align-items:center; gap:.5rem; }
+.agent-access .plain-list li { flex-wrap:wrap; overflow-wrap:anywhere; }
+.agent-access .plain-list p { margin:.25rem 0; }
 .seller-workspace { margin-top:1.3rem; }
 .csv-workspace > p { max-width:65ch; }
 .csv-workspace > label { display:grid; gap:.35rem; max-width:28rem; margin-block:1rem; }

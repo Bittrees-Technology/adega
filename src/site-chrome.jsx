@@ -63,6 +63,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
             }}>{t('Moderation')}</a>}
             {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
             <button type="button" onClick={()=>navigate('settings')} aria-current={view==='settings'?'page':undefined}>{t('Settings')}</button>
+            <button type="button" onClick={()=>navigate('agent-access')} aria-current={view==='agent-access'?'page':undefined}>{t('Agent access')}</button>
             <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>
           </div>
         </details> : <>

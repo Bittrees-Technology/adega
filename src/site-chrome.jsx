@@ -16,12 +16,17 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
     if (focus) open.querySelector('summary')?.focus();
   }
   useEffect(() => {
-    function outside(event) {
-      const open = tools.current?.querySelector('details[open]');
-      if (open && !open.contains(event.target)) open.open = false;
+    function dismissOutside(event) {
+      const path = event.composedPath();
+      tools.current?.querySelectorAll('details[open]').forEach(menu => {
+        if (!path.includes(menu)) menu.open = false;
+      });
     }
-    document.addEventListener('pointerdown',outside);
-    return () => document.removeEventListener('pointerdown',outside);
+    const events = ['pointerdown','click','focusin'];
+    for (const type of events) document.addEventListener(type,dismissOutside,true);
+    return () => {
+      for (const type of events) document.removeEventListener(type,dismissOutside,true);
+    };
   },[]);
   function navigate(next) {
     closeMenu(true);
@@ -66,11 +71,9 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
             <button type="button" onClick={()=>navigate('agent-access')} aria-current={view==='agent-access'?'page':undefined}>{t('Agent access')}</button>
             <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>
           </div>
-        </details> : <>
-          <button type="button" onClick={()=>navigate('sell')}
-            aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
+        </details> :
           <button type="button" className="primary" onClick={()=>{closeMenu();signIn();}}>{t('Sign in')}</button>
-        </>}
+        }
       </div>
     </div>
   </header>;

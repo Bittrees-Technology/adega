@@ -17,7 +17,7 @@ import {listingPath,marketPath,publicRoute,vendorPath} from '../shared/public-ro
 import {LegalPage} from './legal-page.jsx';
 import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
-import {marketGroups} from '../shared/market-directory.mjs';
+import {marketGroups,countryCodes} from '../shared/market-directory.mjs';
 import {LocationFields,LocationLabel} from './location-fields.jsx';
 import {MarketDirectory} from './market-directory.jsx';
 import './style.css';
@@ -111,15 +111,23 @@ function Browse({open, revision, cart}) {
   const [picked, setPicked] = useState(null);
   const market = picked || selected.result;
   const [category, setCategory] = useState(null);
-  const [template, setTemplate] = useState(()=>new URLSearchParams(location.search).get('template')||'');
-  const [search, setSearch] = useState('');
   const initial=new URLSearchParams(location.search);
-  const [country,setCountry]=useState(()=>initial.get('country')||'');
-  const [city,setCity]=useState(()=>initial.get('city')||'');
-  const [place,setPlace]=useState(()=>({country:initial.get('country')||'',city:initial.get('city')||''}));
-  const [group,setGroup]=useState(()=>initial.get('group')||'');
+  const rawCountry=(initial.get('country')||'').toUpperCase();
+  const initialCountry=countryCodes.includes(rawCountry)?rawCountry:'';
+  const initialCity=initialCountry?(initial.get('city')||'').trim().slice(0,100):'';
+  const [template,setTemplate]=useState(()=>Object.hasOwn(categoryTemplates,initial.get('template'))?initial.get('template'):'');
+  const [search, setSearch] = useState('');
+  const [country,setCountry]=useState(initialCountry);
+  const [city,setCity]=useState(initialCity);
+  const [place,setPlace]=useState(()=>({country:initialCountry,city:initialCity}));
+  const [group,setGroup]=useState(()=>Object.hasOwn(marketGroups,initial.get('group'))?initial.get('group'):'');
   const [marketSearch,setMarketSearch]=useState('');
+  const [locationOpen,setLocationOpen]=useState(Boolean(initialCountry));
+  const directoryHeading=useRef(null);
   const listingHeading=useRef(null);
+  function focusBrowse(target){
+    requestAnimationFrame(()=>{target.current?.focus();target.current?.scrollIntoView({block:'start'});});
+  }
   function selectionUrl(value=template,locationFilter=place,marketValue=market,groupValue=group){
     const query=new URLSearchParams();
     if(locationFilter.country)query.set('country',locationFilter.country);
@@ -131,19 +139,19 @@ function Browse({open, revision, cart}) {
   function selectMarket(value) {
     history.replaceState(null,'',selectionUrl('',place,value));
     setAddress(null);setPicked(value);setCategory(null);setTemplate('');
+    focusBrowse(value?listingHeading:directoryHeading);
   }
   function selectTemplate(value){
     setAddress(null);setPicked(null);setCategory(null);setTemplate(value);
     history.replaceState(null,'',selectionUrl(value,place,null)+'#listings');
-    listingHeading.current?.focus();
-    listingHeading.current?.scrollIntoView({block:'start'});
+    focusBrowse(listingHeading);
   }
   return <>
-    <section className="market-directory">
-      <header className="directory-heading"><h1>{t('Markets')}</h1>
+    <section className="market-directory" id="market-directory">
+      <header className="directory-heading"><h1 ref={directoryHeading} tabIndex={-1}>{t('Markets')}</h1>
         <a href="#listings">{t('Latest listings')}</a>
       </header>
-      <details className="location-filter-panel" open={Boolean(place.country)}>
+      <details className="location-filter-panel" open={locationOpen} onToggle={event=>setLocationOpen(event.currentTarget.open)}>
         <summary>{t('Location')} <LocationLabel country={place.country} city={place.city}/></summary>
       <form className="directory-filters" onSubmit={event=>{
         event.preventDefault();
@@ -153,7 +161,8 @@ function Browse({open, revision, cart}) {
       }}>
         <LocationFields {...{country,city}} onCountry={value=>{setCountry(value);setCity('');}} onCity={setCity}/>
         <button type="submit">{t('Apply location')}</button>
-        {(place.country||place.city)&&<button type="button" onClick={()=>{
+        {(place.country||place.city)&&<button type="button" onClick={event=>{
+          event.currentTarget.form.elements.namedItem('country')?.focus();
           setCountry('');setCity('');setPlace({country:'',city:''});
           history.replaceState(null,'',selectionUrl(template,{country:'',city:''}));
         }}>{t('Clear location')}</button>}
@@ -161,7 +170,12 @@ function Browse({open, revision, cart}) {
       </details>
       {!market&&<div className="directory-tools">
         <Search label={t('Find a market')} onSearch={setMarketSearch}/>
-        <label>{t('Market group')}<select aria-label={t('Market group')} value={group} onChange={event=>{setGroup(event.target.value);history.replaceState(null,'',selectionUrl(template,place,market,event.target.value));}}>
+        <label>{t('Market group')}<select aria-label={t('Market group')} value={group} onChange={event=>{
+          const next=event.target.value;
+          const nextTemplate=next&&!marketGroups[next].categories.includes(template)?'':template;
+          setGroup(next);setTemplate(nextTemplate);
+          history.replaceState(null,'',selectionUrl(nextTemplate,place,market,next));
+        }}>
           <option value="">{t('All groups')}</option>
           {Object.entries(marketGroups).map(([key,value])=><option key={key} value={key}>{t(value.label)}</option>)}
         </select></label>
@@ -171,12 +185,17 @@ function Browse({open, revision, cart}) {
         <LocationLabel country={market.country} city={market.city}/>
         <button type="button" onClick={()=>selectMarket(null)}>{t('All markets')}</button>
       </div> : <MarketDirectory filters={{...place,group,q:marketSearch}} revision={revision}
-        categoryHref={value=>selectionUrl(value,place,null)+'#listings'}
+        selectedTemplate={template} categoryHref={value=>selectionUrl(value,place,null)+'#listings'}
         {...{selectTemplate,selectMarket}}/>}
     </section>
     <section className="listings directory-listings" id="listings">
       <h2 ref={listingHeading} tabIndex={-1}>{category ? categoryLabel(category.name, category.template_key, locale) :
         market?.name || categoryTemplates[template]?.[locale] || t('Latest listings')}</h2>
+      {(place.country||group)&&<div className="browse-context">
+        <LocationLabel country={place.country} city={place.city}/>
+        {group&&<span>{t(marketGroups[group]?.label||'All groups')}</span>}
+        <a href="#market-directory" onClick={event=>{event.preventDefault();focusBrowse(directoryHeading);}}>{t('Change filters')}</a>
+      </div>}
       <div className="browse-controls">
         <Search label={t('Search listings')} maxLength={120} onSearch={setSearch}/>
         {market ? <CategoryPicker market={market} category={category} select={setCategory} revision={revision}/> :

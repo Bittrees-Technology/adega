@@ -1,5 +1,9 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "No matching markets in this group.": ["Nenhum mercado correspondente neste grupo.", "No hay mercados coincidentes en este grupo.", "Aucun marché correspondant dans ce groupe.", "Keine passenden Märkte in dieser Gruppe.", "此分组中没有符合条件的市场。"],
+  "Any city": ["Qualquer cidade", "Cualquier ciudad", "Toutes les villes", "Alle Städte", "所有城市"],
+  "Choose a country first": ["Escolha primeiro um país", "Elige primero un país", "Choisissez d’abord un pays", "Zuerst ein Land wählen", "请先选择国家或地区"],
+  "Change filters": ["Alterar filtros", "Cambiar filtros", "Modifier les filtres", "Filter ändern", "更改筛选条件"],
   "Location": ["Localização", "Ubicación", "Lieu", "Standort", "地点"],
   "Home & living": ["Casa e vida", "Casa y hogar", "Maison et quotidien", "Wohnen & Haushalt", "家居生活"],
   "Electronics & media": ["Eletrónica e multimédia", "Electrónica y medios", "Électronique et médias", "Elektronik & Medien", "电子与影音"],

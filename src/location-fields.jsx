@@ -18,11 +18,11 @@ export function LocationFields({country,city,onCountry,onCity,empty='Any country
   return <div className="location-fields">
     <label>{t('Country')}<CountrySelect value={country} empty={empty} onChange={event=>onCountry(event.target.value)}/></label>
     <label>{t('City')}<input name="city" value={city} onChange={event=>onCity(event.target.value)}
-      disabled={!country} maxLength={100} autoComplete="address-level2"/></label>
+      placeholder={t(country?'Any city':'Choose a country first')} disabled={!country} maxLength={100} autoComplete="address-level2"/></label>
   </div>;
 }
 
 export function LocationLabel({country,city}) {
   const {locale}=useLocale();
-  return country||city ? <span className="muted">{locationLabel(country,city,locale)}</span> : null;
+  return country||city ? <span className="muted location-label">{locationLabel(country,city,locale)}</span> : null;
 }

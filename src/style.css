@@ -378,3 +378,26 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .location-filter-panel > summary .muted { margin-inline-start:.6rem; font-size:.875rem; }
 .location-filter-panel .directory-filters { border:0; padding-block:.25rem 1rem; }
 .directory-listings .listing-list article > .muted { display:block; margin-block-end:.5rem; }
+
+.location-label { overflow-wrap:anywhere; min-width:0; }
+.location-filter-panel > summary { overflow-wrap:anywhere; }
+.market-directory button, .market-directory input, .market-directory select,
+.directory-listings .browse-controls button, .directory-listings .browse-controls input,
+.directory-listings .browse-controls select { min-height:44px; }
+.category-directory a[aria-current="true"] { background:var(--shade); font-weight:700; }
+.browse-context { display:flex; align-items:center; flex-wrap:wrap; gap:.25rem 1rem; margin-block:-.25rem .75rem; }
+.browse-context > span { max-width:100%; overflow-wrap:anywhere; }
+.browse-context > a { display:inline-flex; align-items:center; min-height:44px; }
+@media (max-width:600px) {
+  .directory-filters > button { flex:1 1 auto; }
+  .selected-market > button { display:block; margin:1rem 0 0; }
+}
+.market-directory select, .directory-listings .browse-controls select {
+  appearance:none;
+  padding-inline-end:2rem;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),
+    linear-gradient(135deg,var(--ink) 50%,transparent 50%);
+  background-position:right 17px center,right 12px center;
+  background-size:5px 5px;
+  background-repeat:no-repeat;
+}

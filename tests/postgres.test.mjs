@@ -400,7 +400,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.ok((await marketPage.text()).includes('href="' + publicPath + '"'));
       assert.ok((await (await discover('/')).text()).includes('href="/markets/business-materials"'));
       const sitemap = await discover('/sitemap.xml');
-      assert.ok((await sitemap.text()).includes(origin + publicPath));
+      const publicUrls = await sitemap.text();
+      assert.ok(publicUrls.includes(origin + publicPath));
+      assert.ok(publicUrls.includes(origin + '/vendors/' + card.vendor_id));
       const privatePage = await discover('/?thread=' + randomUUID());
       assert.equal(privatePage.headers.get('x-robots-tag'), 'noindex');
       assert.doesNotMatch(await privatePage.text(), /Workshop lathe|rel="canonical"/);
@@ -415,7 +417,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const paused = (await seller('update-listing', update)).value;
       await anon('listing?id=' + listing.id, undefined, 404);
       assert.equal((await discover(publicPath)).status, 404);
-      assert.ok(!(await (await discover('/sitemap.xml')).text()).includes(publicPath));
+      const pausedUrls = await (await discover('/sitemap.xml')).text();
+      assert.ok(!pausedUrls.includes(publicPath));
+      assert.ok(!pausedUrls.includes('/vendors/' + card.vendor_id));
       await seller('update-listing', {...update, status: 'active'}, 409);
       listing = (await seller('update-listing', {...update, ...paused, status: 'active'})).value;
     });

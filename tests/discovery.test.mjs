@@ -5,7 +5,19 @@ import {canonicalOrigin, discovery} from '../lib/discovery.mjs';
 
 const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const listing = '10000000-1000-4000-8000-100000000001';
+const vendor = '10000000-1000-4000-8000-100000000002';
 const render = (path, sql) => discovery(sql, new URL(path, canonicalOrigin), () => template);
+
+test('the public homepage has one canonical URL and a branded large sharing card', async () => {
+  const result = await render('/?country=PT&city=Lisbon', async () => [{slug:'tools',name:'Tools'}]);
+  const markup = await result.text();
+  assert.equal(result.status, 200);
+  assert.match(markup, /rel="canonical" href="https:\/\/kioski\.bittrees\.org\/"/);
+  assert.match(markup, /property="og:image" content="https:\/\/kioski\.bittrees\.org\/social-preview\.png"/);
+  assert.match(markup, /property="og:image:width" content="1200"/);
+  assert.match(markup, /name="twitter:card" content="summary_large_image"/);
+  assert.match(markup, /rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
+});
 
 test('seller-supplied text stays inert in the public document and structured data', async () => {
   const title = 'Desk </script><svg onload="alert(1)"> & $&';
@@ -19,29 +31,32 @@ test('seller-supplied text stays inert in the public document and structured dat
   assert.ok(markup.includes('&amp; $&amp;'));
   assert.doesNotMatch(markup, /<svg|<\/script><svg/);
   assert.equal(JSON.parse(markup.match(/application\/ld\+json">(.*?)<\/script>/)[1]).name, title);
+  assert.match(markup, /"@type":"BreadcrumbList"/);
 });
 
 test('large catalogs publish a sitemap index and bounded child documents', async () => {
   const sql = async (query, ...parameters) => {
-    if (query[0].includes('count(*)')) return [{markets:'2',listings:'5001'}];
+    if (query[0].includes('count(*)')) return [{markets:'2',listings:'5001',vendors:'5001'}];
     assert.match(query[0], /l.status='active' AND NOT l.moderated AND m.approved/);
     assert.deepEqual(parameters, [5000,5000]);
-    return [{id:listing}];
+    return query[0].includes('DISTINCT a.vendor_id') ? [{vendor_id:vendor}] : [{id:listing}];
   };
   const index = await (await render('/sitemap.xml', sql)).text();
   assert.match(index, /<sitemapindex/);
-  for (const part of ['markets-1','listings-1','listings-2']) assert.ok(index.includes('/sitemaps/' + part + '.xml'));
+  for (const part of ['markets-1','listings-1','listings-2','vendors-1','vendors-2']) assert.ok(index.includes('/sitemaps/' + part + '.xml'));
   const page = await (await render('/sitemaps/listings-2.xml', sql)).text();
   assert.ok(page.includes(canonicalOrigin + '/listings/' + listing));
+  const vendors = await (await render('/sitemaps/vendors-2.xml', sql)).text();
+  assert.ok(vendors.includes(canonicalOrigin + '/vendors/' + vendor));
 });
 
 test('private entry points carry noindex without querying the catalog', async () => {
   const query = () => assert.fail('private route attempted to query the catalog');
-  for (const path of ['/?cart=1', '/?thread=' + listing, '/?seller=profile']) {
+  for (const path of ['/?saved=1', '/?cart=1', '/?thread=' + listing, '/?seller=profile', '/?settings=appearance', '/report']) {
     const result = await render(path, query);
     assert.equal(result.status, 200);
     assert.equal(result.headers.get('x-robots-tag'), 'noindex');
-    assert.doesNotMatch(await result.text(), /rel="canonical"|application\/ld\+json/);
+    assert.doesNotMatch(await result.text(), /rel="canonical"|application\/ld\+json|og:image/);
   }
 });
 

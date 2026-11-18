@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /api/
 Allow: /api/listing-photo?
+Allow: /api/vendor-photo?
 
 Sitemap: https://kioski.bittrees.org/sitemap.xml

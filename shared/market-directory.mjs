@@ -1,11 +1,10 @@
 export const marketGroups = Object.freeze({
   home: {label:'Home & living',categories:['home-garden','furniture','appliances','kitchen-dining','lighting','plants-seeds']},
   electronics: {label:'Electronics & media',categories:['electronics','computers','phones-tablets','cameras-audio','books-media','video-games-consoles']},
-  personal: {label:'Fashion & family',categories:['fashion-accessories','jewelry-watches','beauty-care','baby-kids','pet-supplies','luggage-travel']},
+  personal: {label:'Fashion & family',categories:['fashion-accessories','jewelry-watches','beauty-care','baby-kids','toys-games','pet-supplies','luggage-travel']},
   mobility: {label:'Sports & mobility',categories:['auto-parts','bikes-mobility','sports-outdoors']},
   creative: {label:'Art & collectibles',categories:['art-collectibles','handmade-goods','vintage-antiques','craft-supplies','sewing-textiles','music-instruments','vinyl-records']},
-  business: {label:'Business & materials',categories:['office-business','tools-diy','building-materials']},
-  other: {label:'Other markets',categories:[]}
+  business: {label:'Business & materials',categories:['office-business','tools-diy','building-materials']}
 });
 
 // ISO 3166-1 country codes are stored independently of the selected interface language.

@@ -143,10 +143,6 @@ function PhotoEditor({id,photos,onChange,enabled,onBusy,locked}) {
   </fieldset>;
 }
 
-const recentKey='kioski-last-listing-category';
-function rememberedCategory(){
-  try{return JSON.parse(sessionStorage.getItem(recentKey))||{};}catch{return {};}
-}
 
 function CurrencySelect({value,onChange}) {
   const {locale,t} = useLocale();
@@ -171,9 +167,8 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
     title:item.title||'',description:item.description||'',price:item.price||'',currency:item.currency||'EUR',
     condition:item.condition||'used',pickup_area:item.pickup_area||'',shipping:item.shipping||false,country:item.country||'',city:item.city||''
   }));
-  const recent=draft&&!item.market_id?rememberedCategory():{};
-  const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug,country:item.market_country,city:item.market_city}:recent.market||null);
-  const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:recent.category||null);
+  const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug,approved:item.market_approved,market_group:item.market_group,country:item.market_country,city:item.market_city}:null);
+  const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:null);
   const [photos,setPhotos]=useState(item.photos||[]);
   const [tags,setTags]=useState(item.tags||[]);
   const [preview,setPreview]=useState(false);
@@ -204,7 +199,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
   };
   const amount=fields.price.replace(',','.');
   const validAmount=priceUnits(amount,fields.currency)!==null;
-  const missing=!market||!category||fields.title.trim().length<2||fields.description.trim().length<2||!validAmount;
+  const missing=!market?.approved||!category||fields.title.trim().length<2||fields.description.trim().length<2||!validAmount;
   async function save(publish) {
     if(busy||uploading)return;
     if(publish&&missing){setNotice({error:true,text:'Add a market, category, title, description, and valid price.'});return;}
@@ -218,9 +213,6 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       }});
       setVersion(response.version);
       savedSnapshot.current=snapshot;
-      if(publish&&market&&category){
-        try{sessionStorage.setItem(recentKey,JSON.stringify({market,category}));}catch{/* Private browsing can disable storage. */}
-      }
       if(publish)onExit(draft?'Listing published.':'Changes saved.');
       else {setNotice({text:'Draft saved.'});onSave();}
     }catch(error){setNotice({error:true,text:error.message});}
@@ -358,7 +350,7 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
           <div className="inventory-summary">
             {item.cover?<ListingPhoto photo={item.cover}/>:<span className="photo-placeholder" aria-hidden="true"/>}
             <div className="inventory-title"><strong>{item.title||t('Untitled item')}</strong>
-              {item.market&&<span className="muted">{item.market}</span>}</div>
+              {item.market&&<span className="muted">{t(item.market)}</span>}</div>
           </div>
           <div className="inventory-status">
             <span className="inventory-state">{t(labels[item.status])}</span>

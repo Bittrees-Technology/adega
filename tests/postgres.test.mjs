@@ -97,6 +97,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     assert.match(dbTool('psql',[...db,'-f',deleteDraftMigration]),/already applied/);
     dbTool('psql',[...db,'-f','migrations/017_market_directory.sql']);
     assert.match(dbTool('psql',[...db,'-f','migrations/017_market_directory.sql']),/already applied/);
+    dbTool('psql',[...db,'-f','migrations/018_approved_markets.sql']);
+    assert.match(dbTool('psql',[...db,'-f','migrations/018_approved_markets.sql']),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -307,7 +309,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     let market, category, listing;
     const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
       price: '125.00', currency: 'EUR', condition: 'used'};
-    await t.test('seller accounts, independent markets, indexed browse and listing ownership', async () => {
+    await t.test('seller accounts, approved markets, indexed browse and listing ownership', async () => {
       assert.equal(Object.keys(categoryTemplates).length, 32);
       const legacy = (await anon('market?slug=legacy')).value;
       const legacyCategory = (await anon('categories?market=' + legacy.id)).value.items[0];
@@ -315,29 +317,28 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(categoryLabel(legacyCategory.name, legacyCategory.template_key, 'pt-PT'), 'Custom label');
       await seller('seller', {name: 'Tool Exchange'});
       await stranger('seller', {name: 'Another Shop'});
-      market = (await seller('markets', {slug: 'tools', name: 'Tools', description: 'Workshop and hand tools.'}, 201)).value;
-      assert.deepEqual((await seller('my-markets?id=' + market.id)).value.items, [market]);
-      assert.deepEqual((await stranger('my-markets?id=' + market.id)).value.items, []);
-      await anon('my-markets?id=' + market.id, undefined, 401);
-      assert.equal((await anon('market?slug=tools')).value.id, market.id);
-      assert.equal((await anon('markets?q=tools')).value.items[0].id, market.id);
-      await seller('markets', {slug: 'tools', name: 'Tools again', description: 'Workshop and hand tools.'}, 409);
-      await stranger('categories', {market: market.id, name: 'Owned category'}, 404);
-      await stranger('categories', {market: market.id, template: 'tools-diy'}, 404);
-      const custom = (await seller('categories', {market: market.id, name: 'Machines'}, 201)).value;
-      assert.equal(custom.template_key, null);
-      await seller('categories', {market: market.id, name: 'machines'}, 409);
-      await seller('categories', {market: market.id, template: 'unknown'}, 400);
-      category = (await seller('categories', {market: market.id, template: 'tools-diy'}, 201)).value;
-      assert.equal(category.name, 'Tools & DIY');
-      assert.equal(categoryLabel(category.name, category.template_key, 'pt-PT'), 'Ferramentas e Bricolage');
-      await seller('categories', {market: market.id, template: 'tools-diy'}, 409);
-      const another = (await stranger('markets', {slug: 'music', name: 'Music', description: 'Musical gear.'}, 201)).value;
-      const vinyl = (await stranger('categories', {market: another.id, template: 'vinyl-records'}, 201)).value;
-      assert.equal(vinyl.name, 'Vinyl Records');
-      assert.equal(categoryLabel(vinyl.name, vinyl.template_key, 'zh-CN'), '黑胶唱片');
-      assert.deepEqual((await anon('categories?market=' + another.id)).value.items.map(item => item.template_key),
-        ['vinyl-records']);
+      const approved=(await anon('markets')).value.items;
+      assert.equal((await pool.query('SELECT count(*)::int AS count FROM kioski.categories c JOIN kioski.markets m ON m.id=c.market_id WHERE m.approved')).rows[0].count,32);
+      assert.equal(approved.length,6);assert(approved.every(m=>m.approved&&m.market_group!=='other'));
+      market=approved.find(m=>m.market_group==='business');
+      assert.deepEqual((await seller('my-markets?id='+market.id)).value.items,[]);
+      assert.deepEqual((await stranger('my-markets?id='+market.id)).value.items,[]);
+      await anon('my-markets?id='+market.id,undefined,401);
+      assert.equal((await anon('market?slug=business-materials')).value.id,market.id);
+      assert.equal((await anon('markets?q=business')).value.items[0].id,market.id);
+      await seller('markets',{slug:'tools',name:'Tools',description:'Custom marketplace'},403);
+      await stranger('categories',{market:market.id,name:'Owned category'},403);
+      await seller('categories',{market:market.id,template:'tools-diy'},403);
+      await seller('update-market',{...market,name:'Changed'},403);
+      await assert.rejects(pool.query("UPDATE kioski.markets SET approved=true WHERE slug='legacy'"),{code:'42501'});
+      await assert.rejects(pool.query("INSERT INTO kioski.categories(market_id,name) VALUES ($1,'Unapproved')",[market.id]),{code:'42501'});
+      category=(await anon('categories?market='+market.id)).value.items.find(c=>c.template_key==='tools-diy');
+      assert.equal(category.name,'Tools & DIY');
+      assert.equal(categoryLabel(category.name,category.template_key,'pt-PT'),'Ferramentas e Bricolage');
+      const another=approved.find(m=>m.market_group==='creative');
+      const vinyl=(await anon('categories?market='+another.id)).value.items.find(c=>c.template_key==='vinyl-records');
+      assert.equal(categoryLabel(vinyl.name,vinyl.template_key,'zh-CN'),'黑胶唱片');
+      await seller('listings',{...details,market:legacy.id,category:legacyCategory.id},400);
       await seller('listings', {...details, market: another.id, category: category.id}, 400);
       await seller('listings', {...details, price: '5e2', market: market.id, category: category.id}, 400);
       listing = (await seller('listings', {...details, market: market.id, category: category.id, seller_id: randomUUID()}, 201)).value;
@@ -358,10 +359,10 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(product.offers.price, '125.00');
       assert.equal(product.offers.priceCurrency, 'EUR');
       assert.equal((await discover('/?listing=' + listing.id)).headers.get('location'), origin + publicPath);
-      assert.equal((await discover('/?market=tools')).headers.get('location'), origin + '/markets/tools');
-      const marketPage = await discover('/markets/tools');
+      assert.equal((await discover('/?market=business-materials')).headers.get('location'), origin + '/markets/business-materials');
+      const marketPage = await discover('/markets/business-materials');
       assert.ok((await marketPage.text()).includes('href="' + publicPath + '"'));
-      assert.ok((await (await discover('/')).text()).includes('href="/markets/tools"'));
+      assert.ok((await (await discover('/')).text()).includes('href="/markets/business-materials"'));
       const sitemap = await discover('/sitemap.xml');
       assert.ok((await sitemap.text()).includes(origin + publicPath));
       const privatePage = await discover('/?thread=' + randomUUID());
@@ -456,41 +457,28 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await anon('listing?id='+id,undefined,404);
     });
 
-    await t.test('market groups and locations preserve legacy data, ownership, and listing overrides',async()=>{
-      const c=client('192.0.2.45');
-      await signIn(c,wallet());
-      await c('seller',{name:'Location tester'});
+    await t.test('approved placement and listing locations preserve drafts and reject bypasses',async()=>{
+      const c=client('192.0.2.45');await signIn(c,wallet());await c('seller',{name:'Location tester'});
       const legacy=(await anon('market?slug=legacy')).value;
-      assert.equal(legacy.market_group,'other');
-      assert.equal(legacy.country,null);
-      let m=(await c('markets',{slug:'location-test',name:'Location test',description:'Location test market',
-        market_group:'home',country:'pt',city:'Lisboa'},201)).value;
-      assert.equal(m.country,'PT');
-      const cat=(await c('categories',{market:m.id,template:'furniture'},201)).value;
-      let item=(await c('listings',{...details,market:m.id,category:cat.id},201)).value;
+      assert.equal(legacy.approved,false);assert.equal(legacy.market_group,'other');
+      const m=(await anon('markets')).value.items.find(m=>m.market_group==='home');
+      const cat=(await anon('categories?market='+m.id)).value.items.find(c=>c.template_key==='furniture');
+      let item=(await c('listings',{...details,market:m.id,category:cat.id,country:'pt',city:'Lisboa'},201)).value;
       assert.equal((await anon('listing?id='+item.id)).value.city,'Lisboa');
-      assert.deepEqual((await anon('markets?country=pt&city=lisboa&group=home')).value.items.map(row=>row.id),[m.id]);
       assert.deepEqual((await anon('listings?country=PT&city=LISBOA&group=home&template=furniture')).value.items.map(row=>row.id),[item.id]);
-      assert.deepEqual((await anon('listings?country=GB')).value.items,[]);
-      await stranger('update-market',{...m,name:'Hijack'},409);
-      m=(await c('update-market',{...m,city:'Porto'})).value;
-      assert.equal((await anon('listing?id='+item.id)).value.city,'Porto');
-      await c('update-market',{...m,version:m.version-1},409);
+      await c('update-market',{...m,city:'Porto'},403);
       item=(await c('update-listing',{...details,...item,market:m.id,category:cat.id,country:'US',city:'New York'})).value;
-      assert.equal((await anon('listing?id='+item.id)).value.country,'US');
-      assert.deepEqual((await anon('listings?country=PT&city=Porto')).value.items,[]);
+      assert.deepEqual((await anon('listings?country=PT&city=Lisboa')).value.items,[]);
       assert.deepEqual((await anon('listings?country=US&city=new%20york')).value.items.map(row=>row.id),[item.id]);
-      await anon('markets?country=ZZ',undefined,400);
-      await anon('listings?city=Lisboa',undefined,400);
-      await anon('markets?group=unknown',undefined,400);
-      await c('save-draft',{id:randomUUID(),version:1,country:'US',city:'x'.repeat(101)},400);
+      await anon('markets?country=ZZ',undefined,400);await anon('listings?city=Lisboa',undefined,400);
+      await anon('markets?group=other',undefined,400);
       const draft=(await c('create-draft',{id:randomUUID()},201)).value;
+      await c('save-draft',{...draft,market:legacy.id},400);
       const saved=(await c('save-draft',{...draft,country:'JP',city:'京都市'})).value;
       assert.equal((await c('my-listing?id='+draft.id)).value.city,'京都市');
-      const published=(await c('publish-draft',{...details,...saved,market:m.id,category:cat.id,country:'',city:''})).value;
-      assert.equal((await anon('listing?id='+draft.id)).value.city,'Porto');
-      await c('listing-state',{...published,action:'archive'});
-      await c('listing-state',{...item,action:'archive'});
+      const published=(await c('publish-draft',{...details,...saved,market:m.id,category:cat.id,country:'JP',city:'京都市'})).value;
+      assert.equal((await anon('listing?id='+draft.id)).value.city,'京都市');
+      await c('listing-state',{...published,action:'archive'});await c('listing-state',{...item,action:'archive'});
     });
 
     await t.test('only the seller can delete an unpublished draft and its private photos', async () => {

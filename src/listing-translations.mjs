@@ -1,5 +1,11 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "Market": ["Mercado", "Mercado", "Marché", "Markt", "市场"],
+  "Location filter active": ["Filtro de localização ativo", "Filtro de ubicación activo", "Filtre de lieu actif", "Standortfilter aktiv", "地点筛选已启用"],
+  "Choose an approved market": ["Escolha um mercado aprovado", "Elige un mercado aprobado", "Choisissez un marché approuvé", "Einen freigegebenen Markt wählen", "选择已批准的市场"],
+  "Choose an approved market to publish this listing.": ["Escolha um mercado aprovado para publicar este anúncio.", "Elige un mercado aprobado para publicar este anuncio.", "Choisissez un marché approuvé pour publier cette annonce.", "Wählen Sie einen freigegebenen Markt, um dieses Angebot zu veröffentlichen.", "请选择已批准的市场以发布此商品。"],
+  "Markets and categories are managed by Kioski.": ["Os mercados e as categorias são geridos pelo Kioski.", "Kioski gestiona los mercados y las categorías.", "Les marchés et catégories sont gérés par Kioski.", "Märkte und Kategorien werden von Kioski verwaltet.", "市场和分类由 Kioski 管理。"],
+  "Change location": ["Alterar localização", "Cambiar ubicación", "Modifier le lieu", "Standort ändern", "更改地点"],
   "No matching markets in this group.": ["Nenhum mercado correspondente neste grupo.", "No hay mercados coincidentes en este grupo.", "Aucun marché correspondant dans ce groupe.", "Keine passenden Märkte in dieser Gruppe.", "此分组中没有符合条件的市场。"],
   "Any city": ["Qualquer cidade", "Cualquier ciudad", "Toutes les villes", "Alle Städte", "所有城市"],
   "Choose a country first": ["Escolha primeiro um país", "Elige primero un país", "Choisissez d’abord un pays", "Zuerst ein Land wählen", "请先选择国家或地区"],

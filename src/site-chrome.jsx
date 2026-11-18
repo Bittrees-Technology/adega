@@ -1,10 +1,11 @@
 import React,{useEffect,useRef} from 'react';
+import {LocationMenu} from './location-menu.jsx';
 import {LanguageOptions,useLocale} from './locale.jsx';
 import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
 import {vendorPath} from '../shared/public-routes.mjs';
 
-export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
+export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation}) {
   const {locale,t} = useLocale();
   const tools = useRef(null);
   function closeMenu(focus = false) {
@@ -39,6 +40,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut}) {
           closeMenu(true);
         }
       }}>
+        <LocationMenu place={place} onChange={onLocation} close={closeMenu}/>
         <details className="header-menu" name="header-menu">
           <summary>{t('Language')}</summary>
           <div className="header-menu-content language-options">

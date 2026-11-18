@@ -24,7 +24,7 @@ test('seller-supplied text stays inert in the public document and structured dat
 test('large catalogs publish a sitemap index and bounded child documents', async () => {
   const sql = async (query, ...parameters) => {
     if (query[0].includes('count(*)')) return [{markets:'2',listings:'5001'}];
-    assert.match(query[0], /status='active' AND NOT moderated/);
+    assert.match(query[0], /l.status='active' AND NOT l.moderated AND m.approved/);
     assert.deepEqual(parameters, [5000,5000]);
     return [{id:listing}];
   };

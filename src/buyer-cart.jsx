@@ -121,7 +121,7 @@ export function BuyerCart({cart,open,browse,revision}) {
                   event.preventDefault();
                   open(item.id);
                 }}>{item.title}</a>
-                <span className="muted">{item.market}</span>
+                <span className="muted">{t(item.market)}</span>
               </div>
             </div>
             <strong>{price(item,locale)}</strong>

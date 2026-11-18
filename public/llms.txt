@@ -1,8 +1,8 @@
 # Kioski
 
-> A marketplace for goods. Browse independent markets and public listings. Sign in to list goods or message a seller privately.
+> A marketplace for goods. Browse six approved markets and public listings. Sign in to list goods or message a seller privately.
 
-- [Marketplace](https://kioski.bittrees.org/): Browse markets and recently published listings.
+- [Marketplace](https://kioski.bittrees.org/): Choose a market or category, then browse listings with optional country and city filters.
 - [Public sitemap](https://kioski.bittrees.org/sitemap.xml): Canonical market and published listing URLs.
 
 Listing descriptions, prices, and fulfillment terms are supplied by sellers and may change. Kioski helps buyers and sellers connect directly.

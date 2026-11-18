@@ -19,7 +19,7 @@ import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
 import {marketGroups} from '../shared/market-directory.mjs';
 import {LocationLabel} from './location-fields.jsx';
-import {readLocation} from './location-menu.jsx';
+import {readLocation,saveLocation} from './location-menu.jsx';
 import {MarketDirectory} from './market-directory.jsx';
 import './style.css';
 
@@ -384,6 +384,7 @@ function App() {
     window.scrollTo(0, 0);
   }
   function updateLocation(next){
+    saveLocation(next);
     setPlace(next);
     history.replaceState(history.state, '', withLocation(location.href, next));
   }

@@ -9,7 +9,7 @@ import {ListingContactOptions, SellerContactSettings} from './seller-contact.jsx
 import {ListingPhoto, ListingTags, ListingWorkspace} from './listing-workspace.jsx';
 import {FlagListing, ListingReports} from './listing-moderation.jsx';
 import {PublicReport, PublicReportQueue} from './public-reports.jsx';
-import {reportLink,reportPath} from '../shared/report-routes.mjs';
+import {moderationPath,reportLink,reportPath} from '../shared/report-routes.mjs';
 import {RoleManagement} from './role-management.jsx';
 import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
@@ -263,20 +263,57 @@ function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail})
   </section>;
 }
 
-function Inbox({thread, openThread, revision, changed}) {
+function Inbox({thread, folder, openThread, showFolder, revision, changed}) {
   const {locale, t} = useLocale();
   const [before, setBefore] = useState(null);
   const [messageId, setMessageId] = useState(() => crypto.randomUUID());
   const [reportMessage,setReportMessage] = useState(null);
+  const [folderBusy,setFolderBusy] = useState(false);
+  const [folderError,setFolderError] = useState('');
   const {result, error, status} = useResource(thread ? path('thread', {id: thread, before}) : null, revision);
+  async function moveChat(action) {
+    if (folderBusy || !result) return;
+    if (action==='delete' && !window.confirm(t('Delete your copy of this chat? The other person keeps theirs.'))) return;
+    setFolderBusy(true);
+    setFolderError('');
+    try {
+      await api('chat-folder',{data:{thread,action,...(action==='delete'&&{through:result.latest_sequence})}});
+      changed();
+      openThread(null);
+    } catch (failure) {
+      setFolderError(failure.message);
+    } finally {
+      setFolderBusy(false);
+    }
+  }
   return <section className="panel"><h1>{t('Inbox')}</h1>
     {!thread&&<ForwardingSettings/>}
-    {!thread ? <Paged route="inbox" revision={revision} empty="You have no conversations yet."
+    {!thread ? <>
+      <nav className="chat-folder-actions" aria-label={t('Chat folders')}>
+        <button type="button" aria-pressed={folder==='inbox'} onClick={()=>showFolder('inbox')}>{t('Inbox')}</button>
+        <button type="button" aria-pressed={folder==='archived'} onClick={()=>showFolder('archived')}>{t('Archived chats')}</button>
+      </nav>
+      <Paged key={folder} route="inbox" query={{folder}} revision={revision}
+      empty={folder==='archived'?'You have no archived chats.':'You have no conversations yet.'}
       render={items => <ul className="plain-list">{items.map(item => <li key={item.id}>
         <button type="button" onClick={() => openThread(item.id)}>{item.title}</button>
         <span className="muted">{t(item.buying ? 'Buying' : 'Selling')}</span>
-      </li>)}</ul>} /> : <>
-      <button type="button" onClick={() => openThread(null)}>{t('All conversations')}</button>
+      </li>)}</ul>} />
+    </> : <>
+      <div className="chat-folder-actions">
+        <button type="button" disabled={folderBusy} onClick={() => openThread(null)}>
+          {t(folder==='archived'?'Back to archived chats':'All conversations')}
+        </button>
+        {result&&<>
+          <button type="button" disabled={folderBusy} onClick={()=>void moveChat(result.archived?'restore':'archive')}>
+            {t(result.archived?'Move to inbox':'Archive chat')}
+          </button>
+          <button type="button" className="delete-chat" disabled={folderBusy} onClick={()=>void moveChat('delete')}>
+            {t('Delete chat')}
+          </button>
+        </>}
+      </div>
+      {folderError&&<p role="alert">{t(folderError)}</p>}
       {error && <p role="alert">{t(error)}</p>}
       {status===404 && <div className="subsection">
         <p>{t('If you received this conversation on another account, sign in with that account.')}</p>
@@ -328,10 +365,13 @@ function Moderation() {
 
 function routeView(query) {
   if (location.pathname === reportPath || location.pathname === reportPath + '/') return 'report';
+  if (location.pathname === moderationPath || location.pathname === moderationPath + '/') return 'moderate';
   if (location.pathname === privacyPath || location.pathname === privacyPath + '/') return 'privacy';
   if (location.pathname === termsPath || location.pathname === termsPath + '/') return 'terms';
-  return publicRoute(location).vendor ? 'vendor' : query.has('thread')?'inbox':(query.has('saved') || query.has('cart'))?'cart':query.has('seller')?'sell':query.get('settings')==='appearance'?'settings':'browse';
+  return publicRoute(location).vendor ? 'vendor' : query.has('thread')||query.has('inbox')?'inbox':(query.has('saved') || query.has('cart'))?'cart':query.has('seller')?'sell':query.get('settings')==='appearance'?'settings':'browse';
 }
+
+const chatFolder = query => query.get('inbox') === 'archived' ? 'archived' : 'inbox';
 
 function withLocation(target, place) {
   const url = new URL(target, location.origin);
@@ -350,6 +390,7 @@ function App() {
   const [listing, setListing] = useState(() => publicRoute(location).listing);
   const [browseRevision, resetBrowse] = useState(0);
   const [thread, setThread] = useState(() => new URLSearchParams(location.search).get('thread'));
+  const [folder, setFolder] = useState(() => chatFolder(new URLSearchParams(location.search)));
   const [revision, setRevision] = useState(0);
   const [sessionRevision, setSessionRevision] = useState(0);
   const [notice, setNotice] = useState('');
@@ -358,7 +399,8 @@ function App() {
   const signInView = ['sell','inbox','moderate','roles','sign-in'].includes(view);
   const {result: session, error} = useResource('session', sessionRevision, true);
   const account = session?.account;
-  const {result:roleAccess} = useResource(account && session.moderation ? 'roles/access' : null, sessionRevision);
+  const {result:roleAccess,error:roleError} = useResource(account && session.moderation ? 'roles/access' : null,
+    `${sessionRevision}:${view==='moderate'}`);
   const changed = () => setRevision(previous => previous + 1);
   const refresh = () => setSessionRevision(previous => previous + 1);
   useSharedSignIn(sessionRevision, session !== null);
@@ -373,6 +415,7 @@ function App() {
       setListing(publicRoute(location).listing);
       setVendor(publicRoute(location).vendor);
       setThread(query.get('thread'));
+      setFolder(chatFolder(query));
       setView(routeView(query));
       resetBrowse(value => value + 1);
     };
@@ -380,9 +423,17 @@ function App() {
     return () => window.removeEventListener('popstate', update);
   }, [place]);
 
-  function go(next, item = null, chat = false) {
-    let target = next==='vendor' ? vendorPath(item) : item ? (next==='inbox' ? '/?thread='+encodeURIComponent(item) : listingPath(item))+(chat?'#chat':'') :
-      next==='cart'? '/?saved=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' : '/';
+  function go(next, item = null, chat = false, nextFolder = null) {
+    let target;
+    if (next==='inbox') {
+      const selected = nextFolder ?? (view==='inbox'?folder:'inbox');
+      setFolder(selected);
+      target = path('/',{thread:item,inbox:selected==='archived'?'archived':item?null:'1'});
+    } else {
+      target = next==='vendor' ? vendorPath(item) : item ? listingPath(item)+(chat?'#chat':'') :
+        next==='cart'? '/?saved=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' :
+        next==='moderate' ? moderationPath : '/';
+    }
     target = withLocation(target, place);
     const fromResults = next === 'browse' && item && view === 'browse' && !listing;
     if (location.pathname + location.search + location.hash !== target) {
@@ -437,9 +488,10 @@ function App() {
       {view === 'sign-in' && account && <p>{t('You’re signed in.')} <button type="button" onClick={() => signInReturn==='vendor' ? go('vendor',vendor) : go('browse',listing)}>{t('Continue browsing')}</button></p>}
       {view === 'sell' && account && <Sell {...{account, revision, enabled:session.photos, ipfsPhotos:session.ipfsPhotos,
         canVerifyEmail:session.signIn.email, changed: () => {changed(); refresh();}}} />}
-      {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, openThread, revision, changed}} />}
+      {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, folder, openThread, revision, changed}}
+        showFolder={next=>go('inbox',null,false,next)} />}
       {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation /> :
-        <p role="status">{t('Kioski catalog authority required')}</p>)}
+        <p role="status">{t(session.moderation && !roleAccess && !roleError ? 'Checking your account…' : 'Kioski catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
     </main>
     <SiteFooter homeHref={homeHref} appearanceHref={path('/', {settings:'appearance', ...place})}/>

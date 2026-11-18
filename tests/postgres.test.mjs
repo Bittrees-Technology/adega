@@ -112,6 +112,9 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const publicReportsMigration = 'migrations/022_public_reports.sql';
     dbTool('psql', [...db, '-f', publicReportsMigration]);
     assert.match(dbTool('psql', [...db, '-f', publicReportsMigration]), /already applied/);
+    const chatInboxMigration = 'migrations/023_chat_inbox.sql';
+    dbTool('psql', [...db, '-f', chatInboxMigration]);
+    assert.match(dbTool('psql', [...db, '-f', chatInboxMigration]), /already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -745,6 +748,48 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       authority = 'absent';
       assert.equal((await stranger('roles/access')).value.moderation, false);
       await stranger('roles/change', {role:'admin',...change}, 403);
+    });
+
+    await t.test('archiving and deleting only change the participant’s own inbox', async () => {
+      const shopper = client('192.0.2.99');
+      await signIn(shopper, wallet());
+      const original = 'Is this item available for pickup?';
+      const {value:{thread_id:thread}} = await shopper('contact', {listing:listing.id,message:original,messageId:randomUUID()}, 201);
+      const action = {thread,action:'archive'};
+      const route = 'thread?id=' + thread;
+      const find = async (client,folder='inbox') =>
+        (await client('inbox?folder=' + folder)).value.items.find(item => item.id===thread);
+      await anon('chat-folder', action, 401);
+      await stranger('chat-folder', action, 404);
+      assert.ok(await find(shopper));
+      await shopper('chat-folder', action);
+      assert.equal(await find(shopper), undefined);
+      assert.ok(await find(shopper,'archived'));
+      assert.ok(await find(seller));
+      assert.equal((await shopper(route)).value.archived, true);
+      assert.equal((await seller(route)).value.archived, false);
+      await shopper('chat-folder', {thread,action:'restore'});
+      assert.ok(await find(shopper));
+      assert.equal(await find(shopper,'archived'), undefined);
+      const {value:before} = await shopper(route);
+      const deletion = {thread,action:'delete',through:before.latest_sequence};
+      await shopper('chat-folder', deletion);
+      assert.equal(await find(shopper), undefined);
+      assert.equal(await find(shopper,'archived'), undefined);
+      await shopper(route, undefined, 404);
+      await shopper('reply', {thread,message:'Hidden chat reply',messageId:randomUUID()}, 404);
+      assert.deepEqual((await seller(route)).value.items.map(item => item.body), [original]);
+      const newReply = 'Yes, I can meet this weekend.';
+      await seller('reply', {thread,message:newReply,messageId:randomUUID()}, 201);
+      await shopper('chat-folder', deletion);
+      assert.ok(await find(shopper));
+      assert.deepEqual((await shopper(route)).value.items.map(item => item.body), [newReply]);
+      await shopper('chat-folder', action);
+      await shopper('chat-folder', deletion);
+      assert.ok(await find(shopper,'archived'));
+      await shopper('chat-folder', {thread,action:'restore'});
+      await shopper('reply', {thread,message:'Thanks, that works.',messageId:randomUUID()}, 201);
+      assert.equal((await seller(route)).value.items.length, 3);
     });
 
     await t.test('signed-in flags hide listings until an authorized moderator reviews them', async () => {

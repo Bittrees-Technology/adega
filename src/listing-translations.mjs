@@ -1,5 +1,21 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  'Chat folders': ['Pastas de conversas','Carpetas de chat','Dossiers de discussion','Chatordner','聊天文件夹'],
+  'Archived chats': ['Conversas arquivadas','Chats archivados','Discussions archivées','Archivierte Chats','已归档的聊天'],
+  'You have no archived chats.': ['Não tem conversas arquivadas.','No tienes chats archivados.','Vous n’avez aucune discussion archivée.','Du hast keine archivierten Chats.','你没有已归档的聊天。'],
+  'Back to archived chats': ['Voltar às conversas arquivadas','Volver a los chats archivados','Retour aux discussions archivées','Zurück zu archivierten Chats','返回已归档的聊天'],
+  'Move to inbox': ['Mover para a caixa de entrada','Mover a la bandeja de entrada','Déplacer vers la boîte de réception','In den Posteingang verschieben','移至收件箱'],
+  'Archive chat': ['Arquivar conversa','Archivar chat','Archiver la discussion','Chat archivieren','归档聊天'],
+  'Delete chat': ['Eliminar conversa','Eliminar chat','Supprimer la discussion','Chat löschen','删除聊天'],
+  'Delete your copy of this chat? The other person keeps theirs.': [
+    'Eliminar a sua cópia desta conversa? A outra pessoa mantém a sua cópia.',
+    '¿Eliminar tu copia de este chat? La otra persona conservará la suya.',
+    'Supprimer votre copie de cette discussion ? L’autre personne conservera la sienne.',
+    'Deine Kopie dieses Chats löschen? Die andere Person behält ihre Kopie.',
+    '删除你的聊天副本？对方会保留自己的副本。'
+  ],
+  'Choose a chat folder.': ['Escolha uma pasta de conversas.','Elige una carpeta de chat.','Choisissez un dossier de discussion.','Wähle einen Chatordner.','请选择聊天文件夹。'],
+  'Choose a chat action.': ['Escolha uma ação para a conversa.','Elige una acción para el chat.','Choisissez une action pour la discussion.','Wähle eine Aktion für den Chat.','请选择聊天操作。'],
   'Import CSV': ['Importar CSV','Importar CSV','Importer un CSV','CSV importieren','导入 CSV'],
   'Import listings from CSV': ['Importar anúncios de um CSV','Importar anuncios de un CSV','Importer des annonces depuis un CSV','Angebote aus einer CSV importieren','从 CSV 导入商品'],
   'Download CSV template': ['Descarregar modelo CSV','Descargar plantilla CSV','Télécharger le modèle CSV','CSV-Vorlage herunterladen','下载 CSV 模板'],

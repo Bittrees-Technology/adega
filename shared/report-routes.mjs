@@ -2,6 +2,7 @@ import {uuid} from './identifiers.mjs';
 import {listingPath,vendorPath} from './public-routes.mjs';
 
 export const reportPath = '/report';
+export const moderationPath = '/moderation';
 
 export function reportLink(kind, id) {
   return reportPath + '?' + new URLSearchParams({[kind]:id});

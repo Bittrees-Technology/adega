@@ -3,7 +3,7 @@ import {LocationMenu} from './location-menu.jsx';
 import {LanguageOptions,useLocale} from './locale.jsx';
 import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
-import {reportPath} from '../shared/report-routes.mjs';
+import {moderationPath,reportPath} from '../shared/report-routes.mjs';
 import {vendorPath} from '../shared/public-routes.mjs';
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation,homeHref}) {
@@ -56,7 +56,11 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
             {account.seller_name&&account.vendor_id&&<a href={vendorPath(account.vendor_id)}>{t('My seller profile')}</a>}
             <button type="button" onClick={()=>navigate('sell')}
               aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
-            {access?.moderation&&<button type="button" onClick={()=>navigate('moderate')}>{t('Moderation')}</button>}
+            {access?.moderation&&<a href={moderationPath} aria-current={view==='moderate'?'page':undefined} onClick={event=>{
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              navigate('moderate');
+            }}>{t('Moderation')}</a>}
             {access?.admin&&<button type="button" onClick={()=>navigate('roles')}>{t('Manage roles')}</button>}
             <button type="button" onClick={()=>navigate('settings')} aria-current={view==='settings'?'page':undefined}>{t('Settings')}</button>
             <button type="button" onClick={()=>{closeMenu(true);void signOut();}}>{t('Sign out')}</button>

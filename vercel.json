@@ -8,6 +8,7 @@
     {"source": "/", "destination": "/api/discovery"},
     {"source": "/privacy", "destination": "/api/discovery"},
     {"source": "/report", "destination": "/api/discovery"},
+    {"source": "/moderation", "destination": "/api/discovery"},
     {"source": "/terms", "destination": "/api/discovery"},
     {"source": "/markets/:slug", "destination": "/api/discovery"},
     {"source": "/vendors/:id", "destination": "/api/discovery"},

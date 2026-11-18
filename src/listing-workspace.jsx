@@ -5,6 +5,7 @@ import {ipfsPhotoUrl,photoMaxBytes,photoTypes,photoUrl} from '../shared/listing-
 import {listingPath} from '../shared/public-routes.mjs';
 import {currencyPrecision,fiatCurrencies,maxPriceInputLength,priceUnits} from '../shared/currencies.mjs';
 import {listingTagLabel,maxListingTags,maxTagLength,tagLocales} from '../shared/listing-tags.mjs';
+import {LocationFields,LocationLabel} from './location-fields.jsx';
 import {languages} from './translations.mjs';
 
 const states=['draft','active','paused','sold','archived'];
@@ -168,10 +169,10 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
   const [version,setVersion]=useState(item.version);
   const [fields,setFields]=useState(()=>({
     title:item.title||'',description:item.description||'',price:item.price||'',currency:item.currency||'EUR',
-    condition:item.condition||'used',pickup_area:item.pickup_area||'',shipping:item.shipping||false
+    condition:item.condition||'used',pickup_area:item.pickup_area||'',shipping:item.shipping||false,country:item.country||'',city:item.city||''
   }));
   const recent=draft&&!item.market_id?rememberedCategory():{};
-  const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug}:recent.market||null);
+  const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug,country:item.market_country,city:item.market_city}:recent.market||null);
   const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:recent.category||null);
   const [photos,setPhotos]=useState(item.photos||[]);
   const [tags,setTags]=useState(item.tags||[]);
@@ -249,6 +250,9 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
             value={fields.price} onChange={update} maxLength={maxPriceInputLength}/></label>
           <label>{t('Currency')}<CurrencySelect value={fields.currency} onChange={update}/></label>
         </div>
+        <LocationFields country={fields.country} city={fields.city} empty="Use market location"
+          onCountry={country=>setFields(previous=>({...previous,country,city:''}))}
+          onCity={city=>setFields(previous=>({...previous,city}))}/>
         <label>{t('Pickup area')}<input name="pickup_area" value={fields.pickup_area} onChange={update} maxLength={120}/></label>
         <label className="shipping-choice"><input type="checkbox" name="shipping" checked={fields.shipping} onChange={update}/>{t('Shipping available')}</label>
       </fieldset>
@@ -272,6 +276,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave})
       {validAmount&&<strong>{price({...fields,price:amount},locale)}</strong>}
       <p className="description">{fields.description}</p>
       <ListingTags tags={tags.filter(tag=>tag.label.trim())}/>
+      <LocationLabel country={fields.country||market?.country} city={fields.country?fields.city:market?.city}/>
       {fields.pickup_area&&<p>{t('Pickup area')} {fields.pickup_area}</p>}
       {fields.shipping&&<p>{t('Shipping available')}</p>}
     </aside>

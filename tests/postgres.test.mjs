@@ -95,6 +95,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const deleteDraftMigration = 'migrations/016_delete_listing_drafts.sql';
     dbTool('psql',[...db,'-f',deleteDraftMigration]);
     assert.match(dbTool('psql',[...db,'-f',deleteDraftMigration]),/already applied/);
+    dbTool('psql',[...db,'-f','migrations/017_market_directory.sql']);
+    assert.match(dbTool('psql',[...db,'-f','migrations/017_market_directory.sql']),/already applied/);
     dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
     const sql = async (strings, ...values) => {
@@ -452,6 +454,43 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(restored.status,'paused');
       await seller('listing-state',{...restored,action:'sold'});
       await anon('listing?id='+id,undefined,404);
+    });
+
+    await t.test('market groups and locations preserve legacy data, ownership, and listing overrides',async()=>{
+      const c=client('192.0.2.45');
+      await signIn(c,wallet());
+      await c('seller',{name:'Location tester'});
+      const legacy=(await anon('market?slug=legacy')).value;
+      assert.equal(legacy.market_group,'other');
+      assert.equal(legacy.country,null);
+      let m=(await c('markets',{slug:'location-test',name:'Location test',description:'Location test market',
+        market_group:'home',country:'pt',city:'Lisboa'},201)).value;
+      assert.equal(m.country,'PT');
+      const cat=(await c('categories',{market:m.id,template:'furniture'},201)).value;
+      let item=(await c('listings',{...details,market:m.id,category:cat.id},201)).value;
+      assert.equal((await anon('listing?id='+item.id)).value.city,'Lisboa');
+      assert.deepEqual((await anon('markets?country=pt&city=lisboa&group=home')).value.items.map(row=>row.id),[m.id]);
+      assert.deepEqual((await anon('listings?country=PT&city=LISBOA&group=home&template=furniture')).value.items.map(row=>row.id),[item.id]);
+      assert.deepEqual((await anon('listings?country=GB')).value.items,[]);
+      await stranger('update-market',{...m,name:'Hijack'},409);
+      m=(await c('update-market',{...m,city:'Porto'})).value;
+      assert.equal((await anon('listing?id='+item.id)).value.city,'Porto');
+      await c('update-market',{...m,version:m.version-1},409);
+      item=(await c('update-listing',{...details,...item,market:m.id,category:cat.id,country:'US',city:'New York'})).value;
+      assert.equal((await anon('listing?id='+item.id)).value.country,'US');
+      assert.deepEqual((await anon('listings?country=PT&city=Porto')).value.items,[]);
+      assert.deepEqual((await anon('listings?country=US&city=new%20york')).value.items.map(row=>row.id),[item.id]);
+      await anon('markets?country=ZZ',undefined,400);
+      await anon('listings?city=Lisboa',undefined,400);
+      await anon('markets?group=unknown',undefined,400);
+      await c('save-draft',{id:randomUUID(),version:1,country:'US',city:'x'.repeat(101)},400);
+      const draft=(await c('create-draft',{id:randomUUID()},201)).value;
+      const saved=(await c('save-draft',{...draft,country:'JP',city:'京都市'})).value;
+      assert.equal((await c('my-listing?id='+draft.id)).value.city,'京都市');
+      const published=(await c('publish-draft',{...details,...saved,market:m.id,category:cat.id,country:'',city:''})).value;
+      assert.equal((await anon('listing?id='+draft.id)).value.city,'Porto');
+      await c('listing-state',{...published,action:'archive'});
+      await c('listing-state',{...item,action:'archive'});
     });
 
     await t.test('only the seller can delete an unpublished draft and its private photos', async () => {

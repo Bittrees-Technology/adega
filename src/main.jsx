@@ -17,6 +17,9 @@ import {listingPath,marketPath,publicRoute,vendorPath} from '../shared/public-ro
 import {LegalPage} from './legal-page.jsx';
 import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
+import {marketGroups} from '../shared/market-directory.mjs';
+import {LocationFields,LocationLabel} from './location-fields.jsx';
+import {MarketDirectory} from './market-directory.jsx';
 import './style.css';
 
 function SignIn({methods, onSignIn}) {
@@ -86,7 +89,7 @@ function MarketPicker({market, select, owned = false, revision}) {
           empty={owned ? 'Create a market to add its first category.' : 'No markets match.'} render={items =>
             <ul className="market-list">{items.map(item => <li key={item.id}>
               <button type="button" onClick={() => select(item)}>{item.name}</button>
-              <span>{item.description}</span>
+              <span>{item.description}</span><LocationLabel country={item.country} city={item.city}/>
             </li>)}</ul>} />
       </>}
   </div>;
@@ -108,57 +111,82 @@ function Browse({open, revision, cart}) {
   const [picked, setPicked] = useState(null);
   const market = picked || selected.result;
   const [category, setCategory] = useState(null);
-  const [template, setTemplate] = useState('');
+  const [template, setTemplate] = useState(()=>new URLSearchParams(location.search).get('template')||'');
   const [search, setSearch] = useState('');
-  const directory = useRef(null);
-  useEffect(() => {
-    const narrow = matchMedia('(max-width: 650px)');
-    function resetDirectory() {
-      if (directory.current) directory.current.open = !narrow.matches;
-    }
-    resetDirectory();
-    narrow.addEventListener('change', resetDirectory);
-    return () => narrow.removeEventListener('change', resetDirectory);
-  }, []);
+  const initial=new URLSearchParams(location.search);
+  const [country,setCountry]=useState(()=>initial.get('country')||'');
+  const [city,setCity]=useState(()=>initial.get('city')||'');
+  const [place,setPlace]=useState(()=>({country:initial.get('country')||'',city:initial.get('city')||''}));
+  const [group,setGroup]=useState(()=>initial.get('group')||'');
+  const [marketSearch,setMarketSearch]=useState('');
+  const listingHeading=useRef(null);
+  function selectionUrl(value=template,locationFilter=place,marketValue=market,groupValue=group){
+    const query=new URLSearchParams();
+    if(locationFilter.country)query.set('country',locationFilter.country);
+    if(locationFilter.city)query.set('city',locationFilter.city);
+    if(value&&!marketValue)query.set('template',value);
+    if(groupValue)query.set('group',groupValue);
+    return (marketValue?marketPath(marketValue.slug):'/')+(query.size?'?'+query:'');
+  }
   function selectMarket(value) {
-    history.replaceState(null, '', value ? marketPath(value.slug) : '/');
-    setAddress(null);
-    setPicked(value);
-    setCategory(null);
-    setTemplate('');
-    if (value && directory.current && matchMedia('(max-width: 650px)').matches) {
-      directory.current.open = false;
-      directory.current.querySelector('summary')?.focus();
-    }
+    history.replaceState(null,'',selectionUrl('',place,value));
+    setAddress(null);setPicked(value);setCategory(null);setTemplate('');
+  }
+  function selectTemplate(value){
+    setAddress(null);setPicked(null);setCategory(null);setTemplate(value);
+    history.replaceState(null,'',selectionUrl(value,place,null)+'#listings');
+    listingHeading.current?.focus();
+    listingHeading.current?.scrollIntoView({block:'start'});
   }
   return <>
-    <section className="hero">
-      <div className="hero-content"><h1>{t('Find goods.')}<br />{' '}{t('Meet the seller.')}</h1>
-        <p>{t('Browse independent markets and talk directly with the people selling what you’re looking for.')}</p></div>
-      <div className="hero-note"><span>{t('Market directory')}</span><p>{t('Each market has its own categories. Browse them all or find a place to list your goods.')}</p></div>
-    </section>
-    <div className="browse">
-      <details className="directory" ref={directory}>
-        <summary>{t('Markets')}</summary>
-        {selected.error && <p role="alert">{t(selected.error)}</p>}
-        <MarketPicker market={market} select={selectMarket} revision={revision} />
+    <section className="market-directory">
+      <header className="directory-heading"><h1>{t('Markets')}</h1>
+        <a href="#listings">{t('Latest listings')}</a>
+      </header>
+      <details className="location-filter-panel" open={Boolean(place.country)}>
+        <summary>{t('Location')} <LocationLabel country={place.country} city={place.city}/></summary>
+      <form className="directory-filters" onSubmit={event=>{
+        event.preventDefault();
+        const next={country,city:city.trim()};
+        setPlace(next);
+        history.replaceState(null,'',selectionUrl(template,next));
+      }}>
+        <LocationFields {...{country,city}} onCountry={value=>{setCountry(value);setCity('');}} onCity={setCity}/>
+        <button type="submit">{t('Apply location')}</button>
+        {(place.country||place.city)&&<button type="button" onClick={()=>{
+          setCountry('');setCity('');setPlace({country:'',city:''});
+          history.replaceState(null,'',selectionUrl(template,{country:'',city:''}));
+        }}>{t('Clear location')}</button>}
+      </form>
       </details>
-      <section className="listings">
-        <h2>{category ? categoryLabel(category.name, category.template_key, locale) :
-          market?.name || categoryTemplates[template]?.[locale] || t('Latest listings')}</h2>
-        <div className="browse-controls">
-          <Search label={t('Search listings')} maxLength={120} onSearch={setSearch} />
-          {market ? <CategoryPicker market={market} category={category} select={setCategory} revision={revision} /> :
-            <label>{t('Goods categories')}
-              <select value={template} onChange={event=>setTemplate(event.target.value)}>
-                <option value="">{t('All categories')}</option>
-                {Object.entries(categoryTemplates).map(([key,labels])=>
-                  <option key={key} value={key}>{labels[locale]}</option>)}
-              </select>
-            </label>}
-        </div>
-        <Paged key={[market?.id, category?.id, template, search].join('/')} route="listings" revision={revision}
-          query={{market: market?.id, category: category?.id, template:market?null:template, q: search}}
+      {!market&&<div className="directory-tools">
+        <Search label={t('Find a market')} onSearch={setMarketSearch}/>
+        <label>{t('Market group')}<select aria-label={t('Market group')} value={group} onChange={event=>{setGroup(event.target.value);history.replaceState(null,'',selectionUrl(template,place,market,event.target.value));}}>
+          <option value="">{t('All groups')}</option>
+          {Object.entries(marketGroups).map(([key,value])=><option key={key} value={key}>{t(value.label)}</option>)}
+        </select></label>
+      </div>}
+      {selected.error&&<p role="alert">{t(selected.error)}</p>}
+      {market ? <div className="selected-market"><h2>{market.name}</h2><p>{market.description}</p>
+        <LocationLabel country={market.country} city={market.city}/>
+        <button type="button" onClick={()=>selectMarket(null)}>{t('All markets')}</button>
+      </div> : <MarketDirectory filters={{...place,group,q:marketSearch}} revision={revision}
+        categoryHref={value=>selectionUrl(value,place,null)+'#listings'}
+        {...{selectTemplate,selectMarket}}/>}
+    </section>
+    <section className="listings directory-listings" id="listings">
+      <h2 ref={listingHeading} tabIndex={-1}>{category ? categoryLabel(category.name, category.template_key, locale) :
+        market?.name || categoryTemplates[template]?.[locale] || t('Latest listings')}</h2>
+      <div className="browse-controls">
+        <Search label={t('Search listings')} maxLength={120} onSearch={setSearch}/>
+        {market ? <CategoryPicker market={market} category={category} select={setCategory} revision={revision}/> :
+          <label>{t('Goods categories')}<select value={template} onChange={event=>selectTemplate(event.target.value)}>
+            <option value="">{t('All categories')}</option>
+            {Object.entries(categoryTemplates).map(([key,labels])=><option key={key} value={key}>{labels[locale]}</option>)}
+          </select></label>}
+      </div>
+        <Paged key={[market?.id, category?.id, template, search,place.country,place.city,group].join('/')} route="listings" revision={revision}
+          query={{market: market?.id, category: category?.id, template:market?null:template, q: search,...place,group}}
           empty="No listings here yet." render={items => <ul className="listing-list">
             {items.map(item => <li key={item.id}><article>
               {item.cover && <ListingPhoto photo={item.cover} />}
@@ -170,11 +198,10 @@ function Browse({open, revision, cart}) {
               <p className="description">{item.description}</p>
               <ListingTags tags={item.tags}/>
               <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{t(item.condition)}</span></p>
-              <CartButton item={item} cart={cart}/>
+              <LocationLabel country={item.country} city={item.city}/><CartButton item={item} cart={cart}/>
             </article></li>)}
           </ul>} />
-      </section>
-    </div>
+    </section>
   </>;
 }
 
@@ -200,6 +227,7 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
     {item.photos?.length>0 && <div className="listing-gallery">{item.photos.map(photo=><ListingPhoto key={photo.id} photo={photo} size="detail"/>)}</div>}
     <p className="description">{item.description}</p>
     <ListingTags tags={item.tags}/>
+    <p><LocationLabel country={item.country} city={item.city}/></p>
     {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
     {item.shipping&&<p>{t('Shipping available')}</p>}
     <p>{t('Listed by')} <strong>{item.seller_name}</strong></p>
@@ -228,16 +256,24 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
   </article>;
 }
 
-function MarketForm({onSave}) {
+function MarketForm({onSave,item}) {
   const {t} = useLocale();
-  return <ActionForm button="Create market" complete="Market created." onSubmit={async (data, form) => {
-    const created = await api('markets', {data});
-    form.reset();
-    onSave(created);
-  }}>
-    <label>{t('Market name')}<input name="name" required minLength={2} maxLength={80} /></label>
-    <label>{t('Market address')}<input name="slug" required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t('vintage-tools')} /></label>
-    <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={500} rows={3} /></label>
+  const [country,setCountry]=useState(item?.country||'');
+  const [city,setCity]=useState(item?.city||'');
+  return <ActionForm button={item?'Save market':'Create market'} complete={item?'Market saved.':'Market created.'}
+    onSubmit={async (data,form)=>{
+      const created=await api(item?'update-market':'markets',{data:{...data,country,city,...(item&&{id:item.id,version:item.version})}});
+      if(!item){form.reset();setCountry('');setCity('');}
+      onSave(created);
+    }}>
+    <label>{t('Market name')}<input name="name" required minLength={2} maxLength={80} defaultValue={item?.name||''}/></label>
+    {!item&&<label>{t('Market address')}<input name="slug" required maxLength={48} pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder={t('vintage-tools')}/></label>}
+    <label>{t('Description')}<textarea name="description" required minLength={2} maxLength={500} rows={3} defaultValue={item?.description||''}/></label>
+    <label>{t('Market group')}<select aria-label={t('Market group')} name="market_group" defaultValue={item?.market_group||'other'}>
+      {Object.entries(marketGroups).map(([key,group])=><option key={key} value={key}>{t(group.label)}</option>)}
+    </select></label>
+    <LocationFields {...{country,city}} empty="No location" onCountry={value=>{setCountry(value);setCity('');}} onCity={setCity}/>
+    <p className="muted">{t('Location is optional and public. Listings use the market location unless a seller specifies another.')}</p>
   </ActionForm>;
 }
 
@@ -305,7 +341,12 @@ function Sell({account, revision, changed, enabled, ipfsPhotos, canVerifyEmail})
         </section>
         <section className="subsection"><h2>{t('Add a category to your market')}</h2>
           <MarketPicker market={ownedMarket} select={setOwnedMarket} owned revision={revision} />
-          {ownedMarket && <CategoryForm key={ownedMarket.id} market={ownedMarket.id} onSave={changed} />}
+          {ownedMarket && <>
+            <CategoryForm key={ownedMarket.id} market={ownedMarket.id} onSave={changed}/>
+            <details className="subsection"><summary>{t('Edit market')}</summary>
+              <MarketForm key={ownedMarket.id+'/'+ownedMarket.version} item={ownedMarket} onSave={value=>{setOwnedMarket(value);changed();}}/>
+            </details>
+          </>}
         </section>
       </>}
     </> : profile}

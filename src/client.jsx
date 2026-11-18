@@ -33,7 +33,7 @@ export function useResource(url, revision = 0, keep = false) {
   return {result, error: failure?.message || '', status: failure?.status};
 }
 
-export function Paged({route, query = {}, cursor = 'before', empty, render, revision = 0}) {
+export function Paged({route, query = {}, cursor = 'before', empty, render, revision = 0, renderEmpty = false}) {
   const {t} = useLocale();
   const [next, setNext] = useState(null);
   const [rows, setRows] = useState([]);
@@ -74,8 +74,8 @@ export function Paged({route, query = {}, cursor = 'before', empty, render, revi
   }
   return <>{error && <p role="alert" className="error">{t(error)}</p>}
     {!loaded && !error && <p role="status">{t('Loading…')}</p>}
-    {loaded && rows.length === 0 && <p className="muted">{t(empty)}</p>}
-    {rows.length > 0 && render(rows)}
+    {loaded && rows.length === 0 && !renderEmpty && <p className="muted">{t(empty)}</p>}
+    {(rows.length > 0 || (loaded && renderEmpty)) && render(rows)}
     {next && <button type="button" onClick={more} disabled={busy}>{t(busy ? 'Loading…' : 'Load more')}</button>}
   </>;
 }

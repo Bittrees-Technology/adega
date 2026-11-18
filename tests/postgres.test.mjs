@@ -161,7 +161,11 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         assert.equal(new URL(url).searchParams.get('pin'),'true');
         const files=options.body.getAll('file');
         pinned.push(files.map(file=>file.name));
-        for (const file of files) assert.equal((await sharp(Buffer.from(await file.arrayBuffer())).metadata()).format,'webp');
+        for (const file of files) {
+          const metadata=await sharp(Buffer.from(await file.arrayBuffer())).metadata();
+          assert.equal(metadata.format,'webp');
+          for (const field of ['exif','xmp','iptc','icc']) assert.equal(metadata[field],undefined,field);
+        }
         if (pinUnavailable) return new Response('',{status:503});
         return new Response(files.map(file=>JSON.stringify({Name:file.name,Hash:mockCid})).join('\n'));
       }
@@ -432,7 +436,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await anon('listing?id='+id,undefined,404);
       const saved=(await seller('save-draft',{...draft,title:'V',price:'',photos:[]})).value;
       const photoUrl='upload-listing-photo?listing='+id;
-      const file=await sharp({create:{width:2048,height:1024,channels:3,background:'#c0ffee'}}).jpeg().toBuffer();
+      const file=await sharp({create:{width:2048,height:1024,channels:3,background:'#c0ffee'}})
+        .withMetadata().withExifMerge({IFD0:{Make:'Test camera'}}).jpeg().toBuffer();
       const headers={'content-type':'application/octet-stream'};
       await anon(photoUrl,file,401,headers);
       await stranger(photoUrl,file,404,headers);

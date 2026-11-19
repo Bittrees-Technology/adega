@@ -17,8 +17,10 @@ import {SiteFooter,SiteHeader} from './site-chrome.jsx';
 import {Rating, Vendor, VendorPhotoSettings} from './vendor.jsx';
 import {listingPath,marketPath,publicRoute,vendorPath} from '../shared/public-routes.mjs';
 import {LegalPage} from './legal-page.jsx';
-import {privacyPath,privacyTitle} from '../shared/privacy.mjs';
-import {termsPath} from '../shared/terms.mjs';
+import {privacyIntro,privacyPath,privacyTitle} from '../shared/privacy.mjs';
+import {termsIntro,termsPath,termsTitle} from '../shared/terms.mjs';
+import {absolute,browseMetadata,listingMetadata} from '../shared/discovery-head.mjs';
+import {DiscoveryHead,useDiscoveryHead} from './discovery-head.jsx';
 import {marketGroups} from '../shared/market-directory.mjs';
 import {LocationLabel} from './location-fields.jsx';
 import {readLocation,saveLocation} from './location-menu.jsx';
@@ -111,6 +113,9 @@ function Browse({open,revision,cart,place,changeLocation}) {
   const selected=useResource(address?path('market',{slug:address}):null);
   const [picked,setPicked]=useState(null);
   const market = picked || (address ? selected.result : null);
+  useDiscoveryHead(address && !market?.approved ?
+    {title:selected.error || market ? 'Page unavailable | Kioski' : 'Kioski'} : browseMetadata(market),
+    address && !market && !selected.error ? marketPath(address) : undefined);
   const [category,setCategory]=useState(null);
   const [template,setTemplate]=useState(()=>{
     const key=new URLSearchParams(location.search).get('template');
@@ -179,6 +184,8 @@ function Browse({open,revision,cart,place,changeLocation}) {
 function Listing({listing, account, signIn, openThread, changed, cart, canFlag, openVendor}) {
   const {locale, t} = useLocale();
   const {result: item, error} = useResource(path('listing', {id: listing}));
+  useDiscoveryHead(item ? listingMetadata(item) : {title:error ? 'Page unavailable | Kioski' : 'Kioski'},
+    !item && !error ? listingPath(listing) : undefined);
   const [messageId] = useState(() => crypto.randomUUID());
   const [flagged, setFlagged] = useState(false);
   const chat = useRef(null);
@@ -469,6 +476,12 @@ function App() {
   }
   const homeHref = path('/', place);
   return <>
+    {view !== 'browse' && view !== 'vendor' && <DiscoveryHead metadata={{
+      terms:{title:termsTitle+' | Kioski',text:termsIntro,canonical:absolute(termsPath)},
+      privacy:{title:privacyTitle+' | Kioski',text:privacyIntro,canonical:absolute(privacyPath)},
+      report:{title:'Report a listing or seller | Kioski'},
+      moderate:{title:'Moderation | Kioski'}
+    }[view] || {title:'Kioski'}} />}
     <SiteHeader {...{view,account,go,signIn,signOut,place,homeHref}} onLocation={updateLocation} access={roleAccess} cartCount={cart.entries.length}/>
     <main>
       {notice && <p role="alert">{t(notice)}</p>}

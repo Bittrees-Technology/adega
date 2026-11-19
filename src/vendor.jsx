@@ -2,7 +2,9 @@ import React, {useState} from 'react';
 import {ActionForm, api, Paged, path, price, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {categoryLabel} from '../shared/category-templates.mjs';
-import {listingPath,vendorPhotoPath} from '../shared/public-routes.mjs';
+import {listingPath,vendorPath,vendorPhotoPath} from '../shared/public-routes.mjs';
+import {vendorMetadata} from '../shared/discovery-head.mjs';
+import {useDiscoveryHead} from './discovery-head.jsx';
 import {reportLink} from '../shared/report-routes.mjs';
 import {photoMaxBytes,photoTypes} from '../shared/listing-media.mjs';
 import {ListingPhoto} from './listing-workspace.jsx';
@@ -98,6 +100,8 @@ export function VendorPhotoSettings({photoId, changed}) {
 export function Vendor({id, account, signIn, cart, revision, openListing}) {
   const {locale, t} = useLocale();
   const {result: vendor, error} = useResource(path('vendor',{id}), revision);
+  useDiscoveryHead(vendor ? vendorMetadata(vendor) : {title:error ? 'Page unavailable | Kioski' : 'Kioski'},
+    !vendor && !error ? vendorPath(id) : undefined);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!vendor) return <p role="status">{t('Loading…')}</p>;
   return <article className="panel vendor-profile">

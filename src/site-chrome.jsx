@@ -41,12 +41,6 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
           <span className="header-wide-label">{t('Saved items')}</span><span className="header-short-label">{t('Saved')}</span>
           {cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
-        <a className="masthead-sell" aria-label={t('Sell wine')} href="/?seller=listings" onClick={event=>{
-          if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-          event.preventDefault();navigate('sell');
-        }} aria-current={view==='sell'?'page':undefined}>
-          <span className="header-wide-label">{t('Sell wine')}</span><span className="header-short-label">{t('Sell')}</span>
-        </a>
       </nav>
       <div className="header-tools" ref={tools} onKeyDown={event=>{
         if (event.key==='Escape' && event.target.closest('details[open]')) {
@@ -61,8 +55,11 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
             <button type="button" onClick={()=>navigate('inbox')}
               aria-current={view==='inbox'?'page':undefined}>{t('Inbox')}</button>
             {account.seller_name&&account.vendor_id&&<a href={vendorPath(account.vendor_id)}>{t('My seller profile')}</a>}
-            <button type="button" onClick={()=>navigate('sell')}
-              aria-current={view==='sell'?'page':undefined}>{t('Sell')}</button>
+            <a href="/?seller=listings" aria-current={view==='sell'?'page':undefined} onClick={event=>{
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+              event.preventDefault();
+              navigate('sell');
+            }}>{t('Sell wine')}</a>
             {access?.moderation&&<a href={moderationPath} aria-current={view==='moderate'?'page':undefined} onClick={event=>{
               if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
               event.preventDefault();

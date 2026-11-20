@@ -46,7 +46,7 @@ nav button:not(.primary) { border-color: transparent; }
 .primary-nav button, .header-tools > button, .header-menu > summary {
   min-height:2.5rem; padding:.45rem .65rem; white-space:nowrap;
 }
-.masthead button[aria-current="page"] {
+.masthead :is(button,a)[aria-current="page"] {
   text-decoration:underline; text-decoration-thickness:.12em; text-underline-offset:.3em;
 }
 .header-tools { grid-area:tools; display:flex; align-items:center; justify-content:end; gap:.25rem; min-width:0; }
@@ -355,7 +355,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .header-tools { position:relative; margin-inline-start:auto; gap:.15rem; }
   .masthead .wordmark { font-size:1.35rem; min-height:44px; }
   .masthead .wordmark img { width:20px; height:20px; }
-  .primary-nav button, .masthead .masthead-sell, .header-tools > button, .header-menu > summary {
+  .primary-nav button, .header-tools > button, .header-menu > summary {
     padding-inline:.4rem; font-size:.85rem;
   }
   .header-menu { position:static; }
@@ -492,13 +492,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 
 .wordmark, .footer-wordmark { font-family: Georgia, serif; letter-spacing:-.04em; }
 .wordmark { font-size:1.65rem; }
-.masthead-sell {
-  display:inline-flex; align-items:center; min-height:2.5rem; padding:.45rem .65rem;
-  color:var(--wine-ink); text-decoration:none; white-space:nowrap; border-radius:.45rem;
-}
-.masthead-sell:hover { background:var(--shade); }
-.masthead-sell[aria-current="page"] { text-decoration:underline; }
-
 .wine-catalog { margin-block-end:1.5rem; }
 .wine-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
 .wine-vintage .shipping-choice { margin-block-start:.25rem; font-size:.9rem; }
@@ -509,7 +502,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wine-summary { color:var(--wine-ink); font-size:.9rem; margin-block:.4rem; }
 .wine-summary:empty { display:none; }
 @media (max-width:36rem) {
-  .masthead-sell { min-height:44px; padding-inline:.45rem; }
   .wine-fields { grid-template-columns:1fr; }
 }
 

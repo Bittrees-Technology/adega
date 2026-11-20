@@ -1,5 +1,12 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "Browse settings": ["Opções de pesquisa", "Opciones de búsqueda", "Options de recherche", "Suchoptionen", "浏览设置"],
+  "Saved": ["Guardados", "Guardados", "Favoris", "Merkliste", "已保存"],
+  "Choose a country": ["Escolha um país", "Elige un país", "Choisissez un pays", "Wählen Sie ein Land", "选择国家"],
+  "Choose a country to see wines.": ["Escolha um país para ver os vinhos.", "Elige un país para ver los vinos.", "Choisissez un pays pour voir les vins.", "Wählen Sie ein Land, um Weine zu sehen.", "选择国家即可查看葡萄酒。"],
+  "All wine types": ["Todos os tipos de vinho", "Todos los tipos de vino", "Tous les types de vin", "Alle Weinarten", "全部葡萄酒类型"],
+  "Filter wines": ["Filtrar vinhos", "Filtrar vinos", "Filtrer les vins", "Weine filtern", "筛选葡萄酒"],
+
   "A world of wine": ["Um mundo de vinhos", "Un mundo de vinos", "Un monde de vins", "Eine Welt voller Wein", "世界葡萄酒市场"],
   "Discover bottles by country, region, grape and vintage. Connect directly with sellers.": ["Descubra vinhos por país, região, casta e colheita. Fale diretamente com os vendedores.", "Descubre vinos por país, región, uva y añada. Habla directamente con los vendedores.", "Découvrez des vins par pays, région, cépage et millésime. Contactez directement les vendeurs.", "Entdecken Sie Weine nach Land, Region, Rebsorte und Jahrgang. Kontaktieren Sie Anbieter direkt.", "按国家、产区、葡萄品种和年份探索葡萄酒，直接联系卖家。"],
   "Explore origins": ["Explorar origens", "Explorar orígenes", "Explorer les origines", "Herkunft entdecken", "探索产地"],

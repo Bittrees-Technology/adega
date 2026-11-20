@@ -1,6 +1,6 @@
 import React,{useEffect,useRef} from 'react';
 import {LocationMenu} from './location-menu.jsx';
-import {LanguageOptions,useLocale} from './locale.jsx';
+import {useLocale} from './locale.jsx';
 import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
 import {moderationPath,reportPath} from '../shared/report-routes.mjs';
@@ -36,13 +36,17 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
     <div className="masthead-inner">
       <a className="wordmark" id="site-top" href={homeHref} aria-label={t('Adega home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
-        <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
-          {t('Saved items')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
+        <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}
+          aria-label={t('Saved items')+(cartCount>0?' ('+new Intl.NumberFormat(locale).format(cartCount)+')':'')}>
+          <span className="header-wide-label">{t('Saved items')}</span><span className="header-short-label">{t('Saved')}</span>
+          {cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
-        <a className="masthead-sell" href="/?seller=listings" onClick={event=>{
+        <a className="masthead-sell" aria-label={t('Sell wine')} href="/?seller=listings" onClick={event=>{
           if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
           event.preventDefault();navigate('sell');
-        }} aria-current={view==='sell'?'page':undefined}>{t('Sell wine')}</a>
+        }} aria-current={view==='sell'?'page':undefined}>
+          <span className="header-wide-label">{t('Sell wine')}</span><span className="header-short-label">{t('Sell')}</span>
+        </a>
       </nav>
       <div className="header-tools" ref={tools} onKeyDown={event=>{
         if (event.key==='Escape' && event.target.closest('details[open]')) {
@@ -51,12 +55,6 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
         }
       }}>
         <LocationMenu place={place} onChange={onLocation} close={closeMenu}/>
-        <details className="header-menu" name="header-menu">
-          <summary>{t('Language')}</summary>
-          <div className="header-menu-content language-options">
-            <LanguageOptions onChange={()=>closeMenu(true)}/>
-          </div>
-        </details>
         {account ? <details className="header-menu" name="header-menu">
           <summary>{t('Account')}</summary>
           <div className="header-menu-content">

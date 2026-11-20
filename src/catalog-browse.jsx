@@ -14,7 +14,7 @@ import {LocationLabel} from './location-fields.jsx';
 
 const filterNames = ['template','origin_country','region','q','vintage','grape','sweetness','currency'];
 const emptyFilters = Object.fromEntries(filterNames.map(key=>[key,'']));
-const advancedFilters = ['vintage','grape','sweetness','currency'];
+const refinements = ['q','template','vintage','grape','sweetness','currency'];
 const currencies = [...fiatCurrencies.toSorted(), ...Object.keys(cryptoCurrencies)];
 
 function initialFilters() {
@@ -22,13 +22,9 @@ function initialFilters() {
   return Object.fromEntries(filterNames.map(key=>[key,params.get(key) || '']));
 }
 
-function CountryDirectory({directory,place,country}) {
+function CountryDirectory({directory,place}) {
   const {locale,t} = useLocale();
   if (!directory) return null;
-  const regions = directory.regions.filter(region=>region.origin_country===country);
-  if (country) return regions.length > 0 && <nav className="regional-links" aria-label={t('Wine regions')}>
-    <ul>{regions.map(region=><li key={region.slug}><a href={path(marketPath(region.slug),place)}>{region.name}</a></li>)}</ul>
-  </nav>;
   const featured = Object.keys(featuredWineRegions).filter(code=>directory.countries.includes(code));
   const remaining = directory.countries.filter(code=>!featured.includes(code))
     .toSorted((a,b)=>countryName(a,locale).localeCompare(countryName(b,locale),locale));
@@ -71,7 +67,7 @@ function WineCards({items,cart,place,open}) {
   </article></li>)}</ul>;
 }
 
-export function Browse({open,revision,cart,place,changeLocation}) {
+export function Browse({open,revision,cart,place,changeLocation,clearLocation}) {
   const {locale,t}=useLocale();
   const {market:marketSlug,wineCountry} = publicRoute(location);
   const marketRequest = useResource(marketSlug?path('market',{slug:marketSlug}):null);
@@ -82,16 +78,18 @@ export function Browse({open,revision,cart,place,changeLocation}) {
   const isHome = !marketSlug && !wineCountry;
   const [filters,setFilters] = useState(initialFilters);
   const [form,setForm] = useState(filters);
-  const country = wineCountry || market?.origin_country || filters.origin_country;
-  const regionOptions = regions.filter(region=>region.origin_country && (!country || region.origin_country===country));
-  const groups = country ? [country] : countries;
+  const chosenRegion = regions.find(region=>region.slug===filters.region);
+  const country = wineCountry || market?.origin_country || filters.origin_country || chosenRegion?.origin_country || '';
+  const regionOptions = regions.filter(region=>country && region.origin_country===country);
   const query = {...filters,...place,market:market?.id,region:marketSlug?'':filters.region,
     origin_country:marketSlug?'':wineCountry||filters.origin_country};
-  const active = filterNames.filter(key=>filters[key] && (key!=='origin_country' || isHome) && (key!=='region' || !marketSlug));
+  const active = filterNames.filter(key=>query[key]);
+  const hasFilters = Boolean(market?.approved || active.length || place.country);
+  const hasRemovableFilters = Boolean(
+    active.some(key=>key!=='origin_country'||!wineCountry) || place.country
+  );
   const labels = {
     template:categoryLabel(filters.template,filters.template,locale),
-    origin_country:countryCodes.includes(filters.origin_country)?countryName(filters.origin_country,locale):filters.origin_country,
-    region:regions.find(region=>region.slug===filters.region)?.name || filters.region,
     vintage:filters.vintage.toLowerCase()==='nv'?t('Non-vintage'):filters.vintage,
     sweetness:t(sweetnessLevels[filters.sweetness] || filters.sweetness),
     currency:currencySymbol(filters.currency)
@@ -112,7 +110,13 @@ export function Browse({open,revision,cart,place,changeLocation}) {
 
   function submit(event) {
     event.preventDefault();
-    update(Object.fromEntries(filterNames.map(key=>[key,form[key].trim()])));
+    update(Object.fromEntries(refinements.map(key=>[key,form[key].trim()])));
+  }
+
+  function clearFilters() {
+    update(emptyFilters);
+    if (place.country) clearLocation();
+
   }
 
   function textField(name,label,maxLength,placeholder) {
@@ -132,49 +136,40 @@ export function Browse({open,revision,cart,place,changeLocation}) {
       </div>
       <div className="world-intro-photo" aria-hidden="true"/>
     </section>}
-    {isHome && <CountryDirectory directory={directory.result} place={place}/>}
     {directory.error&&<p className="error" role="alert">{t(directory.error)}</p>}
     {!isHome && <header className="region-page-heading">
       <nav aria-label={t('Wine origins')}><a href={path('/',place)+'#origins'}>{t('All origins')}</a>
         {market?.origin_country&&<a href={path(wineCountryPath(market.origin_country),place)}>{countryName(market.origin_country,locale)}</a>}
       </nav>
       <h1>{invalidCountry ? t('Page unavailable') : wineCountry ? t('Wines from {country}').replace('{country}',countryName(wineCountry,locale)) : market?.name || t('Wine region')}</h1>
-      {wineCountry&&<CountryDirectory directory={directory.result} place={place} country={wineCountry}/>}
     </header>}
     <section className="wine-catalog world-catalog" id="listings" aria-label={t('Wine listings')}>
       {isHome&&<h2>{t('Explore wines')}</h2>}
       {marketRequest.error&&<p role="alert">{t(marketRequest.error)}</p>}
       {marketLoading&&<p role="status">{t('Loading…')}</p>}
       {(!marketSlug||market?.approved)&&!invalidCountry&&<>
-        <div className="wine-type-options" role="group" aria-label={t('Wine types')}>
-          <button type="button" aria-pressed={!filters.template} onClick={()=>update({template:''})}>{t('All wines')}</button>
-          {Object.keys(categoryTemplates).map(type=><button type="button" key={type} aria-pressed={filters.template===type}
-            onClick={()=>update({template:type})}>{categoryLabel(type,type,locale)}</button>)}
-        </div>
-        <form className="world-filters" onSubmit={submit} role="search" aria-label={t('Find wine')}>
-          <div className="world-filter-row" data-scope={marketSlug?'region':wineCountry?'country':'world'}>
-            {textField('q','Wine or producer',120,t('e.g. Barolo or Touriga Nacional'))}
-            {isHome&&<label>{t('Wine origin country')}<select value={filters.origin_country}
-              onChange={event=>update({origin_country:event.target.value,region:''})}>
-              <option value="">{t('All origins')}</option>
+        <div className="world-filters">
+          {!marketSlug&&<div className="world-filter-row">
+            {isHome&&<label>{t('Wine origin country')}<select value={country} disabled={!directory.result}
+              onChange={event=>update(event.target.value ? {origin_country:event.target.value,region:''} : emptyFilters)}>
+              <option value="">{t('Choose a country')}</option>
               {countries.map(code=><option key={code} value={code}>{countryName(code,locale)}</option>)}
             </select></label>}
-            {!marketSlug&&<label>{t('Wine region')}<select value={filters.region}
+            <label>{t('Wine region')}<select value={filters.region} disabled={!country||!directory.result}
               onChange={event=>update({region:event.target.value})}>
-              <option value="">{t('All wine regions')}</option>
-              {groups.map(code=>{
-                const options=regionOptions.filter(region=>region.origin_country===code);
-                return options.length>0&&<optgroup key={code} label={countryName(code,locale)}>
-                  {options.map(region=><option key={region.slug} value={region.slug}>{region.name}</option>)}
-                </optgroup>;
-              })}
-              <option value={openRegionSlug}>{t('Other regions')}</option>
-            </select></label>}
-            <button type="submit" className="primary">{t('Search wines')}</button>
-          </div>
-          <details className="advanced-wine-filters" open={advancedFilters.some(key=>filters[key]) || undefined}>
+              <option value="">{t(country?'All wine regions':'Choose a country first')}</option>
+              {regionOptions.map(region=><option key={region.slug} value={region.slug}>{region.name}</option>)}
+              {country&&<option value={openRegionSlug}>{t('Other regions')}</option>}
+            </select></label>
+          </div>}
+          {hasFilters&&<details className="advanced-wine-filters">
             <summary>{t('More filters')}</summary>
-            <div className="world-filter-row">
+            <form className="world-refinement-form" onSubmit={submit} role="search" aria-label={t('Filter wines')}>
+              {textField('q','Wine or producer',120,t('e.g. Barolo or Touriga Nacional'))}
+              <label>{t('Wine type')}<select value={form.template} onChange={event=>setForm({...form,template:event.target.value})}>
+                <option value="">{t('All wine types')}</option>
+                {Object.keys(categoryTemplates).map(type=><option key={type} value={type}>{categoryLabel(type,type,locale)}</option>)}
+              </select></label>
               {textField('vintage','Vintage year or NV',4,'2020')}
               {textField('grape','Grape variety',80,'')}
               <label>{t('Sweetness')}<select value={form.sweetness} onChange={event=>setForm({...form,sweetness:event.target.value})}>
@@ -185,27 +180,26 @@ export function Browse({open,revision,cart,place,changeLocation}) {
                 <option value="">{t('Any currency')}</option>
                 {currencies.map(code=><option key={code} value={code}>{currencySymbol(code)}</option>)}
               </select></label>
-              <button type="submit">{t('Apply filters')}</button>
-            </div>
-          </details>
-        </form>
-        {(active.length>0 || place.country)&&<div className="selected-wine-filters">
-          {active.map(key=><button type="button" key={key} aria-label={t('Remove filter {value}').replace('{value}',labels[key]??filters[key])}
-            onClick={()=>update({[key]:'',...(key==='origin_country'&&{region:''})})}>
-            {labels[key]??filters[key]} <span aria-hidden="true">×</span>
-          </button>)}
-          {active.length>1&&<button type="button" onClick={()=>update(emptyFilters)}>
-            {t('Clear filters')}</button>}
+              <button type="submit" className="primary">{t('Apply filters')}</button>
+            </form>
+          </details>}
+        </div>
+        {hasRemovableFilters&&<div className="selected-wine-filters">
+          {active.filter(key=>refinements.includes(key)).map(key=>
+            <button type="button" key={key} aria-label={t('Remove filter {value}').replace('{value}',labels[key]??filters[key])}
+              onClick={()=>update({[key]:''})}>
+              {labels[key]??filters[key]} <span aria-hidden="true">×</span>
+            </button>)}
           {place.country&&<button type="button" onClick={changeLocation}>{t('Seller location')}{' '}
             <LocationLabel {...place}/></button>}
+          <button type="button" onClick={clearFilters}>{t('Clear filters')}</button>
         </div>}
-        <Paged route="listings" revision={revision} query={query} renderEmpty render={items=>items.length ?
-          <WineCards {...{items,cart,place,open}}/> : <div className="wine-catalog-empty">
-            <h3>{t(active.length||place.country?'No wines match these filters.':'No wines listed here yet.')}</h3>
-            {active.length ? <button type="button" onClick={()=>update(emptyFilters)}>
-              {t('Clear filters')}</button> : <a href={path('/',{...place,seller:'listings'})}>{t('Sell wine')}</a>}
-          </div>}/>
+        {hasFilters ?
+          <Paged key={path('listings',query)} route="listings" revision={revision} query={query} renderEmpty render={items=>items.length ?
+            <WineCards {...{items,cart,place,open}}/> : <p className="wine-catalog-empty">{t('No wines match these filters.')}</p>}/> :
+          <p className="wine-catalog-empty" role="status">{t('Choose a country to see wines.')}</p>}
       </>}
     </section>
+    {isHome&&<CountryDirectory directory={directory.result} place={place}/>}
   </>;
 }

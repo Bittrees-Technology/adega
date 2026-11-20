@@ -390,7 +390,7 @@ function App() {
       {view === 'browse' && (listing ? <>
         <button className="back" type="button" onClick={() => history.state?.fromResults ? history.back() : go('browse')}>{t('Back to listings')}</button>
         <Listing key={listing} openVendor={id=>go('vendor',id)} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
-      </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} {...{place,changeLocation}} />)}
+      </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} {...{place,changeLocation}} clearLocation={()=>updateLocation({country:'',city:''})} />)}
       {(view==='terms'||view==='privacy')&&<LegalPage privacy={view==='privacy'}/>}
       {view==='vendor'&&vendor&&<Vendor key={vendor} id={vendor} openListing={id=>go('browse',id)} {...{account,signIn,cart,revision}} />}
       {view==='report'&&<PublicReport/>}

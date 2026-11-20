@@ -532,6 +532,9 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wordmark, .footer-wordmark { font-family: Georgia, serif; letter-spacing:-.04em; }
 .wordmark { font-size:1.65rem; }
 .wine-catalog { margin-block-end:1.5rem; }
+.origin-directory ul { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(11rem,100%),1fr));
+  padding:0; list-style:none; gap:.25rem 1rem; }
+.origin-directory li a { display:flex; align-items:center; min-height:44px; overflow-wrap:anywhere; }
 .wine-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
 .wine-composition { grid-column:1 / -1; min-width:0; display:grid; gap:.8rem; }
 .wine-composition .selected-wine-filters { margin:0; padding:0; list-style:none; }
@@ -607,6 +610,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .world-intro { grid-template-columns:1fr; }
   .world-intro h1 { font-size:clamp(1.375rem,10cqi,2.85rem); }
   .world-intro-photo { min-height:clamp(6rem,23vw,10.5rem); background-position:64% center; }
+  .world-intro-photo { background-image:url('/douro-valley-mobile.webp'); }
   .world-refinement-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:34rem) {

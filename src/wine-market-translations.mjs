@@ -1,6 +1,9 @@
 // Italian, Russian, and Romanian.
 export const wineMarketColumns = {it: 0, ru: 1, ro: 2};
 export const wineMarketTranslations = {
+  "Wine marketplace": ["Mercato del vino", "Винная площадка", "Piață de vinuri"],
+  "Browse wines by country, region, grape and vintage. List bottles and contact sellers directly on Adega.": ["Esplora i vini per paese, regione, vitigno e annata. Pubblica annunci e contatta direttamente i venditori su Adega.", "Ищите вина по стране, региону, сорту и году урожая. Размещайте объявления и связывайтесь с продавцами напрямую на Adega.", "Explorați vinuri după țară, regiune, soi și an de recoltă. Publicați anunțuri și contactați direct vânzătorii pe Adega."],
+  "Choose a wine-producing country to explore its regions.": ["Scegli un paese produttore di vino per esplorarne le regioni.", "Выберите винодельческую страну, чтобы увидеть её регионы.", "Alegeți o țară producătoare de vin pentru a-i explora regiunile."],
   "Wine, producer or grape": ["Vino, produttore o vitigno", "Вино, производитель или сорт винограда", "Vin, producător sau soi de struguri"],
   "Red grape varieties": ["Vitigni a bacca rossa", "Красные сорта винограда", "Soiuri de struguri roșii"],
   "White grape varieties": ["Vitigni a bacca bianca", "Белые сорта винограда", "Soiuri de struguri albi"],

@@ -15,7 +15,7 @@ import {BuyerCart, CartButton, useBuyerCart} from './buyer-cart.jsx';
 import {ForwardingSettings,SellerChatControls,SpamReports} from './chat-safety.jsx';
 import {SiteFooter,SiteHeader} from './site-chrome.jsx';
 import {Rating, Vendor, VendorPhotoSettings} from './vendor.jsx';
-import {listingPath,publicRoute,vendorPath} from '../shared/public-routes.mjs';
+import {homeLanguagePath,listingPath,originsPath,publicRoute,vendorPath} from '../shared/public-routes.mjs';
 import {LegalPage} from './legal-page.jsx';
 import {privacyIntro,privacyPath,privacyTitle} from '../shared/privacy.mjs';
 import {termsIntro,termsPath,termsTitle} from '../shared/terms.mjs';
@@ -26,7 +26,7 @@ import {LocationLabel} from './location-fields.jsx';
 import {readLocation,saveLocation} from './location-menu.jsx';
 import {wineSummary} from '../shared/wine.mjs';
 import {WineDetails} from './wine.jsx';
-import {Browse} from './catalog-browse.jsx';
+import {Browse,WineOrigins} from './catalog-browse.jsx';
 import {ListingPlacement} from './wine-origin.jsx';
 import {AppearanceSettings,useAppearance} from './appearance.jsx';
 import {AgentAccess} from './agent-access.jsx';
@@ -271,6 +271,7 @@ function Moderation() {
 }
 
 function routeView(query) {
+  if (location.pathname === originsPath) return 'origins';
   if (location.pathname === reportPath || location.pathname === reportPath + '/') return 'report';
   if (location.pathname === moderationPath || location.pathname === moderationPath + '/') return 'moderate';
   if (location.pathname === privacyPath || location.pathname === privacyPath + '/') return 'privacy';
@@ -291,7 +292,7 @@ function withLocation(target, place) {
 }
 
 function App() {
-  const {t} = useLocale();
+  const {locale,t} = useLocale();
   const [place,setPlace]=useState(readLocation);
   const [view, setView] = useState(() => routeView(new URLSearchParams(location.search)));
   const [vendor, setVendor] = useState(() => publicRoute(location).vendor);
@@ -340,7 +341,7 @@ function App() {
     } else {
       target = next==='vendor' ? vendorPath(item) : item ? listingPath(item)+(chat?'#chat':'') :
         next==='cart'? '/?saved=1' : next==='sell' ? '/?seller=listings' : next==='settings' ? '/?settings=appearance' :
-        next==='moderate' ? moderationPath : next==='agent-access' ? '/?settings=agent-access' : '/';
+        next==='moderate' ? moderationPath : next==='agent-access' ? '/?settings=agent-access' : homeLanguagePath(locale);
     }
     target = withLocation(target, place);
     const fromResults = next === 'browse' && item && view === 'browse' && !listing;
@@ -373,9 +374,9 @@ function App() {
     try {await api('auth/logout',{data:{}});go('browse');refresh();}
     catch(error) {setNotice(error.message);}
   }
-  const homeHref = path('/', place);
+  const homeHref = withLocation(homeLanguagePath(locale),place);
   return <>
-    {view !== 'browse' && view !== 'vendor' && <DiscoveryHead metadata={{
+    {view !== 'browse' && view !== 'vendor' && view !== 'origins' && <DiscoveryHead metadata={{
       terms:{title:t(termsTitle)+' | Adega',text:termsIntro,canonical:absolute(termsPath)},
       privacy:{title:t(privacyTitle)+' | Adega',text:privacyIntro,canonical:absolute(privacyPath)},
       report:{title:t('Report a listing or seller')+' | Adega'},
@@ -392,6 +393,7 @@ function App() {
         <Listing key={listing} openVendor={id=>go('vendor',id)} canFlag={session?.listingFlags} {...{listing, account, signIn, openThread, changed, cart}} />
       </> : <Browse key={browseRevision} open={id => go('browse', id)} revision={revision} cart={cart} {...{place,changeLocation}} clearLocation={()=>updateLocation({country:'',city:''})} />)}
       {(view==='terms'||view==='privacy')&&<LegalPage privacy={view==='privacy'}/>}
+      {view==='origins'&&<WineOrigins/>}
       {view==='vendor'&&vendor&&<Vendor key={vendor} id={vendor} openListing={id=>go('browse',id)} {...{account,signIn,cart,revision}} />}
       {view==='report'&&<PublicReport/>}
       {view==='settings'&&<AppearanceSettings {...{account,appearance}} ready={session!==null || Boolean(error)}/>}

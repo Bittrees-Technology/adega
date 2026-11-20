@@ -1,5 +1,8 @@
 // Portuguese, Spanish, French, German, and Simplified Chinese.
 export const listingTranslations = {
+  "Wine marketplace": ["Mercado de vinhos", "Mercado de vinos", "Place de marché du vin", "Marktplatz für Wein", "葡萄酒市场"],
+  "Browse wines by country, region, grape and vintage. List bottles and contact sellers directly on Adega.": ["Explore vinhos por país, região, casta e colheita. Anuncie garrafas e contacte os vendedores diretamente no Adega.", "Explora vinos por país, región, variedad y añada. Anuncia botellas y contacta directamente con los vendedores en Adega.", "Explorez les vins par pays, région, cépage et millésime. Publiez vos bouteilles et contactez les vendeurs directement sur Adega.", "Entdecken Sie Weine nach Land, Region, Rebsorte und Jahrgang. Bieten Sie Flaschen an und kontaktieren Sie Verkäufer direkt auf Adega.", "在 Adega 按国家、产区、葡萄品种和年份探索葡萄酒，发布葡萄酒商品并直接联系卖家。"],
+  "Choose a wine-producing country to explore its regions.": ["Escolha um país produtor de vinho para explorar as suas regiões.", "Elige un país productor de vino para explorar sus regiones.", "Choisissez un pays producteur de vin pour explorer ses régions.", "Wählen Sie ein Weinland aus, um seine Anbaugebiete zu entdecken.", "选择葡萄酒生产国，探索该国的葡萄酒产区。"],
   "Wine, producer or grape": ["Vinho, produtor ou casta", "Vino, productor o variedad", "Vin, producteur ou cépage", "Wein, Erzeuger oder Rebsorte", "葡萄酒、生产商或葡萄品种"],
   "Red grape varieties": ["Castas tintas", "Variedades de uva tinta", "Cépages rouges", "Rote Rebsorten", "红葡萄品种"],
   "White grape varieties": ["Castas brancas", "Variedades de uva blanca", "Cépages blancs", "Weiße Rebsorten", "白葡萄品种"],

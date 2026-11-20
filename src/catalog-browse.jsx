@@ -3,23 +3,37 @@ import {Paged, path, price, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
 import {countryCodes, countryName, openRegionSlug, wineOriginLabel} from '../shared/market-directory.mjs';
-import {listingPath, marketPath, publicRoute, wineCountryPath} from '../shared/public-routes.mjs';
+import {catalogFilters, homeLanguagePath, isFilteredCatalog, listingPath, marketPath, publicRoute, wineCountryPath} from '../shared/public-routes.mjs';
 import {bottleConditions, sweetnessLevels, wineSummary} from '../shared/wine.mjs';
 import {grapeVarieties,wineBlends} from '../shared/wine-varieties.mjs';
 import {BlendOptions,GrapeOptions} from './wine.jsx';
-import {browseMetadata, countryMetadata} from '../shared/discovery-head.mjs';
+import {browseMetadata, countryMetadata, originsMetadata} from '../shared/discovery-head.mjs';
 import {useDiscoveryHead} from './discovery-head.jsx';
 import {CartButton} from './buyer-cart.jsx';
 import {ListingPhoto, ListingTags} from './listing-workspace.jsx';
 import {LocationLabel} from './location-fields.jsx';
 
 const refinements = ['q','template','vintage','grape','variety','blend','sweetness'];
-const filterNames = ['origin_country','region',...refinements];
+const filterNames = catalogFilters;
 const emptyFilters = Object.fromEntries(filterNames.map(key=>[key,'']));
 
 function initialFilters() {
   const params = new URLSearchParams(location.search);
   return Object.fromEntries(filterNames.map(key=>[key,params.get(key) || '']));
+}
+
+export function WineOrigins() {
+  const {locale,t}=useLocale();
+  const directory=useResource('wine-regions');
+  const countries=(directory.result?.countries || []).toSorted((a,b)=>countryName(a,locale).localeCompare(countryName(b,locale),locale));
+  useDiscoveryHead(originsMetadata());
+  return <section className="panel origin-directory">
+    <h1>{t('Wine origins')}</h1>
+    <p>{t('Choose a wine-producing country to explore its regions.')}</p>
+    {directory.error ? <p role="alert">{t(directory.error)}</p> : directory.result ?
+      <ul>{countries.map(code=><li key={code}><a href={wineCountryPath(code)}>{countryName(code,locale)}</a></li>)}</ul> :
+      <p role="status">{t('Loading…')}</p>}
+  </section>;
 }
 
 function WineCards({items,cart,place,open}) {
@@ -71,15 +85,21 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
   const marketLoading = marketSlug && !market && !marketRequest.error;
   const invalidCountry = wineCountry && (!countryCodes.includes(wineCountry) ||
     (directory.result && !countries.includes(wineCountry)));
-  useDiscoveryHead(invalidCountry ? {title:'Page unavailable | Adega'} :
-    wineCountry ? countryMetadata(wineCountry) : marketSlug && !market?.approved ? {title:'Adega'} : browseMetadata(market),
+  const metadata=invalidCountry ? {title:t('Page unavailable') + ' | Adega'} :
+    wineCountry ? countryMetadata(wineCountry) : marketSlug && !market?.approved ? {title:'Adega'} : browseMetadata(market,locale,t);
+  useDiscoveryHead({...metadata,indexable:!isFilteredCatalog(location.search)},
     marketLoading ? marketPath(marketSlug) : undefined);
 
   function update(patch) {
     const next = {...filters,...patch};
     setFilters(next);
     setForm(previous=>({...previous,...patch}));
-    history.replaceState(history.state,'',path(location.pathname,{...place,...next})+location.hash);
+    const url = new URL(location.href);
+    for (const [key,value] of Object.entries({...place,...next})) {
+      if (value) url.searchParams.set(key,value);
+      else url.searchParams.delete(key);
+    }
+    history.replaceState(history.state,'',url);
   }
 
   function submit(event) {
@@ -108,7 +128,7 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
     </section>}
     {directory.error&&<p className="error" role="alert">{t(directory.error)}</p>}
     {!isHome && <header className="region-page-heading">
-      <nav aria-label={t('Wine origins')}><a href={path('/',place)+'#listings'}>{t('All origins')}</a>
+      <nav aria-label={t('Wine origins')}><a href={path('/',{...place,...(locale==='en'?{}:{lang:locale})})+'#listings'}>{t('All origins')}</a>
         {market?.origin_country&&<a href={path(wineCountryPath(market.origin_country),place)}>{countryName(market.origin_country,locale)}</a>}
       </nav>
       <h1>{invalidCountry ? t('Page unavailable') : wineCountry ? t('Wines from {country}').replace('{country}',countryName(wineCountry,locale)) : market?.name || t('Wine region')}</h1>

@@ -241,16 +241,28 @@ listing links redirect to their canonical paths.
 
 - `/robots.txt` advertises the sitemap and keeps API routes out of the crawl
   surface apart from public listing images.
-- `/sitemap.xml` includes markets and active, unmoderated listings. It switches
-  to a sitemap index as the catalog grows.
+- `/sitemap.xml` includes the nine localized homepages, the origins directory,
+  and active, unmoderated listings. Countries, regions, and seller profiles enter
+  the sitemap when at least one listing is publicly visible. Empty collections
+  remain browsable with `noindex`. The sitemap splits as the catalog grows.
 - `/llms.txt` describes the public marketplace and points to the same sitemap.
   Search and AI crawlers can also read the public HTML directly.
 
 Submit `https://adega.bittrees.org/sitemap.xml` through the verified Google
 Search Console property. Use URL Inspection to check the homepage and an active
 listing, then review indexing coverage and Core Web Vitals once Google has
-collected data. Listing titles and descriptions are seller-authored. The
-language selector translates the interface while these listings keep a single
-canonical URL.
+collected data. The homepage declares reciprocal `hreflang` links. Seller-written
+listings keep a single canonical URL. Campaign parameters can stay on the
+landing page while its canonical points to the clean homepage for that language.
+
+For paid promotion, apply the [Google Ads alcohol policy](https://support.google.com/adspolicy/answer/6012382)
+for the chosen markets and exclude users below the local purchase age. Use a
+marketplace landing page for brand or seller recruitment campaigns. Use live
+inventory for campaigns about buying wine. Adega listings offer seller contact
+and have no online checkout. Keep Merchant Center feeds and purchase conversion
+events out of the current classifieds workflow. Search Console measures organic
+performance. Paid attribution needs a separately configured, consent-aware
+measurement setup with an event that reflects the actual outcome, such as a
+completed seller signup or first buyer inquiry.
 
 Approved catalog: apply `migrations/018_approved_markets.sql` and `migrations/018_runtime_grants.sql` with the runtime role. The approved markets and categories are shared by all sellers; runtime catalog writes are revoked. Existing market/listing IDs and conversations are retained. Legacy drafts must select an approved market before saving or publishing. Header location filters apply to goods.

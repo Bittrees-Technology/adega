@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {canonicalOrigin, discovery} from '../lib/discovery.mjs';
+import {languages,translate} from '../src/translations.mjs';
+import {homeLanguagePath} from '../shared/public-routes.mjs';
 
 const template = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const listing = '10000000-1000-4000-8000-100000000001';
@@ -9,7 +11,7 @@ const vendor = '10000000-1000-4000-8000-100000000002';
 const render = (path, sql) => discovery(sql, new URL(path, canonicalOrigin), () => template);
 
 test('the public homepage has one canonical URL and a branded large sharing card', async () => {
-  const result = await render('/?country=PT&city=Lisbon', () => assert.fail('homepage queried the directory'));
+  const result = await render('/?utm_source=google&utm_medium=cpc', () => assert.fail('homepage queried the directory'));
   const markup = await result.text();
   assert.equal(result.status, 200);
   assert.match(markup, /rel="canonical" href="https:\/\/adega\.bittrees\.org\/"/);
@@ -17,6 +19,30 @@ test('the public homepage has one canonical URL and a branded large sharing card
   assert.match(markup, /property="og:image:width" content="1200"/);
   assert.match(markup, /name="twitter:card" content="summary_large_image"/);
   assert.match(markup, /rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
+  assert.match(markup, /name="google-site-verification"/);
+  assert.match(markup, /href="\/origins"/);
+});
+
+test('localized homepages have reciprocal alternates and campaign URLs canonicalize without noindex', async () => {
+  const noDatabase = () => assert.fail('homepage queried the database');
+  for (const locale of Object.keys(languages)) {
+    const path = homeLanguagePath(locale);
+    const result = await render(path + (locale==='en'?'?':'&') + 'utm_source=google', noDatabase);
+    const markup = await result.text();
+    assert.equal(result.headers.get('x-robots-tag'),null);
+    assert.ok(markup.includes('<html lang="'+locale+'">'));
+    assert.ok(markup.includes('<title>Adega | '+translate(locale,'Wine marketplace')+'</title>'));
+    assert.ok(markup.includes('rel="canonical" href="'+ canonicalOrigin + path +'"'));
+    for (const alternate of [...Object.keys(languages),'x-default']) {
+      assert.ok(markup.includes('rel="alternate" hreflang="'+alternate+'" href="'+canonicalOrigin+
+        homeLanguagePath(alternate==='x-default'?'en':alternate)+'"'));
+    }
+  }
+  const filtered = await render('/?lang=it&country=PT&variety=syrah&gclid=demo',noDatabase);
+  assert.equal(filtered.headers.get('x-robots-tag'),'noindex');
+  const markup = await filtered.text();
+  assert.match(markup,/canonical" href="https:\/\/adega\.bittrees\.org\/\?lang=it"/);
+  assert.doesNotMatch(markup,/hreflang=/);
 });
 
 test('seller-supplied text stays inert in the public document and structured data', async () => {
@@ -36,7 +62,7 @@ test('seller-supplied text stays inert in the public document and structured dat
 
 test('large catalogs publish a sitemap index and bounded child documents', async () => {
   const sql = async (query, ...parameters) => {
-    if (query[0].includes('count(*)')) return [{markets:'2',listings:'5001',vendors:'5001'}];
+    if (query[0].includes('count(*)')) return [{markets:'2',listings:'5001',vendors:'5001',countries:'1'}];
     assert.match(query[0], /l.status='active' AND NOT l.moderated AND m.approved/);
     assert.deepEqual(parameters, [5000,5000]);
     return query[0].includes('DISTINCT a.vendor_id') ? [{vendor_id:vendor}] : [{id:listing}];

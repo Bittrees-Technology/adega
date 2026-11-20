@@ -10,6 +10,7 @@
     {"source": "/report", "destination": "/api/discovery"},
     {"source": "/moderation", "destination": "/api/discovery"},
     {"source": "/terms", "destination": "/api/discovery"},
+    {"source": "/origins", "destination": "/api/discovery"},
     {"source": "/countries/:code", "destination": "/api/discovery"},
     {"source": "/markets/:slug", "destination": "/api/discovery"},
     {"source": "/vendors/:id", "destination": "/api/discovery"},

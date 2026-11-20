@@ -2,6 +2,7 @@ import {useLayoutEffect} from 'react';
 import {absolute, discoveryHead} from '../shared/discovery-head.mjs';
 
 const owned = 'title, link[rel="canonical"], meta[name="description"], meta[name="robots"], ' +
+  'link[rel="alternate"][hreflang], link[rel="preload"][href^="/douro-valley"], ' +
   'meta[property^="og:"], meta[name^="twitter:"], script[type="application/ld+json"]';
 
 export function useDiscoveryHead(metadata, pendingPath) {

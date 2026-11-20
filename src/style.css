@@ -529,7 +529,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .world-intro h1:lang(en) { white-space:nowrap; overflow-wrap:normal; }
 .world-intro p { margin:.55rem 0 0; color:var(--muted); max-width:38ch; }
 .world-intro-photo {
-  min-height:clamp(11.5rem,19vw,15rem); background:#735345 url('/wine-origins.webp') 65% 40% / cover;
+  min-height:clamp(11.5rem,19vw,15rem); background:#372330 url('/douro-valley.webp') 65% center / cover;
 }
 
 .world-catalog > h2, .region-page-heading h1 {
@@ -571,6 +571,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 @media(max-width:48rem) {
   .world-intro { grid-template-columns:1fr; }
   .world-intro h1 { font-size:clamp(1.75rem,8vw,2.85rem); font-size:min(12cqi,2.85rem); }
-  .world-intro-photo { min-height:clamp(6rem,23vw,10.5rem); background-position:64% 45%; }
+  .world-intro-photo { min-height:clamp(6rem,23vw,10.5rem); background-position:64% center; }
   .world-refinement-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }

@@ -6,13 +6,13 @@ arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
 Sellers can list prices in supported local or international currencies,
-Bitcoin, sats, or Ether. Buyers can filter by the listing currency. Cart
-totals are calculated separately for each denomination.
+Bitcoin, sats, or Ether. Cart totals are calculated separately for each
+denomination.
 
 The catalog includes 224 named regions in 38 countries. Each country and
 named region has a browse page. Buyers can search by producer or wine and
-filter by origin, type, vintage, grape, sweetness, and currency. Wine origin
-and seller location are independent.
+filter by origin, type, vintage, grape, and sweetness. Wine origin and
+seller location are independent.
 
 Publish with a producer and vintage year (or non-vintage). Choose the wine’s
 country and region, or choose **Other region** and enter a name. For CSV and

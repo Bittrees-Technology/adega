@@ -5,17 +5,15 @@ import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs
 import {countryCodes, countryName, openRegionSlug, wineOriginLabel} from '../shared/market-directory.mjs';
 import {listingPath, marketPath, publicRoute, wineCountryPath} from '../shared/public-routes.mjs';
 import {bottleConditions, sweetnessLevels, wineSummary} from '../shared/wine.mjs';
-import {fiatCurrencies, cryptoCurrencies, currencySymbol} from '../shared/currencies.mjs';
 import {browseMetadata, countryMetadata} from '../shared/discovery-head.mjs';
 import {useDiscoveryHead} from './discovery-head.jsx';
 import {CartButton} from './buyer-cart.jsx';
 import {ListingPhoto, ListingTags} from './listing-workspace.jsx';
 import {LocationLabel} from './location-fields.jsx';
 
-const filterNames = ['template','origin_country','region','q','vintage','grape','sweetness','currency'];
+const filterNames = ['template','origin_country','region','q','vintage','grape','sweetness'];
 const emptyFilters = Object.fromEntries(filterNames.map(key=>[key,'']));
-const refinements = ['q','template','vintage','grape','sweetness','currency'];
-const currencies = [...fiatCurrencies.toSorted(), ...Object.keys(cryptoCurrencies)];
+const refinements = ['q','template','vintage','grape','sweetness'];
 
 function initialFilters() {
   const params = new URLSearchParams(location.search);
@@ -64,8 +62,7 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
   const labels = {
     template:categoryLabel(filters.template,filters.template,locale),
     vintage:filters.vintage.toLowerCase()==='nv'?t('Non-vintage'):filters.vintage,
-    sweetness:t(sweetnessLevels[filters.sweetness] || filters.sweetness),
-    currency:currencySymbol(filters.currency)
+    sweetness:t(sweetnessLevels[filters.sweetness] || filters.sweetness)
   };
   const marketLoading = marketSlug && !market && !marketRequest.error;
   const invalidCountry = wineCountry && (!countryCodes.includes(wineCountry) ||
@@ -144,10 +141,6 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
               <label>{t('Sweetness')}<select value={form.sweetness} onChange={event=>setForm({...form,sweetness:event.target.value})}>
                 <option value="">{t('Any sweetness')}</option>
                 {Object.entries(sweetnessLevels).map(([key,label])=><option key={key} value={key}>{t(label)}</option>)}
-              </select></label>
-              <label>{t('Listing currency')}<select value={form.currency} onChange={event=>setForm({...form,currency:event.target.value})}>
-                <option value="">{t('Any currency')}</option>
-                {currencies.map(code=><option key={code} value={code}>{currencySymbol(code)}</option>)}
               </select></label>
               <button type="submit" className="primary">{t('Apply filters')}</button>
             </form>

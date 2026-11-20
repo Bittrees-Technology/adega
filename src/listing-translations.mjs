@@ -20,8 +20,6 @@ export const listingTranslations = {
   "Other region": ["Outra região", "Otra región", "Autre région", "Andere Region", "其他产区"],
   "Other regions": ["Outras regiões", "Otras regiones", "Autres régions", "Andere Regionen", "其他产区"],
   "More filters": ["Mais filtros", "Más filtros", "Plus de filtres", "Weitere Filter", "更多筛选项"],
-  "Listing currency": ["Moeda do anúncio", "Moneda del anuncio", "Devise de l’annonce", "Angebotswährung", "标价币种"],
-  "Any currency": ["Qualquer moeda", "Cualquier moneda", "Toutes les devises", "Alle Währungen", "不限币种"],
   "Apply filters": ["Aplicar filtros", "Aplicar filtros", "Appliquer les filtres", "Filter anwenden", "应用筛选"],
   "Clear filters": ["Limpar filtros", "Quitar filtros", "Effacer les filtres", "Filter zurücksetzen", "清除筛选"],
   "Remove filter {value}": ["Remover filtro {value}", "Quitar filtro {value}", "Supprimer le filtre {value}", "Filter {value} entfernen", "移除筛选项{value}"],

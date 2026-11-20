@@ -8,6 +8,8 @@ const template = readFileSync(new URL('../public/listing-template.csv', import.m
 test('the template opens as multiple wine listings and quoted item details remain intact', () => {
   const examples = parseListingCsv(template);
   assert.equal(examples[0].category, 'red');
+  assert.deepEqual(examples[0].varieties, ['touriga-nacional','touriga-franca']);
+  assert.equal(examples[0].blend, 'douro-red');
   assert.equal(examples[1].market, 'nz-marlborough');
   assert.equal(examples[1].currency, 'NZD');
   const [first, second] = parseListingCsv('title,description,price,currency,condition,shipping\r\n' +
@@ -18,6 +20,9 @@ test('the template opens as multiple wine listings and quoted item details remai
   const [localized] = parseListingCsv('\ufeff\r\ntitle;description;price;currency;condition\r\n椅子;木製椅子;25,50;EUR;used');
   assert.equal(localized.title, '椅子');
   assert.equal(localized.price, '25,50');
+  const [blend] = parseListingCsv('title,description,price,currency,varieties,blend\nWine,Red,25,EUR,Shiraz;Garnacha;Syrah,GSM');
+  assert.deepEqual(blend.varieties,['syrah','grenache']);
+  assert.equal(blend.blend,'gsm');
 });
 
 test('malformed files and an oversized row count are rejected before any review', () => {
@@ -27,4 +32,6 @@ test('malformed files and an oversized row count are rejected before any review'
   assert.throws(() => parseListingCsv(header + 'Desk,"missing a quote,1,EUR,new'), /quotation/);
   assert.throws(() => parseListingCsv(header + 'Desk,Black, steel,1,EUR,new'), /quotation/);
   assert.throws(() => parseListingCsv(header + 'Desk,Steel table,1,EUR,new\n'.repeat(31)), /30 wines/);
+  assert.throws(() => parseListingCsv('title,description,price,currency,varieties\nWine,Red,25,EUR,Unknown grape'), /valid grape varieties/);
+  assert.throws(() => parseListingCsv('title,description,price,currency,blend\nWine,Red,25,EUR,any'), /valid blend/);
 });

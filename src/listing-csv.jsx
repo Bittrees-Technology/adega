@@ -15,6 +15,7 @@ async function prepareItem(row, signal) {
     condition:Object.hasOwn(bottleConditions,condition) ? condition : '',
     wine:Object.fromEntries(Object.keys(wineFields).filter(key=>row[key]).map(key=>[key,key==='origin_country'?row[key].toUpperCase():row[key]])),
     shipping:/^(true|yes|1)$/i.test(row.shipping ?? '')};
+  if (row.varieties?.length) item.wine.varieties = row.varieties;
   if (!row.market || !/^[a-z0-9-]{1,48}$/i.test(row.market)) return item;
   try {
     const market = await api(path('market',{slug:row.market.toLowerCase()}),{signal});
@@ -99,6 +100,7 @@ export function ListingCsv({Editor, ListingPlacement, changed, onClose}) {
     {!rows.length ? <>
       <p>{t('Download the template, replace the example, and add up to 30 wines. Review and publish each item separately.')}</p>
       <p className="muted">{t('Use a region code and a wine type, or choose both when you review. Enter nv for non-vintage and a two-letter code for the seller’s country.')}</p>
+      <p className="muted">{t('Separate grape varieties with semicolons. Choose a blend during review or use its code from the template.')}</p>
       <a className="profile-link" href="/listing-template.csv" download="adega-listing-template.csv">{t('Download CSV template')}</a>
       <label>{t('Choose CSV file')}<input type="file" accept=".csv,text/csv" disabled={loading} onChange={load}/></label>
       {loading&&<p role="status">{t('Please wait…')}</p>}

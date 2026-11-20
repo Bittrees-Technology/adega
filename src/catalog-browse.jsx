@@ -5,15 +5,17 @@ import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs
 import {countryCodes, countryName, openRegionSlug, wineOriginLabel} from '../shared/market-directory.mjs';
 import {listingPath, marketPath, publicRoute, wineCountryPath} from '../shared/public-routes.mjs';
 import {bottleConditions, sweetnessLevels, wineSummary} from '../shared/wine.mjs';
+import {grapeVarieties,wineBlends} from '../shared/wine-varieties.mjs';
+import {BlendOptions,GrapeOptions} from './wine.jsx';
 import {browseMetadata, countryMetadata} from '../shared/discovery-head.mjs';
 import {useDiscoveryHead} from './discovery-head.jsx';
 import {CartButton} from './buyer-cart.jsx';
 import {ListingPhoto, ListingTags} from './listing-workspace.jsx';
 import {LocationLabel} from './location-fields.jsx';
 
-const filterNames = ['template','origin_country','region','q','vintage','grape','sweetness'];
+const refinements = ['q','template','vintage','grape','variety','blend','sweetness'];
+const filterNames = ['origin_country','region',...refinements];
 const emptyFilters = Object.fromEntries(filterNames.map(key=>[key,'']));
-const refinements = ['q','template','vintage','grape','sweetness'];
 
 function initialFilters() {
   const params = new URLSearchParams(location.search);
@@ -62,6 +64,8 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
   const labels = {
     template:categoryLabel(filters.template,filters.template,locale),
     vintage:filters.vintage.toLowerCase()==='nv'?t('Non-vintage'):filters.vintage,
+    variety:grapeVarieties[filters.variety]?.[0],
+    blend:t(filters.blend==='any'?'Blends only':wineBlends[filters.blend] || filters.blend),
     sweetness:t(sweetnessLevels[filters.sweetness] || filters.sweetness)
   };
   const marketLoading = marketSlug && !market && !marketRequest.error;
@@ -131,13 +135,23 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
           {hasFilters&&<details className="advanced-wine-filters">
             <summary>{t('More filters')}</summary>
             <form className="world-refinement-form" onSubmit={submit} role="search" aria-label={t('Filter wines')}>
-              {textField('q','Wine or producer',120,t('e.g. Barolo'))}
+              {textField('q','Wine, producer or grape',120,t('e.g. Barolo'))}
               <label>{t('Wine type')}<select value={form.template} onChange={event=>setForm({...form,template:event.target.value})}>
                 <option value="">{t('All wine types')}</option>
                 {Object.keys(categoryTemplates).map(type=><option key={type} value={type}>{categoryLabel(type,type,locale)}</option>)}
               </select></label>
               {textField('vintage','Vintage year or NV',4,'2020')}
-              {textField('grape','Grape variety',80,'')}
+              <label>{t('Grape variety')}<select name="variety" value={form.variety || (form.grape?'legacy':'')}
+                onChange={event=>setForm({...form,variety:event.target.value,grape:''})}>
+                <option value="">{t('All grape varieties')}</option>
+                {form.grape&&!form.variety&&<option value="legacy">{form.grape}</option>}
+                <GrapeOptions/>
+              </select></label>
+              <label>{t('Blend')}<select name="blend" value={form.blend} onChange={event=>setForm({...form,blend:event.target.value})}>
+                <option value="">{t('All wines')}</option>
+                <option value="any">{t('Blends only')}</option>
+                <BlendOptions/>
+              </select></label>
               <label>{t('Sweetness')}<select value={form.sweetness} onChange={event=>setForm({...form,sweetness:event.target.value})}>
                 <option value="">{t('Any sweetness')}</option>
                 {Object.entries(sweetnessLevels).map(([key,label])=><option key={key} value={key}>{t(label)}</option>)}

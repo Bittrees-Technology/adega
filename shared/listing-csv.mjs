@@ -1,7 +1,8 @@
 import {wineFields} from './wine.mjs';
+import {grapeChoice,maxWineVarieties,wineBlends} from './wine-varieties.mjs';
 
 const required = ['title', 'description', 'price', 'currency'];
-const columns = [...required, 'condition', ...Object.keys(wineFields), 'market', 'category', 'country', 'city', 'pickup_area', 'shipping'];
+const columns = [...required, 'condition', ...Object.keys(wineFields), 'varieties', 'market', 'category', 'country', 'city', 'pickup_area', 'shipping'];
 export const listingCsvRowLimit = 30;
 export const listingCsvByteLimit = 512 * 1024;
 
@@ -55,5 +56,17 @@ export function parseListingCsv(source) {
       required.some(key => !keys.includes(key))) throw Error('Use the headings from the CSV template.');
   if (!rows.length) throw Error('Add at least one item to the CSV.');
   if (rows.some(row => row.length > keys.length)) throw invalid();
-  return rows.map(row => Object.fromEntries(keys.map((key, index) => [key, row[index] ?? ''])));
+  return rows.map(row => {
+    const item = Object.fromEntries(keys.map((key, index) => [key, row[index] ?? '']));
+    if (item.varieties) {
+      const grapes = item.varieties.split(/[;,]/).map(name=>name.trim()).filter(Boolean).map(grapeChoice);
+      if (grapes.length > maxWineVarieties || grapes.some(id=>!id)) throw Error('Choose valid grape varieties.');
+      item.varieties = [...new Set(grapes)];
+    }
+    if (item.blend) {
+      item.blend = item.blend.toLowerCase();
+      if (!Object.hasOwn(wineBlends,item.blend)) throw Error('Choose a valid blend.');
+    }
+    return item;
+  });
 }

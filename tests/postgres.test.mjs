@@ -589,6 +589,37 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       await globalSeller('listing-state',{...listed,action:'archive'});
     });
 
+    await t.test('wine filters match declared blends, selected grapes and older alias entries', async () => {
+      const grower=client('192.0.2.57');
+      await signIn(grower,wallet());
+      await grower('seller',{name:'Variety fixture seller'});
+      const input={...details,title:'Variety fixture GSM',market:market.id,category:category.id,
+        wine:{producer:'Fixture Cellar',vintage:'2020',varieties:['grenache','syrah','mourvedre'],blend:'gsm'}};
+      const draft=(await grower('create-draft',{id:randomUUID()},201)).value;
+      const saved=(await grower('save-draft',{...input,...draft})).value;
+      assert.deepEqual((await grower('my-listing?id='+saved.id)).value.wine,input.wine);
+      const blend=(await grower('publish-draft',{...input,...saved})).value;
+      assert.deepEqual((await anon('listing?id='+blend.id)).value.wine,input.wine);
+      const legacy=(await grower('listings',{...input,title:'Variety fixture legacy red',wine:{
+        producer:'Fixture Cellar',vintage:'2020',grapes:'Garnacha (40%), 60,0% SHIRAZ'}},201)).value;
+      const whiteType=(await anon('categories?market='+market.id)).value.items.find(type=>type.template_key==='white');
+      const white=(await grower('listings',{...input,title:'Variety fixture legacy white',category:whiteType.id,wine:{
+        producer:'Fixture Cellar',vintage:'2020',grapes:'Grenache Blanc, SÉMILLON'}},201)).value;
+      const find=async filters=>(await anon('listings?q=Variety+fixture&'+filters)).value.items.map(item=>item.id).sort();
+      assert.deepEqual(await find('variety=grenache'),[blend.id,legacy.id].sort());
+      assert.deepEqual(await find('variety=grenache-blanc'),[white.id]);
+      assert.deepEqual(await find('variety=semillon'),[white.id]);
+      assert.deepEqual(await find('grape=Shiraz'),[blend.id,legacy.id].sort());
+      assert.deepEqual(await find('variety=syrah&blend=gsm'),[blend.id]);
+      assert.deepEqual(await find('blend=any'),[blend.id]);
+      assert.deepEqual(await find('variety=chardonnay&blend=gsm'),[]);
+      await anon('listings?blend=invalid',undefined,400);
+      await anon('listings?variety=invalid',undefined,400);
+      await grower('listings',{...input,wine:{...input.wine,varieties:['invalid']}},400);
+      await grower('listings',{...input,wine:{...input.wine,blend:'any'}},400);
+      for (const item of [blend,legacy,white]) await grower('listing-state',{...item,action:'archive'});
+    });
+
     await t.test('only the seller can delete an unpublished draft and its private photos', async () => {
       const draftSeller=client('192.0.2.11');
       await signIn(draftSeller,wallet());
@@ -910,10 +941,15 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       await denied(buyerGrant,'create_draft',{id:draftId});
       const draft = await success(sellerGrant,'create_draft',{id:draftId});
       assert.equal((await success(sellerGrant,'create_draft',{id:draftId})).id,draftId);
-      const create = {...details,id:draftId,version:draft.version,title:'Synthetic MCP listing',market:market.id,category:category.id};
+      const create = {...details,id:draftId,version:draft.version,title:'Synthetic MCP listing',market:market.id,category:category.id,
+        wine:{producer:'Fixture Cellar',vintage:'2019',varieties:['touriga-nacional','touriga-franca'],blend:'douro-red'}};
       assert.equal((await call(sellerGrant,'publish_draft',{...create,seller_id:randomUUID()})).error.code,-32602);
       const published = await success(sellerGrant,'publish_draft',create);
-      assert.equal((await success(buyerGrant,'get_listing',{id:draftId})).title,'Synthetic MCP listing');
+      const listing = await success(buyerGrant,'get_listing',{id:draftId});
+      assert.equal(listing.title,'Synthetic MCP listing');
+      assert.deepEqual(listing.wine,create.wine);
+      const matches = await success(buyerGrant,'search_listings',{variety:'touriga-franca',blend:'douro-red'});
+      assert(matches.items.some(item=>item.id===draftId));
       const message = {listing:draftId,message:'Do you deliver?',messageId:randomUUID()};
       await denied(readGrant,'contact_seller',message);
       const received = await success(buyerGrant,'contact_seller',message);

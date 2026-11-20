@@ -533,6 +533,8 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wordmark { font-size:1.65rem; }
 .wine-catalog { margin-block-end:1.5rem; }
 .wine-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+.wine-composition { grid-column:1 / -1; min-width:0; display:grid; gap:.8rem; }
+.wine-composition .selected-wine-filters { margin:0; padding:0; list-style:none; }
 .wine-vintage .shipping-choice { margin-block-start:.25rem; font-size:.9rem; }
 .wine-specs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); margin:1rem 0; gap:.85rem; }
 .wine-specs > div { border-top:1px solid var(--edge); padding-block-start:.45rem; min-width:0; }

@@ -13,14 +13,14 @@ async function prepareItem(row, signal) {
   const item = {...row, status:'draft', country:countryCodes.includes(country) ? country : '',
     currency:currencyPrecision(currency)===null ? '' : currency,
     condition:Object.hasOwn(bottleConditions,condition) ? condition : '',
-    wine:Object.fromEntries(Object.keys(wineFields).filter(key=>row[key]).map(key=>[key,row[key]])),
+    wine:Object.fromEntries(Object.keys(wineFields).filter(key=>row[key]).map(key=>[key,key==='origin_country'?row[key].toUpperCase():row[key]])),
     shipping:/^(true|yes|1)$/i.test(row.shipping ?? '')};
   if (!row.market || !/^[a-z0-9-]{1,48}$/i.test(row.market)) return item;
   try {
     const market = await api(path('market',{slug:row.market.toLowerCase()}),{signal});
     if (!market.approved) return item;
     Object.assign(item,{market_id:market.id,market_name:market.name,market_slug:market.slug,market_approved:true,
-      market_group:market.market_group,market_country:market.country,market_city:market.city});
+      market_origin_country:market.origin_country,market_group:market.market_group,market_country:market.country,market_city:market.city});
     if (row.category) {
       const target = row.category.toLowerCase();
       let after;

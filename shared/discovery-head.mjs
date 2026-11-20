@@ -1,12 +1,13 @@
 import {ipfsPhotoUrl, photoUrl} from './listing-media.mjs';
-import {listingPath, marketPath, vendorPath, vendorPhotoPath} from './public-routes.mjs';
+import {listingPath, marketPath, vendorPath, vendorPhotoPath, wineCountryPath} from './public-routes.mjs';
+import {countryName} from './market-directory.mjs';
 import {fiatCurrencies} from './currencies.mjs';
 
 export const canonicalOrigin = 'https://adega.bittrees.org';
 export const absolute = path => new URL(path, canonicalOrigin).href;
 const schema = {'@context':'https://schema.org'};
 const conditions = {sealed:'NewCondition', 'label-wear':'NewCondition', 'original-case':'NewCondition'};
-const socialCard = {url:absolute('/social-preview.png'), alt:'Adega · Wine marketplace', width:1200, height:630};
+const socialCard = {url:absolute('/social-preview.png'), alt:'Adega · A world of wine', width:1200, height:630};
 
 function summary(value) {
   const characters = Array.from(value.replace(/\s+/g, ' ').trim());
@@ -21,12 +22,22 @@ function breadcrumbs(...sections) {
 export function browseMetadata(market) {
   const name = market?.name || 'Wine marketplace';
   const description = market?.description || (market ? 'Browse wine from ' + name + ' on Adega.' :
-    'Explore wines by region, type, vintage and grape. List bottles and connect directly with sellers on Adega.');
+    'Find wines from around the world by country, region, type, vintage and grape. List bottles and connect directly with sellers on Adega.');
   const path = market ? marketPath(market.slug) : '/';
   const canonical = absolute(path);
   return {title:market ? name + ' | Adega' : 'Adega | ' + name, text:summary(description), canonical,
     structured:{...schema, '@type':market ? 'CollectionPage' : 'WebSite', name:market ? name : 'Adega', description, url:canonical},
     breadcrumbs:market ? breadcrumbs([name,path]) : undefined};
+}
+
+export function countryMetadata(code) {
+  const country = countryName(code);
+  const path = wineCountryPath(code);
+  const canonical = absolute(path);
+  const description = 'Explore wines from ' + country + ' by region, type, vintage and grape on Adega.';
+  return {title:'Wines from ' + country + ' | Adega',text:description,canonical,
+    structured:{...schema,'@type':'CollectionPage',name:'Wines from '+country,description,url:canonical},
+    breadcrumbs:breadcrumbs([country,path])};
 }
 
 export function listingMetadata(item) {

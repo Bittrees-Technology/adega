@@ -1,10 +1,12 @@
-export const fiatCurrencies = ['EUR','USD','GBP','AUD','BRL','CAD','CHF','CNY','HKD','INR','JPY','MXN','SGD'];
+export const fiatCurrencies = ['EUR','USD','GBP','AUD','BRL','CAD','CHF','CNY','HKD','INR','JPY','MXN','SGD',
+  'AMD','ARS','CLP','CZK','DKK','GEL','HUF','ILS','KRW','MAD','MDL','NOK','NZD','PEN','PLN','RON','SEK','TRY','UYU','ZAR'];
 export const cryptoCurrencies = {BTC:8,SATS:0,ETH:18};
+const wholeUnitCurrencies = new Set(['JPY','CLP','KRW']);
 export const maxPriceInputLength = 29;
 
 export function currencyPrecision(currency) {
   if (typeof currency!=='string') return null;
-  if (fiatCurrencies.includes(currency)) return currency==='JPY' ? 0 : 2;
+  if (fiatCurrencies.includes(currency)) return wholeUnitCurrencies.has(currency) ? 0 : 2;
   return Object.hasOwn(cryptoCurrencies,currency) ? cryptoCurrencies[currency] : null;
 }
 

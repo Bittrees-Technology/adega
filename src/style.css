@@ -514,32 +514,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .masthead-sell:hover { background:var(--shade); }
 .masthead-sell[aria-current="page"] { text-decoration:underline; }
 
-.adega-hero {
-  display:grid; align-items:center; min-height:clamp(19rem,34vw,28rem);
-  color:#fff8ee; background:#372330 url('/douro-valley.webp') 60% center / cover;
-  border-radius:.85rem; overflow:hidden; margin-block-end:1.5rem;
-}
-.adega-hero-copy {
-  display:grid; align-content:center; justify-items:start; min-height:inherit;
-  padding:clamp(1.4rem,5vw,4.2rem);
-  background:linear-gradient(90deg,#231417ec 0%,#292019b8 35%,#251d1630 70%,transparent 100%);
-}
-.adega-hero h1 {
-  max-width:12ch; margin:0; font-family:Georgia,serif; font-weight:500;
-  font-size:clamp(2.55rem,6vw,5.15rem); line-height:.99; letter-spacing:-.05em;
-}
-.adega-hero p { margin:.9rem 0 1.4rem; max-width:35ch; color:#f8ecdf; }
-.adega-hero-link {
-  display:inline-flex; align-items:center; min-height:44px; padding:.55rem 1rem;
-  border-radius:.45rem; background:#fff6e9; color:#4b1428; font-weight:650; text-decoration:none;
-}
-.adega-hero-link:hover { background:#f2dbc7; }
-.adega-hero-link:focus-visible { outline-color:#fff6e9; }
-
 .wine-catalog { margin-block-end:1.5rem; }
-.wine-catalog .directory-heading :is(h1,h2), .wine-region-links h2 {
-  margin:0; font:500 clamp(1.65rem,3.5vw,2.3rem)/1.14 Georgia,serif;
-}
 .wine-type-options { display:flex; flex-wrap:wrap; gap:.45rem; margin-block-end:1.2rem; }
 .wine-type-options button {
   min-height:44px; padding-inline:.8rem; border-color:var(--edge); border-radius:999px;
@@ -547,12 +522,6 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wine-type-options button[aria-pressed="true"] {
   background:var(--wine-button); color:var(--wine-button-text); border-color:var(--wine-button); font-weight:650;
 }
-.wine-filters {
-  display:grid; align-items:end; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));
-  gap:.85rem; margin-block-end:1rem;
-}
-.wine-filters :is(.search,label) { min-width:0; }
-.wine-filters label { display:grid; gap:.35rem; }
 .wine-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
 .wine-vintage .shipping-choice { margin-block-start:.25rem; font-size:.9rem; }
 .wine-specs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); margin:1rem 0; gap:.85rem; }
@@ -561,16 +530,109 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wine-specs dd { margin:0; overflow-wrap:anywhere; }
 .wine-summary { color:var(--wine-ink); font-size:.9rem; margin-block:.4rem; }
 .wine-summary:empty { display:none; }
-.wine-region-links { display:block; padding:0 .2rem 1rem; }
-.wine-region-links ul {
-  list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));
-  padding:0; column-gap:1rem;
-}
-.wine-region-links a { display:flex; align-items:center; min-height:44px; border-bottom:1px solid var(--edge); text-decoration:none; }
-.wine-region-links a:hover { color:var(--wine-ink); text-decoration:underline; }
 @media (max-width:36rem) {
   .masthead-sell { min-height:44px; padding-inline:.45rem; }
   .wine-fields { grid-template-columns:1fr; }
-  .adega-hero { background-position:61% center; }
-  .adega-hero-copy { background:linear-gradient(90deg,#231417ef,#251d164d); }
+}
+
+.world-intro {
+  display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+  background:light-dark(#eee5e0,#321f29); border-radius:.9rem; overflow:hidden;
+}
+.world-intro-copy {
+  display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
+  min-width:0; padding:clamp(1.4rem,4.5vw,4rem);
+}
+.world-intro h1 {
+  font:500 clamp(3rem,6.5vw,6rem)/.99 Georgia,serif; letter-spacing:-.055em; margin:0; max-width:10ch;
+}
+.world-intro p { margin:1rem 0 1.4rem; color:var(--muted); max-width:36ch; }
+.world-intro-actions { display:flex; gap:.45rem .7rem; flex-wrap:wrap; }
+.world-action {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  padding:.6rem .95rem; border:1px solid var(--control-edge); border-radius:.4rem;
+  font-weight:650; text-decoration:none;
+}
+.world-action.primary { border-color:var(--wine-button); }
+.world-action:not(.primary):hover { background:var(--shade); }
+.world-intro-photo {
+  min-height:clamp(18rem,31vw,27rem); background:#735345 url('/wine-origins.webp') 65% center / cover;
+}
+
+.country-directory { margin:clamp(1.7rem,4vw,3rem) 0 2.6rem; scroll-margin-top:1.25rem; }
+.origin-heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:.25rem .9rem; }
+.origin-heading h2, .world-catalog > h2, .region-page-heading h1 {
+  font:500 clamp(1.8rem,3.2vw,2.55rem)/1.08 Georgia,serif; letter-spacing:-.03em; margin:0;
+}
+.origin-heading p { margin:0; color:var(--muted); font-size:.92rem; }
+.featured-origins {
+  list-style:none; padding:0; margin:1rem 0 0;
+  display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:.4rem;
+}
+.featured-origins li { min-width:0; }
+.featured-origins a {
+  display:grid; gap:.2rem; align-content:start; height:100%; min-height:4rem;
+  padding:.75rem .55rem; border-top:2px solid var(--wine-ink); background:var(--paper); text-decoration:none;
+}
+.featured-origins strong { color:var(--wine-ink); font-weight:700; font-size:.89rem; overflow-wrap:anywhere; }
+.featured-origins span { color:var(--muted); font-size:.76rem; overflow-wrap:anywhere; }
+.featured-origins a:hover, .regional-links a:hover { background:var(--shade); }
+.more-origins { margin-top:.65rem; }
+.more-origins summary, .advanced-wine-filters summary {
+  width:fit-content; cursor:pointer; font-weight:650; min-height:44px; align-content:center;
+}
+.regional-links { display:block; }
+.regional-links ul {
+  display:flex; gap:.35rem; flex-wrap:wrap; list-style:none; padding:0; margin:.65rem 0 .25rem;
+}
+.regional-links a {
+  display:inline-flex; align-items:center; min-height:44px; padding:.4rem .65rem;
+  border:1px solid var(--edge); border-radius:.35rem; background:var(--paper); text-decoration:none; font-size:.9rem;
+}
+.region-page-heading { padding:0 0 1.35rem; }
+.region-page-heading nav { gap:.8rem; }
+.region-page-heading nav a { color:var(--wine-ink); min-height:44px; display:inline-flex; align-items:center; }
+.region-page-heading h1 { font-size:clamp(2.5rem,5vw,4rem); margin:.3rem 0 .6rem; }
+
+.world-catalog { scroll-margin-top:1rem; margin-bottom:2.4rem; }
+.world-catalog > h2 { margin-bottom:.9rem; }
+.world-catalog .wine-type-options { margin-bottom:.75rem; }
+.world-filters {
+  background:var(--paper); border:1px solid var(--edge); border-radius:.55rem;
+  padding:clamp(.7rem,2vw,1rem); margin-bottom:1rem;
+}
+.world-filter-row { display:grid; grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr)) auto; align-items:end; gap:.65rem; }
+.world-filter-row[data-scope="country"] { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto; }
+.world-filter-row[data-scope="region"] { grid-template-columns:minmax(0,1fr) auto; }
+.world-filter-row label { display:grid; gap:.28rem; min-width:0; font-weight:600; font-size:.86rem; }
+.world-filter-row :is(input,select,button) { font-size:.94rem; min-height:44px; }
+.world-filter-row :is(input,select) { font-weight:400; }
+.advanced-wine-filters { margin-top:.4rem; }
+.advanced-wine-filters[open] { border-top:1px solid var(--edge); margin-top:.8rem; }
+.advanced-wine-filters .world-filter-row { grid-template-columns:repeat(4,minmax(0,1fr)) auto; }
+.selected-wine-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0 1rem; }
+.selected-wine-filters button { display:inline-flex; align-items:center; gap:.3rem; min-height:44px; font-size:.9rem; }
+.selected-wine-filters button span[aria-hidden] { color:var(--wine-ink); font-size:1.15rem; line-height:1; }
+.wine-catalog-empty { padding:1.45rem 0; border-block:1px solid var(--edge); }
+.wine-catalog-empty h3 { margin:0 0 .4rem; font-size:1.05rem; }
+.wine-catalog-empty a { display:inline-flex; align-items:center; min-height:44px; color:var(--wine-ink); }
+.global-wine-list { grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr)); }
+.global-wine-list li { max-width:29rem; }
+.wine-origin-kicker { color:var(--wine-ink); font-size:.86rem; font-weight:650; margin:.6rem 0 .35rem; }
+.wine-seller-location { margin:.55rem 0; font-size:.86rem; }
+@media(max-width:67rem) {
+  .featured-origins { grid-template-columns:repeat(5,minmax(0,1fr)); }
+}
+@media(max-width:48rem) {
+  .world-intro { grid-template-columns:1fr; }
+  .world-intro h1 { max-width:none; }
+  .world-intro-photo { min-height:clamp(10.5rem,42vw,18rem); background-position:64% 53%; }
+  .world-filter-row, .world-filter-row[data-scope], .advanced-wine-filters .world-filter-row {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .world-filters > .world-filter-row label:first-child { grid-column:1/-1; }
+}
+@media(max-width:34rem) {
+  .featured-origins { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .world-filters > .world-filter-row button[type="submit"] { grid-column:1/-1; }
 }

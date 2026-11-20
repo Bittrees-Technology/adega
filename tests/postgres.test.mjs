@@ -12,7 +12,7 @@ import {createApp} from '../lib/app.mjs';
 import {discovery} from '../lib/discovery.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
-import {marketGroups} from '../shared/market-directory.mjs';
+import {featuredWineRegions} from '../shared/market-directory.mjs';
 import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
 import {listingTagLabel} from '../shared/listing-tags.mjs';
 import {pkce} from '../shared/sso/client.mjs';
@@ -121,6 +121,11 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
     const wineMigration = 'migrations/025_wine_details.sql';
     dbTool('psql', [...db, '-f', wineMigration]);
     assert.match(dbTool('psql', [...db, '-f', wineMigration]), /already applied/);
+    for (const migration of ['026_global_wine_regions','027_global_currencies']) {
+      const file = 'migrations/'+migration+'.sql';
+      dbTool('psql', [...db, '-f', file]);
+      assert.match(dbTool('psql', [...db, '-f', file]), /already applied/);
+    }
     dbTool('psql', [...db, '-v', 'runtime_role=adega_test', '-f', 'migrations/runtime-grants.sql']);
     dbTool('psql', [...db, '-v', 'runtime_role=adega_test', '-f', 'migrations/025_runtime_grants.sql']);
     pool = new pg.Pool({host: dir, database: 'postgres', user: 'adega_test', max: 4});
@@ -359,17 +364,20 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       assert.equal(categoryLabel(legacyCategory.name, legacyCategory.template_key, 'pt-PT'), 'Custom label');
       await seller('seller', {name: 'Fixture Wine Shop'});
       await stranger('seller', {name: 'Another Shop'});
-      const approved = (await anon('markets')).value.items;
-      assert.deepEqual(approved.map(m => m.market_group).sort(), Object.keys(marketGroups).sort());
-      assert(approved.every(m => m.approved));
-      const usedTemplates = [];
+      const directory = (await anon('wine-regions')).value;
+      assert.equal(directory.countries.length,38);
+      assert.equal(directory.regions.filter(entry=>entry.origin_country).length,224);
+      assert(directory.regions.some(entry=>entry.slug==='international'&&!entry.origin_country));
+      for (const [country,slug] of Object.entries(featuredWineRegions)) {
+        assert(directory.regions.some(entry=>entry.slug===slug&&entry.origin_country===country));
+      }
+      const approved = (await anon('markets?origin_country=PT')).value.items;
+      assert.equal(approved.length,14);
+      assert(approved.every(m => m.approved && m.origin_country==='PT' && m.country===null));
       for (const entry of approved) {
         const categories = (await anon('categories?market=' + entry.id)).value.items;
-        const keys = categories.map(c => c.template_key);
-        assert.deepEqual(keys.sort(), [...marketGroups[entry.market_group].categories].sort());
-        usedTemplates.push(...keys);
+        assert.deepEqual(categories.map(c=>c.template_key).sort(),Object.keys(categoryTemplates).sort());
       }
-      assert.deepEqual([...new Set(usedTemplates)].sort(), Object.keys(categoryTemplates).sort());
       market=approved.find(m=>m.market_group==='douro');
       assert.deepEqual((await seller('my-markets?id='+market.id)).value.items,[]);
       assert.deepEqual((await stranger('my-markets?id='+market.id)).value.items,[]);
@@ -395,6 +403,8 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       const card = (await anon('listing?id=' + listing.id)).value;
       assert.equal(card.category_template, 'red');
       assert.deepEqual(card.wine,details.wine);
+      assert.equal(card.origin_country,'PT');
+      assert.equal(card.country,null);
       assert.equal((await anon('listings?region=douro&vintage=2019&grape=Touriga&sweetness=dry')).value.items[0].id,listing.id);
       assert.deepEqual((await anon('listings?region=dao&vintage=2019')).value.items,[]);
       assert.deepEqual((await anon('listings?region=douro&vintage=nv')).value.items,[]);
@@ -421,6 +431,7 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       const sitemap = await discover('/sitemap.xml');
       const publicUrls = await sitemap.text();
       assert.ok(publicUrls.includes(origin + publicPath));
+      assert.ok(publicUrls.includes(origin + '/countries/fr'));
       assert.ok(publicUrls.includes(origin + '/vendors/' + card.vendor_id));
       const privatePage = await discover('/?thread=' + randomUUID());
       assert.equal(privatePage.headers.get('x-robots-tag'), 'noindex');
@@ -521,7 +532,7 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       const c=client('192.0.2.45');await signIn(c,wallet());await c('seller',{name:'Location tester'});
       const legacy=(await anon('market?slug=legacy')).value;
       assert.equal(legacy.approved,false);assert.equal(legacy.market_group,'other');
-      const m=(await anon('markets')).value.items.find(m=>m.market_group==='alentejo');
+      const m=(await anon('markets?origin_country=PT')).value.items.find(m=>m.market_group==='alentejo');
       const cat=(await anon('categories?market='+m.id)).value.items.find(c=>c.template_key==='white');
       let item=(await c('listings',{...details,market:m.id,category:cat.id,country:'pt',city:'Lisboa'},201)).value;
       assert.equal((await anon('listing?id='+item.id)).value.city,'Lisboa');
@@ -539,6 +550,43 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       const published=(await c('publish-draft',{...details,...saved,market:m.id,category:cat.id,country:'JP',city:'京都市'})).value;
       assert.equal((await anon('listing?id='+draft.id)).value.city,'京都市');
       await c('listing-state',{...published,action:'archive'});await c('listing-state',{...item,action:'archive'});
+    });
+
+    await t.test('global origin, local fulfillment and listing currency are independent', async () => {
+      const globalSeller=client('192.0.2.49');
+      await signIn(globalSeller,wallet());
+      await globalSeller('seller',{name:'Global fixture seller'});
+      const marlborough=(await anon('market?slug=nz-marlborough')).value;
+      const type=(await anon('categories?market='+marlborough.id)).value.items.find(item=>item.template_key==='white');
+      const input={...details,title:'Marlborough test wine',market:marlborough.id,category:type.id,
+        country:'GB',city:'London',price:'25.50',currency:'NZD'};
+      const listed=(await globalSeller('listings',input,201)).value;
+      const card=(await anon('listing?id='+listed.id)).value;
+      assert.equal(card.origin_country,'NZ');
+      assert.equal(card.country,'GB');
+      assert.equal(card.currency,'NZD');
+      const matching=(await anon('listings?origin_country=NZ&country=GB&region=nz-marlborough&currency=NZD')).value;
+      assert.deepEqual(matching.items.map(item=>item.id),[listed.id]);
+      assert.deepEqual((await anon('listings?origin_country=GB&country=GB&currency=NZD')).value.items,[]);
+      await anon('listings?origin_country=XX',undefined,400);
+      await anon('listings?currency=AAA',undefined,400);
+      await globalSeller('listings',{...input,wine:{...input.wine,origin_country:'FR'}},400);
+      const nzPage=await discover('/countries/nz');
+      assert.equal(nzPage.status,200);
+      assert.match(await nzPage.text(),/Wines from New Zealand/);
+      const formerInternational=(await anon('market?slug=international')).value;
+      const formerType=(await anon('categories?market='+formerInternational.id)).value.items.find(item=>item.template_key==='white');
+      const legacyInput={...input,market:formerInternational.id,category:formerType.id,wine:{...input.wine,origin:'Hua Hin, Thailand'}};
+      const legacy=(await globalSeller('listings',legacyInput,201)).value;
+      assert.equal((await anon('listing?id='+legacy.id)).value.wine.origin,'Hua Hin, Thailand');
+      assert.equal((await anon('listing?id='+legacy.id)).value.origin_country,null);
+      const moved=(await globalSeller('update-listing',{...legacyInput,...legacy,
+        wine:{...legacyInput.wine,origin_country:'th',origin:'Hua Hin'}})).value;
+      assert.deepEqual((await anon('listings?origin_country=TH')).value.items.map(item=>item.id),[legacy.id]);
+      assert((await anon('wine-regions')).value.countries.includes('TH'));
+      assert.equal((await discover('/countries/th')).status,200);
+      await globalSeller('listing-state',{...moved,action:'archive'});
+      await globalSeller('listing-state',{...listed,action:'archive'});
     });
 
     await t.test('only the seller can delete an unpublished draft and its private photos', async () => {

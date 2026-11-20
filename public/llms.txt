@@ -1,6 +1,6 @@
 # Adega
 
-> A wine marketplace. Browse wine regions and public listings. Sign in to list wine or message a seller privately.
+> A wine marketplace. Browse wine origins by country and region, and filter public listings by type, vintage, grape, sweetness and currency. Sign in to list wine or message a seller privately.
 
 - [Marketplace](https://adega.bittrees.org/): Choose a market or category, then browse listings with optional country and city filters.
 - [Public sitemap](https://adega.bittrees.org/sitemap.xml): Canonical URLs for wine regions, published listings, and seller profiles with public listings.

@@ -5,21 +5,23 @@ PostgreSQL and the storefront loads them in pages. Buyers and sellers can
 arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
 
-Sellers can list prices in EUR, USD, GBP, AUD, BRL, CAD, CHF, CNY, HKD, INR,
-JPY, MXN, SGD, Bitcoin (BTC), satoshis (sats), or Ether (ETH). BTC supports
-eight decimal places and ETH eighteen. Sats and JPY use whole units.
-Cart totals are calculated separately for each denomination.
+Sellers can list prices in supported local or international currencies,
+Bitcoin, sats, or Ether. Buyers can filter by the listing currency. Cart
+totals are calculated separately for each denomination.
 
-The catalog starts with 14 Portuguese wine regions and an International
-option. Wine types include red, white, rosé, sparkling, fortified, orange,
-dessert and alcohol-free. Buyers can filter by region, type, vintage, grape
-and sweetness. The seller’s pickup location is independent of the wine
-region.
+The catalog includes 224 named regions in 38 countries. Each country and
+named region has a browse page. Buyers can search by producer or wine and
+filter by origin, type, vintage, grape, sweetness, and currency. Wine origin
+and seller location are independent.
 
-Publish with a producer and vintage year (or non-vintage). International wines
-also need a country and region of origin. Optional details include grapes,
-appellation, sweetness, bottle size, ABV and bottle count. Listings and CSV
-imports use the same validation. Sellers may list sealed bottles or sealed cases.
+Publish with a producer and vintage year (or non-vintage). Choose the wine’s
+country and region, or choose **Other region** and enter a name. For CSV and
+MCP imports, use the region slug or ID, respectively. For a custom region use
+the existing `international` region and provide `origin_country` (an ISO
+3166-1 alpha-2 code) and `origin` (the region name) in the wine details.
+Listings already under International retain their original descriptions and
+URLs. Optional details include grapes, appellation, sweetness, bottle size,
+ABV and bottle count.
 
 Sellers can add external contact details from **Sell → Seller contact
 options**. Signed-in buyers can reveal the saved options on an active
@@ -154,6 +156,8 @@ and upload photos through the Adega site.
    psql "$ADEGA_MIGRATION_URL" -f migrations/023_chat_inbox.sql
    psql "$ADEGA_MIGRATION_URL" -f migrations/024_agent_access.sql
    psql "$ADEGA_MIGRATION_URL" -f migrations/025_wine_details.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/026_global_wine_regions.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/027_global_currencies.sql
    psql "$ADEGA_MIGRATION_URL" -v runtime_role=adega_runtime -f migrations/runtime-grants.sql
    for grants in migrations/[0-9]*_runtime_grants.sql; do
      psql "$ADEGA_MIGRATION_URL" -v runtime_role=adega_runtime -f "$grants"

@@ -1,3 +1,4 @@
+import {wineOriginLabel} from '../shared/market-directory.mjs';
 import {bottleConditions,wineSummary} from '../shared/wine.mjs';
 import React, {useState} from 'react';
 import {ActionForm, api, Paged, path, price, useResource} from './client.jsx';
@@ -121,7 +122,7 @@ export function Vendor({id, account, signIn, cart, revision, openListing}) {
       <Paged route="listings" query={{vendor:vendor.id}} revision={revision} empty="No listings here yet."
         render={items=><ul className="listing-list">{items.map(item=><li key={item.id}><article>
           {item.cover && <ListingPhoto photo={item.cover}/>}
-          <p className="muted">{t(item.market)} / {categoryLabel(item.category,item.category_template,locale)}</p>
+          <p className="muted">{wineOriginLabel(item,locale)} / {categoryLabel(item.category,item.category_template,locale)}</p>
           <h3><a href={listingPath(item.id)} onClick={event=>{
             if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
             event.preventDefault();

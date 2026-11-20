@@ -41,7 +41,7 @@ export function LocationMenu({place,onChange,close}) {
       {label ? <span className="location-selection">{label}</span> : t('Location')}
     </summary>
     <div className="header-menu-content location-menu-content">
-      <form onSubmit={event=>{event.preventDefault();onChange({country,city:city.trim()});close(true);}}>
+      <form aria-label={t('Seller location')} onSubmit={event=>{event.preventDefault();onChange({country,city:city.trim()});close(true);}}>
         <LocationFields {...{country,city}} onCountry={value=>{setCountry(value);setCity('');}} onCity={setCity}/>
         <div className="location-menu-actions"><button type="submit" className="primary">{t('Apply location')}</button>
           {place.country&&<button type="button" onClick={()=>{onChange({country:'',city:''});close(true);}}>{t('Clear location')}</button>}

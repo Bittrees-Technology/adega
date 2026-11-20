@@ -1,2 +1,3 @@
-title,description,price,currency,condition,market,category,producer,vintage,grapes,appellation,origin,sweetness,volume,abv,quantity,country,city,pickup_area,shipping
-Example Douro Tinto,Example listing to replace before publishing.,18.00,EUR,sealed,douro,red,Example Producer,2021,Touriga Nacional,Douro DOC,,dry,750,13.5,1,PT,Porto,,false
+title,description,price,currency,condition,market,category,producer,vintage,grapes,appellation,origin_country,origin,sweetness,volume,abv,quantity,country,city,pickup_area,shipping
+Example Douro Tinto,Replace this example before publishing.,18.00,EUR,sealed,douro,red,Example Producer,2021,Touriga Nacional,Douro DOC,,,dry,750,13.5,1,PT,Porto,,false
+Example Marlborough Sauvignon Blanc,Replace this example before publishing.,29.00,NZD,sealed,nz-marlborough,white,Example Producer,2024,Sauvignon Blanc,Marlborough,,,dry,750,12.5,1,NZ,Blenheim,,false

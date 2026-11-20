@@ -2,7 +2,7 @@ import React from 'react';
 import {useLocale} from './locale.jsx';
 import {bottleConditions,sweetnessLevels,wineFields} from '../shared/wine.mjs';
 
-export function WineFields({value, onChange, locked, international}) {
+export function WineFields({value, onChange, locked}) {
   const {t} = useLocale();
   const set = (key,text) => onChange({...value,[key]:text});
   const nonVintage = value.vintage === 'nv';
@@ -18,8 +18,6 @@ export function WineFields({value, onChange, locked, international}) {
         <label className="shipping-choice"><input type="checkbox" checked={nonVintage}
           onChange={event=>set('vintage',event.target.checked ? 'nv' : '')}/>{t('Non-vintage')}</label>
       </div>
-      {international && <label>{t('Country and region of origin')}<input maxLength={wineFields.origin.max}
-        value={value.origin || ''} onChange={event=>set('origin',event.target.value)}/></label>}
       {['grapes','appellation','volume','abv','quantity'].map(key => <label key={key}>{t(wineFields[key].label)}
         <input inputMode={key==='abv'?'decimal':['volume','quantity'].includes(key)?'numeric':undefined}
           maxLength={wineFields[key].max} value={value[key] || ''} onChange={event=>set(key,event.target.value)}/>
@@ -35,7 +33,7 @@ export function WineFields({value, onChange, locked, international}) {
 export function WineDetails({wine, condition}) {
   const {t} = useLocale();
   const details = Object.entries(wineFields).flatMap(([key,{label}]) => {
-    if (!wine?.[key]) return [];
+    if (key==='origin'||key==='origin_country'||!wine?.[key]) return [];
     const value = key === 'vintage' && wine[key] === 'nv' ? t('Non-vintage') :
       key === 'sweetness' ? t(sweetnessLevels[wine[key]]) : wine[key];
     return [[key,t(label),value]];

@@ -2,12 +2,12 @@ import React from 'react';
 import {countryCodes,locationLabel} from '../shared/market-directory.mjs';
 import {useLocale} from './locale.jsx';
 
-export function CountrySelect({value,onChange,name='country',empty='Any country'}) {
+export function CountrySelect({value,onChange,name='country',empty='Any country',label='Country'}) {
   const {locale,t}=useLocale();
   const names=new Intl.DisplayNames(locale,{type:'region'});
   const options=countryCodes.map(code=>({code,name:names.of(code)}))
     .sort((a,b)=>a.name.localeCompare(b.name,locale));
-  return <select aria-label={t('Country')} autoComplete="country" name={name} value={value} onChange={onChange}>
+  return <select aria-label={t(label)} autoComplete={name==='country'?'country':'off'} name={name} value={value} onChange={onChange}>
     <option value="">{t(empty)}</option>
     {options.map(({code,name})=><option key={code} value={code}>{name}</option>)}
   </select>;

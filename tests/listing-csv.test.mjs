@@ -5,8 +5,11 @@ import {parseListingCsv} from '../shared/listing-csv.mjs';
 
 const template = readFileSync(new URL('../public/listing-template.csv', import.meta.url), 'utf8');
 
-test('the template opens as one listing and quoted item details remain intact', () => {
-  assert.equal(parseListingCsv(template)[0].category, 'red');
+test('the template opens as multiple wine listings and quoted item details remain intact', () => {
+  const examples = parseListingCsv(template);
+  assert.equal(examples[0].category, 'red');
+  assert.equal(examples[1].market, 'nz-marlborough');
+  assert.equal(examples[1].currency, 'NZD');
   const [first, second] = parseListingCsv('title,description,price,currency,condition,shipping\r\n' +
     '"Chair, oak","With ""new"" feet\nPickup only",25.00,EUR,label-wear,false\r\n\r\n' +
     'Lamp,Working lamp,30000,SATS,label-wear');

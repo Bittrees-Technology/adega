@@ -9,6 +9,9 @@ test('prices retain the full precision of each denomination', () => {
   assert.equal(normalizePrice('2100000000000000','SATS'),'2100000000000000');
   assert.equal(normalizePrice('1.5','SATS'),null);
   assert.equal(normalizePrice('5.1','JPY'),null);
+  assert.equal(normalizePrice('2000.5','CLP'),null);
+  assert.equal(normalizePrice('2000','CLP'),'2000');
+  assert.equal(normalizePrice('38.2','NZD'),'38.20');
   assert.equal(normalizePrice('0.000000000000000001','ETH'),'0.000000000000000001');
   assert.equal(normalizePrice('0.0000000000000000001','ETH'),null);
   assert.equal(normalizePrice('1e-18','ETH'),null);

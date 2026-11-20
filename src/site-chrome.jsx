@@ -9,6 +9,7 @@ import {vendorPath} from '../shared/public-routes.mjs';
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation,homeHref}) {
   const {locale,t} = useLocale();
   const tools = useRef(null);
+  const savedCount = cartCount > 0 ? ' ('+new Intl.NumberFormat(locale).format(cartCount)+')' : '';
   function closeMenu(focus = false) {
     const open = tools.current?.querySelector('details[open]');
     if (!open) return;
@@ -37,9 +38,9 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
       <a className="wordmark" id="site-top" href={homeHref} aria-label={t('Adega home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}
-          aria-label={t('Saved items')+(cartCount>0?' ('+new Intl.NumberFormat(locale).format(cartCount)+')':'')}>
+          aria-label={t('Saved items')+savedCount} title={t('Saved items')}>
           <span className="header-wide-label">{t('Saved items')}</span><span className="header-short-label">{t('Saved')}</span>
-          {cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
+          <span className="header-saved-icon" aria-hidden="true">☆</span>{savedCount}
         </button>
       </nav>
       <div className="header-tools" ref={tools} onKeyDown={event=>{

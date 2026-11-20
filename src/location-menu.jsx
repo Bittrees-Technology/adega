@@ -42,6 +42,8 @@ export function LocationMenu({place,onChange,close}) {
       <span className="header-short-label browse-settings-symbol" aria-hidden="true">⋯</span>
     </summary>
     <div className="header-menu-content location-menu-content">
+      <h2>{t('Language')}</h2>
+      <div className="language-options"><LanguageOptions onChange={()=>close(true)}/></div>
       <h2>{t('Seller location')}</h2>
       <form aria-label={t('Seller location')} onSubmit={event=>{event.preventDefault();onChange({country,city:city.trim()});close(true);}}>
         <LocationFields {...{country,city}} onCountry={value=>{setCountry(value);setCity('');}} onCity={setCity}/>
@@ -49,8 +51,6 @@ export function LocationMenu({place,onChange,close}) {
           {place.country&&<button type="button" onClick={()=>{onChange({country:'',city:''});close(true);}}>{t('Clear location')}</button>}
         </div>
       </form>
-      <h2>{t('Language')}</h2>
-      <div className="language-options"><LanguageOptions onChange={()=>close(true)}/></div>
     </div>
   </details>;
 }

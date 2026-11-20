@@ -61,7 +61,7 @@ export const simplifiedChinese = {
   'Use your email address.': '使用电子邮箱登录。',
   'Use a shared Bittrees session.': '使用已登录的 Bittrees 账号继续。',
   'Continue with Bittrees': '使用 Bittrees 继续',
-  'Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list goods.': '首次登录会创建买家账号。准备好发布商品时，你可以创建卖家资料。',
+  'Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list wine.': '首次登录会创建买家账号。准备好发布葡萄酒商品时，可以创建卖家资料。',
   'Account sign-in is currently unavailable.': '暂时无法登录。',
   'Check your email for a verification code.': '请查看邮件中的验证码。',
   'Open Adega in a browser with an Ethereum wallet.': '请在装有以太坊钱包的浏览器中打开 Adega。',

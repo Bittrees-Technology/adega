@@ -86,10 +86,10 @@ const messages = {
   'Use your email address.': ['Usa tu correo electrónico.', 'Utilisez votre adresse e-mail.', 'Verwenden Sie Ihre E-Mail-Adresse.'],
   'Use a shared Bittrees session.': ['Usa una sesión compartida de Bittrees.', 'Utilisez une session Bittrees partagée.', 'Verwenden Sie eine gemeinsame Bittrees-Sitzung.'],
   'Continue with Bittrees': ['Continuar con Bittrees', 'Continuer avec Bittrees', 'Mit Bittrees fortfahren'],
-  'Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list goods.': [
-    'Al iniciar sesión por primera vez, se crea una cuenta de comprador. Puedes añadir un perfil de vendedor cuando quieras publicar anuncios.',
-    'Votre première connexion crée un compte acheteur. Vous pourrez ajouter un profil vendeur quand vous voudrez publier des annonces.',
-    'Bei Ihrer ersten Anmeldung wird ein Käuferkonto erstellt. Wenn Sie Waren anbieten möchten, können Sie ein Verkäuferprofil hinzufügen.'
+  'Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list wine.': [
+    'Al iniciar sesión por primera vez, se crea una cuenta de comprador. Puedes añadir un perfil de vendedor cuando quieras anunciar vinos.',
+    'Votre première connexion crée un compte acheteur. Vous pourrez ajouter un profil vendeur quand vous voudrez proposer des vins.',
+    'Bei Ihrer ersten Anmeldung wird ein Käuferkonto erstellt. Wenn Sie Wein anbieten möchten, können Sie ein Verkäuferprofil hinzufügen.'
   ],
   'Account sign-in is currently unavailable.': ['No se puede iniciar sesión en este momento.', 'La connexion est momentanément indisponible.', 'Die Anmeldung ist derzeit nicht verfügbar.'],
   'Check your email for a verification code.': ['Consulta tu correo para ver el código de verificación.', 'Consultez votre messagerie pour trouver le code de vérification.', 'Sehen Sie in Ihrem E-Mail-Postfach nach dem Bestätigungscode.'],

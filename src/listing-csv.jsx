@@ -98,7 +98,7 @@ export function ListingCsv({Editor, ListingPlacement, changed, onClose}) {
     <h2 id="csv-heading" tabIndex={-1} ref={heading}>{t('Import listings from CSV')}</h2>
     {!rows.length ? <>
       <p>{t('Download the template, replace the example, and add up to 30 wines. Review and publish each item separately.')}</p>
-      <p className="muted">{t('Use a region slug and wine type, or choose both during review. Use nv for non-vintage and a two-letter code for the seller’s country.')}</p>
+      <p className="muted">{t('Use a region code and a wine type, or choose both when you review. Enter nv for non-vintage and a two-letter code for the seller’s country.')}</p>
       <a className="profile-link" href="/listing-template.csv" download="adega-listing-template.csv">{t('Download CSV template')}</a>
       <label>{t('Choose CSV file')}<input type="file" accept=".csv,text/csv" disabled={loading} onChange={load}/></label>
       {loading&&<p role="status">{t('Please wait…')}</p>}

@@ -61,7 +61,7 @@ export const portuguese = {
   'Use your email address.': 'Use o seu endereço de e-mail.',
   'Use a shared Bittrees session.': 'Use uma sessão partilhada Bittrees.',
   'Continue with Bittrees': 'Continuar com Bittrees',
-  'Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list goods.': 'Ao entrar pela primeira vez, cria uma conta de comprador. Pode adicionar um perfil de vendedor quando quiser publicar anúncios.',
+  'Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list wine.': 'Ao entrar pela primeira vez, cria uma conta de comprador. Pode adicionar um perfil de vendedor quando quiser anunciar vinhos.',
   'Account sign-in is currently unavailable.': 'O início de sessão está temporariamente indisponível.',
   'Check your email for a verification code.': 'Consulte o seu e-mail para obter o código de verificação.',
   'Open Adega in a browser with an Ethereum wallet.': 'Abra o Adega num navegador com uma carteira Ethereum.',

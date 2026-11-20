@@ -31,11 +31,13 @@ export function WineFields({value, onChange, locked}) {
 }
 
 export function WineDetails({wine, condition}) {
-  const {t} = useLocale();
+  const {locale,t} = useLocale();
+  const decimal = new Intl.NumberFormat(locale,{maximumFractionDigits:2,useGrouping:false});
   const details = Object.entries(wineFields).flatMap(([key,{label}]) => {
     if (key==='origin'||key==='origin_country'||!wine?.[key]) return [];
     const value = key === 'vintage' && wine[key] === 'nv' ? t('Non-vintage') :
-      key === 'sweetness' ? t(sweetnessLevels[wine[key]]) : wine[key];
+      key === 'sweetness' ? t(sweetnessLevels[wine[key]]) :
+      key === 'abv' && Number.isFinite(Number(wine[key])) ? decimal.format(wine[key]) : wine[key];
     return [[key,t(label),value]];
   });
   if (bottleConditions[condition]) details.push(['condition',t('Bottle condition'),t(bottleConditions[condition])]);

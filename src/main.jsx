@@ -48,7 +48,7 @@ function SignIn({methods, onSignIn}) {
     catch (error) { setNotice(error.message); }
     finally { setBusy(false); }
   }
-  const emailControl = methods.email ? <EmailSignIn {...{email, code, challenge, busy}}
+  const emailControl = methods.email ? <EmailSignIn {...{email, code, challenge, busy, t}}
     onEmailChange={setEmail} onCodeChange={setCode}
     onReset={() => {setChallenge(''); setCode(''); setNotice('');}}
     onSubmit={event => {
@@ -64,7 +64,7 @@ function SignIn({methods, onSignIn}) {
         }
       });
     }} /> : null;
-  const wallet = methods.wallet ? <EthereumSignIn label={t('Sign in with Ethereum')} busy={busy} onClick={() => run(async () => {
+  const wallet = methods.wallet ? <EthereumSignIn label={t('Sign in with Ethereum')} busy={busy} t={t} onClick={() => run(async () => {
     const provider = window.ethereum;
     if (!provider?.request) throw Error('Open Adega in a browser with an Ethereum wallet.');
     const [address] = await provider.request({method: 'eth_requestAccounts'});
@@ -78,7 +78,7 @@ function SignIn({methods, onSignIn}) {
   const returnTo = location.pathname + location.search;
   const shared = sso.result?.configured ? <p><a href={path('/api/sso/start', {mode: 'resume', return_to: returnTo})}>
     {t('Continue with Bittrees')}</a></p> : null;
-  return <LoginPanel product="Adega" icon="/favicon.svg" title={t('Sign in')} email={emailControl} wallet={wallet}
+  return <LoginPanel product="Adega" icon="/favicon.svg" title={t('Sign in')} email={emailControl} wallet={wallet} t={t}
     description={t(emailControl && wallet ? 'Use your email address or Ethereum wallet.' : wallet ? 'Use your Ethereum wallet.' :
       emailControl ? 'Use your email address.' : 'Use a shared Bittrees session.')}
     notice={notice ? <span role="status">{t(notice)}</span> : null}

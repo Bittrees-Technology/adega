@@ -2,11 +2,19 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {verificationEmail} from '../lib/verification-email.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
+import {listingTranslations} from '../src/listing-translations.mjs';
 import {portuguese} from '../src/portuguese.mjs';
 import {languages, translate} from '../src/translations.mjs';
 
+const placeholders = value => (value.match(/\{[a-z_]+\}/g) || []).sort();
+
 test('each marketplace language covers the interface, category suggestions and verification email', () => {
-  const sharedSpellings = {fr: new Set(['Description', 'Active']), de: new Set(['Moderation'])};
+  const currencyNames = new Set(['Bitcoin (BTC)', 'Satoshis (sats)', 'Ether (ETH)']);
+  const sharedSpellings = {
+    fr: new Set(['Description', 'Active', 'Appellation', 'International', 'Actions', 'Photos']),
+    de: new Set(['Moderation', 'International', 'Website (optional)', 'Moderator'])
+  };
+  const keys = new Set([...Object.keys(portuguese), ...Object.keys(listingTranslations)]);
   const subjects = {
     en: 'Your Adega sign-in code',
     'pt-PT': 'O seu código de acesso ao Adega',
@@ -16,12 +24,13 @@ test('each marketplace language covers the interface, category suggestions and v
     'zh-CN': 'Adega 登录验证码'
   };
   for (const locale of Object.keys(languages)) {
-    for (const key of Object.keys(portuguese)) {
+    for (const key of keys) {
       const text = translate(locale, key);
       assert.ok(typeof text === 'string' && text.length > 0, locale + ': ' + key);
-      if (locale !== 'en' && !sharedSpellings[locale]?.has(key)) {
+      if (locale !== 'en' && !sharedSpellings[locale]?.has(key) && !(locale !== 'zh-CN' && currencyNames.has(key))) {
         assert.notEqual(text, key, locale + ': ' + key);
       }
+      assert.deepEqual(placeholders(text), placeholders(key), locale + ': ' + key);
     }
     for (const [key, labels] of Object.entries(categoryTemplates)) {
       assert.ok(labels[locale], locale + ': ' + key);

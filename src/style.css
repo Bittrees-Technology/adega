@@ -356,8 +356,9 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   .masthead .wordmark { font-size:1.35rem; min-height:44px; }
   .masthead .wordmark img { width:20px; height:20px; }
   .primary-nav button, .header-tools > button, .header-menu > summary {
-    padding-inline:.4rem; font-size:.85rem;
+    padding-inline:.4rem; font-size:.85rem; min-height:44px;
   }
+  .header-tools > .primary { padding-inline:.65rem; }
   .header-menu { position:static; }
   .header-menu-content { inset-block-start:100%; }
   .hero { gap:0; }
@@ -385,8 +386,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 
 @media (max-width: 380px) {
   .masthead-inner, .site-footer-inner, main { width:calc(100% - 1.25rem); }
-  .masthead-inner { column-gap:.35rem; }
-  .primary-nav button { padding-inline:.45rem; }
+  .primary-nav button { min-width:44px; padding-inline:.25rem; }
 }
 
 .market-directory { margin-block-end:2rem; }
@@ -467,13 +467,17 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .location-menu-content h2 { font-size:.95rem; margin:0 0 .6rem; }
 .location-menu-content h2:not(:first-child) { margin-top:.85rem; padding-top:.75rem; border-top:1px solid var(--edge); }
 .location-menu-content .language-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.35rem; }
-.header-short-label { display:none; }
+.header-short-label, .header-saved-icon { display:none; }
 @media(max-width:650px) {
   .masthead .header-wide-label { display:none; }
   .masthead .header-short-label { display:inline; }
   .location-menu > summary { justify-content:center; min-width:44px; }
   .location-menu > summary::after { display:none; }
   .browse-settings-symbol { font-size:1.4rem; line-height:1; }
+}
+@media (max-width:380px) {
+  .masthead .primary-nav .header-short-label { display:none; }
+  .header-saved-icon { display:inline-block; font-size:1.4rem; line-height:1; vertical-align:middle; }
 }
 .market-group h2 { padding:0; }
 .market-group h2 > a { padding:.6rem .7rem; }
@@ -516,10 +520,10 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 }
 .world-intro h1 {
   font:500 clamp(1.8rem,4.3vw,4rem)/1.02 Georgia,serif;
-  font-size:min(12cqi,4rem); letter-spacing:-.055em; margin:0;
+  font-size:clamp(1.375rem,10cqi,4rem); letter-spacing:-.045em; margin:0;
+  overflow-wrap:normal; text-wrap:balance;
 }
-.world-intro h1:lang(en) { white-space:nowrap; overflow-wrap:normal; }
-.world-intro p { margin:.55rem 0 0; color:var(--muted); max-width:38ch; }
+.world-intro p { margin:.55rem 0 0; color:var(--muted); max-width:42ch; }
 .world-intro-photo {
   min-height:clamp(11.5rem,19vw,15rem); background:#372330 url('/douro-valley.webp') 65% center / cover;
 }
@@ -553,7 +557,9 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .advanced-wine-filters[open] { border-top:1px solid var(--edge); margin-top:.8rem; }
 .world-filters > .advanced-wine-filters:first-child { margin:0; border-top:0; }
 .selected-wine-filters { display:flex; flex-wrap:wrap; gap:.4rem; margin:.5rem 0 1rem; }
-.selected-wine-filters button { display:inline-flex; align-items:center; gap:.3rem; min-height:44px; font-size:.9rem; }
+.selected-wine-filters button { display:inline-flex; align-items:center; gap:.3rem; min-height:44px; max-width:100%;
+  font-size:.9rem; overflow-wrap:anywhere; text-align:start; }
+.selected-wine-filters button > :first-child { min-width:0; }
 .selected-wine-filters button span[aria-hidden] { color:var(--wine-ink); font-size:1.15rem; line-height:1; }
 .wine-catalog-empty { padding:1rem 0; border-block:1px solid var(--edge); color:var(--muted); }
 .global-wine-list { grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr)); }
@@ -562,7 +568,11 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wine-seller-location { margin:.55rem 0; font-size:.86rem; }
 @media(max-width:48rem) {
   .world-intro { grid-template-columns:1fr; }
-  .world-intro h1 { font-size:clamp(1.75rem,8vw,2.85rem); font-size:min(12cqi,2.85rem); }
+  .world-intro h1 { font-size:clamp(1.375rem,10cqi,2.85rem); }
   .world-intro-photo { min-height:clamp(6rem,23vw,10.5rem); background-position:64% center; }
   .world-refinement-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media(max-width:34rem) {
+  .world-filter-row, .world-refinement-form { grid-template-columns:minmax(0,1fr); }
+  .world-refinement-form > button { justify-self:stretch; }
 }

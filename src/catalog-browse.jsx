@@ -131,7 +131,7 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
           {hasFilters&&<details className="advanced-wine-filters">
             <summary>{t('More filters')}</summary>
             <form className="world-refinement-form" onSubmit={submit} role="search" aria-label={t('Filter wines')}>
-              {textField('q','Wine or producer',120,t('e.g. Barolo or Touriga Nacional'))}
+              {textField('q','Wine or producer',120,t('e.g. Barolo'))}
               <label>{t('Wine type')}<select value={form.template} onChange={event=>setForm({...form,template:event.target.value})}>
                 <option value="">{t('All wine types')}</option>
                 {Object.keys(categoryTemplates).map(type=><option key={type} value={type}>{categoryLabel(type,type,locale)}</option>)}
@@ -150,7 +150,7 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
           {active.filter(key=>refinements.includes(key)).map(key=>
             <button type="button" key={key} aria-label={t('Remove filter {value}').replace('{value}',labels[key]??filters[key])}
               onClick={()=>update({[key]:''})}>
-              {labels[key]??filters[key]} <span aria-hidden="true">×</span>
+              <span>{labels[key]??filters[key]}</span> <span aria-hidden="true">×</span>
             </button>)}
           {place.country&&<button type="button" onClick={changeLocation}>{t('Seller location')}{' '}
             <LocationLabel {...place}/></button>}

@@ -102,7 +102,6 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
       <div className="world-intro-copy">
         <h1 id="adega-title">{t('A world of wine')}</h1>
         <p>{t('Discover bottles by country, region, grape and vintage. Connect directly with sellers.')}</p>
-        <a className="primary world-action" href="#listings">{t('Browse wines')}</a>
       </div>
       <div className="world-intro-photo" aria-hidden="true"/>
     </section>}

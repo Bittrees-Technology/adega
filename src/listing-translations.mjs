@@ -34,7 +34,6 @@ export const listingTranslations = {
   "Wine type": ["Tipo de vinho", "Tipo de vino", "Type de vin", "Weinart", "葡萄酒类型"],
   "Choose a wine type": ["Escolha um tipo de vinho", "Elige un tipo de vino", "Choisissez un type de vin", "Wählen Sie eine Weinart", "选择葡萄酒类型"],
 
-  "Browse wines": ["Explorar vinhos", "Explorar vinos", "Parcourir les vins", "Weine entdecken", "浏览葡萄酒"],
   "Explore wines": ["Explore os vinhos", "Explora los vinos", "Explorez les vins", "Weine entdecken", "探索葡萄酒"],
   "Sell wine": ["Vender vinho", "Vender vino", "Vendre du vin", "Wein verkaufen", "出售葡萄酒"],
   "All wines": ["Todos os vinhos", "Todos los vinos", "Tous les vins", "Alle Weine", "全部葡萄酒"],

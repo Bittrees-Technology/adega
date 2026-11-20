@@ -527,13 +527,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
   font-size:min(12cqi,4rem); letter-spacing:-.055em; margin:0;
 }
 .world-intro h1:lang(en) { white-space:nowrap; overflow-wrap:normal; }
-.world-intro p { margin:.55rem 0 .8rem; color:var(--muted); max-width:38ch; }
-.world-action {
-  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
-  padding:.6rem .95rem; border:1px solid var(--control-edge); border-radius:.4rem;
-  font-weight:650; text-decoration:none;
-}
-.world-action.primary { border-color:var(--wine-button); }
+.world-intro p { margin:.55rem 0 0; color:var(--muted); max-width:38ch; }
 .world-intro-photo {
   min-height:clamp(11.5rem,19vw,15rem); background:#735345 url('/wine-origins.webp') 65% 40% / cover;
 }

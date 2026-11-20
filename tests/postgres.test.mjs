@@ -491,7 +491,7 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       assert.equal(listingTagLabel(publicTag,'zh-CN'),'已修复');
       assert.equal(listingTagLabel(publicTag,'fr'),'Restored');
       assert.equal((await anon('listings?template=red&q=restaurado')).value.items[0].id,id);
-      assert.deepEqual((await anon('listings?template=furniture&q=restaurado')).value.items,[]);
+      assert.deepEqual((await anon('listings?template=white&q=restaurado')).value.items,[]);
       assert.equal((await seller('my-listing?id='+id)).value.tags[0].label,'Restored');
       assert.equal((await anon('listing?id='+id)).value.shipping,true);
       assert.equal((await anon('listing?id='+id)).value.photos[0].id,photo.id);

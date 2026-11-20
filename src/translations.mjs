@@ -1,15 +1,9 @@
 import {listingTranslations} from './listing-translations.mjs';
 import {portuguese} from './portuguese.mjs';
 import {simplifiedChinese} from './simplified-chinese.mjs';
+import {wineMarketColumns, wineMarketTranslations} from './wine-market-translations.mjs';
 
-export const languages = {
-  en: 'English',
-  'pt-PT': 'Português',
-  es: 'Español',
-  fr: 'Français',
-  de: 'Deutsch',
-  'zh-CN': '简体中文'
-};
+export {languages} from '../shared/languages.mjs';
 
 const dictionaries = {'pt-PT': portuguese, 'zh-CN': simplifiedChinese};
 const columns = {es: 0, fr: 1, de: 2};
@@ -266,6 +260,9 @@ const messages = {
 };
 
 export function translate(locale, text) {
+  if (Object.hasOwn(wineMarketColumns, locale)) {
+    return Object.hasOwn(wineMarketTranslations, text) ? wineMarketTranslations[text][wineMarketColumns[locale]] : text;
+  }
   const listing = listingTranslations[text];
   if (Array.isArray(listing)) return listing[['pt-PT','es','fr','de','zh-CN'].indexOf(locale)] ?? text;
   if (Object.hasOwn(dictionaries, locale)) {

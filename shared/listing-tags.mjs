@@ -1,4 +1,6 @@
-export const tagLocales = Object.freeze(['en','pt-PT','es','fr','de','zh-CN']);
+import {languages} from './languages.mjs';
+
+export const tagLocales = Object.freeze(Object.keys(languages));
 export const maxListingTags = 5;
 export const maxTagLength = 40;
 

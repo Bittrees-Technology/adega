@@ -490,13 +490,16 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       await email('auth/logout',{});
       const data={...details,id,version:saved.version,title:'Workshop vise',market:market.id,category:category.id,
         shipping:true,pickup_area:'Lisbon',photos:[{id:photo.id,alt:'Vise shown from the front'}],
-        tags:[{label:'Restored',translations:{'zh-CN':'已修复',es:'Restaurado'}}]};
+        tags:[{label:'Restored',translations:{'zh-CN':'已修复',es:'Restaurado',it:'Restaurato',ru:'Восстановлено',ro:'Restaurat'}}]};
       assert.deepEqual(pinned,[]);
       await seller('publish-draft',{...data,tags:[{label:'Restored',translations:{xx:'Unknown locale'}}]},400);
       await seller('publish-draft',{...data,tags:[{label:'Restored'},{label:'restored'}]},400);
       const published=(await seller('publish-draft',data)).value;
       const publicTag=(await anon('listing?id='+id)).value.tags[0];
       assert.equal(listingTagLabel(publicTag,'zh-CN'),'已修复');
+      assert.equal(listingTagLabel(publicTag,'it'),'Restaurato');
+      assert.equal(listingTagLabel(publicTag,'ru'),'Восстановлено');
+      assert.equal(listingTagLabel(publicTag,'ro'),'Restaurat');
       assert.equal(listingTagLabel(publicTag,'fr'),'Restored');
       assert.equal((await anon('listings?template=red&q=restaurado')).value.items[0].id,id);
       assert.deepEqual((await anon('listings?template=white&q=restaurado')).value.items,[]);

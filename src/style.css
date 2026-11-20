@@ -11,6 +11,7 @@
   --shade: light-dark(#f3e8e8,#39262f);
   --wine-ink: light-dark(#631e35,#f3abc1);
   --wine-button: light-dark(#631e35,#efaac0);
+  --wine-button-hover: light-dark(#511328,#ffd0dd);
   --wine-button-text: light-dark(#fff7f2,#301321);
 }
 :root[data-appearance="light"] { color-scheme:light; }
@@ -26,7 +27,7 @@ button:hover { background: var(--shade); }
 button:disabled { cursor: wait; opacity: .75; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .primary { background: var(--wine-button); border-color: var(--wine-button); color: var(--wine-button-text); }
-.primary:hover { background:light-dark(#511328,#ffd0dd); }
+.primary:hover { background:var(--wine-button-hover); }
 input, textarea, select { width: 100%; min-width: 0; background: var(--paper); color: var(--ink); padding: .62rem .7rem; }
 textarea { resize: vertical; }
 p { line-height: 1.55; overflow-wrap: anywhere; }
@@ -114,6 +115,31 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .picker { margin-block: 1rem; }
 .selected-market { display: grid; gap: .65rem; justify-items: start; }
 .sign-in { display: grid; justify-items: center; padding-block: 1.25rem; }
+.sign-in .bt-login-panel {
+  --bt-ink:var(--ink);
+  --bt-muted:var(--muted);
+  --bt-line:var(--edge);
+  --bt-green:var(--wine-button);
+  --bt-dark:var(--wine-ink);
+  color-scheme:inherit;
+  background:var(--paper);
+  box-shadow:0 12px 40px #0002;
+}
+.sign-in .bt-login-panel :is(.bt-login-ethereum-submit,.bt-login-email-form input) {
+  background:var(--paper);
+  border-color:var(--control-edge);
+}
+.sign-in .bt-login-panel :is(.bt-login-ethereum-submit:not(:disabled):hover,.bt-login-email-form input:is(:disabled,[readonly])) {
+  background:var(--shade);
+}
+.sign-in .bt-login-panel input::placeholder { color:var(--muted); }
+.sign-in .bt-login-panel .bt-login-email-form .bt-login-email-submit { color:var(--wine-button-text); }
+.sign-in .bt-login-panel .bt-login-email-form .bt-login-email-submit:not(:disabled):hover {
+  background:var(--wine-button-hover);
+  color:var(--wine-button-text);
+}
+.sign-in .bt-login-context { color:var(--muted); }
+.sign-in .bt-login-context a { color:var(--wine-ink); }
 .market-list, .tags, .listing-list, .plain-list, .messages { padding: 0; list-style: none; }
 .market-list li { border-bottom: 1px solid var(--edge); padding: .7rem 0; display: grid; gap: .4rem; }
 .market-list button { justify-self: start; text-align: left; overflow-wrap: anywhere; }

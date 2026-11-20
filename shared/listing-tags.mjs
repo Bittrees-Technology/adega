@@ -1,6 +1,4 @@
-import {categoryTemplates} from './category-templates.mjs';
-
-export const tagLocales = Object.keys(categoryTemplates.electronics);
+export const tagLocales = Object.freeze(['en','pt-PT','es','fr','de','zh-CN']);
 export const maxListingTags = 5;
 export const maxTagLength = 40;
 

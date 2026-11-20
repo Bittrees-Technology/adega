@@ -519,12 +519,15 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 }
 .world-intro-copy {
   display:flex; flex-direction:column; align-items:flex-start; justify-content:center;
-  min-width:0; padding:clamp(1.4rem,4.5vw,4rem);
+  min-width:0; container-type:inline-size;
+  padding:clamp(.9rem,2vw,1.5rem) clamp(1rem,3.4vw,3rem);
 }
 .world-intro h1 {
-  font:500 clamp(3rem,6.5vw,6rem)/.99 Georgia,serif; letter-spacing:-.055em; margin:0; max-width:10ch;
+  font:500 clamp(1.8rem,4.3vw,4rem)/1.02 Georgia,serif;
+  font-size:min(12cqi,4rem); letter-spacing:-.055em; margin:0;
 }
-.world-intro p { margin:1rem 0 1.4rem; color:var(--muted); max-width:36ch; }
+.world-intro h1:lang(en) { white-space:nowrap; overflow-wrap:normal; }
+.world-intro p { margin:.55rem 0 .8rem; color:var(--muted); max-width:38ch; }
 .world-action {
   display:inline-flex; align-items:center; justify-content:center; min-height:44px;
   padding:.6rem .95rem; border:1px solid var(--control-edge); border-radius:.4rem;
@@ -532,7 +535,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 }
 .world-action.primary { border-color:var(--wine-button); }
 .world-intro-photo {
-  min-height:clamp(18rem,31vw,27rem); background:#735345 url('/wine-origins.webp') 65% center / cover;
+  min-height:clamp(11.5rem,19vw,15rem); background:#735345 url('/wine-origins.webp') 65% 40% / cover;
 }
 
 .world-catalog > h2, .region-page-heading h1 {
@@ -573,7 +576,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .wine-seller-location { margin:.55rem 0; font-size:.86rem; }
 @media(max-width:48rem) {
   .world-intro { grid-template-columns:1fr; }
-  .world-intro h1 { max-width:none; }
-  .world-intro-photo { min-height:clamp(10.5rem,42vw,18rem); background-position:64% 53%; }
+  .world-intro h1 { font-size:clamp(1.75rem,8vw,2.85rem); font-size:min(12cqi,2.85rem); }
+  .world-intro-photo { min-height:clamp(6rem,23vw,10.5rem); background-position:64% 45%; }
   .world-refinement-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }

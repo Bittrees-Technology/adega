@@ -43,6 +43,9 @@ h2 { font-size: 1.35rem; }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 nav button:not(.primary) { border-color: transparent; }
 .primary-nav { grid-area:primary; flex-wrap:nowrap; gap:.15rem; }
+.header-saved-count { margin-inline-start:.25em; }
+.header-saved-count::before { content:"("; }
+.header-saved-count::after { content:")"; }
 .primary-nav button, .header-tools > button, .header-menu > summary {
   min-height:2.5rem; padding:.45rem .65rem; white-space:nowrap;
 }
@@ -386,7 +389,13 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 
 @media (max-width: 380px) {
   .masthead-inner, .site-footer-inner, main { width:calc(100% - 1.25rem); }
-  .primary-nav button { min-width:44px; padding-inline:.25rem; }
+  .masthead-inner { column-gap:.15rem; }
+  .masthead .wordmark { font-size:1.2rem; }
+  .primary-nav button { position:relative; min-width:44px; padding-inline:.25rem; }
+  .header-tools > .primary { padding-inline:.5rem; }
+  .header-saved-count { position:absolute; inset-block-start:.15rem; inset-inline-end:0; margin:0;
+    padding:0 .25rem; border-radius:.5rem; background:var(--wine-button); color:var(--wine-button-text); font-size:.65rem; }
+  .header-saved-count::before, .header-saved-count::after { content:none; }
 }
 
 .market-directory { margin-block-end:2rem; }

@@ -376,10 +376,10 @@ function App() {
   const homeHref = path('/', place);
   return <>
     {view !== 'browse' && view !== 'vendor' && <DiscoveryHead metadata={{
-      terms:{title:termsTitle+' | Adega',text:termsIntro,canonical:absolute(termsPath)},
-      privacy:{title:privacyTitle+' | Adega',text:privacyIntro,canonical:absolute(privacyPath)},
-      report:{title:'Report a listing or seller | Adega'},
-      moderate:{title:'Moderation | Adega'}
+      terms:{title:t(termsTitle)+' | Adega',text:termsIntro,canonical:absolute(termsPath)},
+      privacy:{title:t(privacyTitle)+' | Adega',text:privacyIntro,canonical:absolute(privacyPath)},
+      report:{title:t('Report a listing or seller')+' | Adega'},
+      moderate:{title:t('Moderation')+' | Adega'}
     }[view] || {title:'Adega'}} />}
     <SiteHeader {...{view,account,go,signIn,signOut,place,homeHref}} onLocation={updateLocation} access={roleAccess} cartCount={cart.entries.length}/>
     <main>

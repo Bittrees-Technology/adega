@@ -2,11 +2,11 @@ import {ipfsPhotoUrl, photoUrl} from './listing-media.mjs';
 import {listingPath, marketPath, vendorPath, vendorPhotoPath} from './public-routes.mjs';
 import {fiatCurrencies} from './currencies.mjs';
 
-export const canonicalOrigin = 'https://kioski.bittrees.org';
+export const canonicalOrigin = 'https://adega.bittrees.org';
 export const absolute = path => new URL(path, canonicalOrigin).href;
 const schema = {'@context':'https://schema.org'};
-const conditions = {new:'NewCondition', used:'UsedCondition', refurbished:'RefurbishedCondition'};
-const socialCard = {url:absolute('/social-preview.png'), alt:'Kioski · Marketplace for goods', width:1200, height:630};
+const conditions = {sealed:'NewCondition', 'label-wear':'NewCondition', 'original-case':'NewCondition'};
+const socialCard = {url:absolute('/social-preview.png'), alt:'Adega · Wine marketplace', width:1200, height:630};
 
 function summary(value) {
   const characters = Array.from(value.replace(/\s+/g, ' ').trim());
@@ -14,18 +14,18 @@ function summary(value) {
 }
 
 function breadcrumbs(...sections) {
-  return {...schema, '@type':'BreadcrumbList', itemListElement:[['Kioski','/'], ...sections]
+  return {...schema, '@type':'BreadcrumbList', itemListElement:[['Adega','/'], ...sections]
     .map(([name,path], index) => ({'@type':'ListItem', position:index+1, name, item:absolute(path)}))};
 }
 
 export function browseMetadata(market) {
-  const name = market?.name || 'Marketplace for goods';
-  const description = market?.description || (market ? 'Browse goods for sale in ' + name + ' on Kioski.' :
-    'Browse goods by market and location, list items, and message sellers privately on Kioski.');
+  const name = market?.name || 'Wine marketplace';
+  const description = market?.description || (market ? 'Browse wine from ' + name + ' on Adega.' :
+    'Explore wines by region, type, vintage and grape. List bottles and connect directly with sellers on Adega.');
   const path = market ? marketPath(market.slug) : '/';
   const canonical = absolute(path);
-  return {title:market ? name + ' | Kioski' : 'Kioski | ' + name, text:summary(description), canonical,
-    structured:{...schema, '@type':market ? 'CollectionPage' : 'WebSite', name:market ? name : 'Kioski', description, url:canonical},
+  return {title:market ? name + ' | Adega' : 'Adega | ' + name, text:summary(description), canonical,
+    structured:{...schema, '@type':market ? 'CollectionPage' : 'WebSite', name:market ? name : 'Adega', description, url:canonical},
     breadcrumbs:market ? breadcrumbs([name,path]) : undefined};
 }
 
@@ -37,16 +37,17 @@ export function listingMetadata(item) {
     availability:'https://schema.org/InStock', itemCondition:'https://schema.org/' + conditions[item.condition]};
   const structured = fiatCurrencies.includes(item.currency) ?
     {...schema,'@type':'Product',name:item.title,description:item.description,category:item.category,
+      brand:item.wine?.producer ? {'@type':'Brand',name:item.wine.producer} : undefined,
       url:canonical,image:images.length ? images : undefined,offers:offer} :
     {...schema,'@type':'WebPage',name:item.title,description:item.description,url:canonical};
-  return {title:item.title + ' | Kioski', text:summary(item.description), canonical, structured,
+  return {title:item.title + ' | Adega', text:summary(item.description), canonical, structured,
     breadcrumbs:breadcrumbs([item.market,marketPath(item.market_slug)],[item.title,path]),
     image:images[0] ? {url:images[0],alt:item.photos[0].alt || item.title} : undefined};
 }
 
 export function vendorMetadata(profile) {
   const path = vendorPath(profile.id);
-  return {title:profile.name + ' | Kioski', text:profile.bio ? summary(profile.bio) : 'Listings by ' + profile.name + ' on Kioski.',
+  return {title:profile.name + ' | Adega', text:profile.bio ? summary(profile.bio) : 'Listings by ' + profile.name + ' on Adega.',
     canonical:absolute(path), breadcrumbs:breadcrumbs([profile.name,path]),
     image:profile.photo_id ? {url:absolute(vendorPhotoPath(profile.photo_id)),alt:profile.name} : undefined};
 }
@@ -59,7 +60,7 @@ export function discoveryHead({title, text, canonical, structured, breadcrumbs, 
   if (!canonical) return [...entries, name('robots', 'noindex')];
   const preview = image || socialCard;
   entries.push(['link', {rel:'canonical',href:canonical}], name('robots', 'max-image-preview:large'),
-    property('og:site_name', 'Kioski'), property('og:title', title), property('og:description', text),
+    property('og:site_name', 'Adega'), property('og:title', title), property('og:description', text),
     property('og:url', canonical), property('og:type', structured?.['@type']==='Product' ? 'product' : 'website'),
     property('og:image', preview.url), property('og:image:alt', preview.alt),
     name('twitter:card', 'summary_large_image'), name('twitter:image', preview.url), name('twitter:image:alt', preview.alt));

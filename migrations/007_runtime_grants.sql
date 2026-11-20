@@ -1,2 +1,2 @@
 \set ON_ERROR_STOP on
-GRANT UPDATE (tags) ON kioski.listings TO :"runtime_role";
+GRANT UPDATE (tags) ON adega.listings TO :"runtime_role";

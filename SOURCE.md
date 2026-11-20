@@ -1,8 +1,8 @@
-Kioski derives from Bittrees-Technology/mercado at ddd577cf3df9eba0f502ce29a6fb261cf6075280.
-That SHA matched both GitHub's default branch and the Ready Mercado production
-deployment at the time of the import. The login files also matched the canonical
-Roles implementation. Kioski uses the Bittrees favicon until its own artwork is ready.
+Adega is a source fork of Bittrees-Technology/kioski at
+bf679443be5174f5fc2ce00d21686e76ae0cacf4, the default-branch tip used for
+the fork. Adega uses its own database, account sessions, domain and deployment
+project. The fork carries no Kioski marketplace data or credentials.
 
-The initial commit imports the React/Vite build manifest, shared login and SSO, signed
-ecosystem authority client, and security helpers from that source. It carries no
-Mercado data, credentials, assets, deployment linkage, or supplier jobs.
+The login panel and shared sign-in client are synced from
+Bittrees-Technology/roles at 8ff8ee38360848613244884ec0c64e3e0e896e24.
+The Douro-inspired landscape was generated for Adega.

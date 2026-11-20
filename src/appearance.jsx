@@ -6,7 +6,7 @@ import {useLocale} from './locale.jsx';
 function applyAppearance(mode) {
   document.documentElement.dataset.appearance = mode;
   document.querySelector('meta[name="color-scheme"]').content = mode === 'system' ? 'light dark' : mode;
-  try { localStorage.setItem('kioski-appearance', mode); } catch { /* The current page still changes. */ }
+  try { localStorage.setItem('adega-appearance', mode); } catch { /* The current page still changes. */ }
 }
 
 export function useAppearance(account, refresh) {

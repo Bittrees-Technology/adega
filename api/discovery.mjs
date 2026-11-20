@@ -24,7 +24,7 @@ export default async function handler(req, res) {
   }
   // Keep request handling for cart and inbox independent of database configuration.
   const query = (strings, ...values) => {
-    sql ??= neon(process.env.KIOSKI_DATABASE_URL);
+    sql ??= neon(process.env.ADEGA_DATABASE_URL);
     return sql(strings, ...values);
   };
   const result = await discovery(query, url, loadTemplate);

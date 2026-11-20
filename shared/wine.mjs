@@ -1,0 +1,32 @@
+export const bottleConditions = {
+  sealed: 'Sealed bottle',
+  'label-wear': 'Sealed bottle, label wear',
+  'original-case': 'Original sealed case'
+};
+
+export const sweetnessLevels = {
+  dry: 'Dry',
+  'off-dry': 'Off-dry',
+  'medium-sweet': 'Medium-sweet',
+  sweet: 'Sweet'
+};
+
+export const wineFields = {
+  producer: {label:'Producer', max:120},
+  vintage: {label:'Vintage', max:4},
+  grapes: {label:'Grape varieties', max:160},
+  appellation: {label:'Appellation', max:120},
+  origin: {label:'Origin outside Portugal', max:120},
+  sweetness: {label:'Sweetness', max:12},
+  volume: {label:'Bottle size (mL)', max:5},
+  abv: {label:'Alcohol by volume (%)', max:5},
+  quantity: {label:'Bottles included', max:4}
+};
+
+export function wineSummary(wine, t) {
+  return [
+    wine?.producer,
+    wine?.vintage === 'nv' ? t('Non-vintage') : wine?.vintage,
+    wine?.grapes
+  ].filter(Boolean).join(' · ');
+}

@@ -8,12 +8,12 @@ import {languages, translate} from '../src/translations.mjs';
 test('each marketplace language covers the interface, category suggestions and verification email', () => {
   const sharedSpellings = {fr: new Set(['Description', 'Active']), de: new Set(['Moderation'])};
   const subjects = {
-    en: 'Your Kioski sign-in code',
-    'pt-PT': 'O seu código de acesso ao Kioski',
-    es: 'Tu código de acceso a Kioski',
-    fr: 'Votre code de connexion Kioski',
-    de: 'Ihr Kioski-Anmeldecode',
-    'zh-CN': 'Kioski 登录验证码'
+    en: 'Your Adega sign-in code',
+    'pt-PT': 'O seu código de acesso ao Adega',
+    es: 'Tu código de acceso a Adega',
+    fr: 'Votre code de connexion Adega',
+    de: 'Ihr Adega-Anmeldecode',
+    'zh-CN': 'Adega 登录验证码'
   };
   for (const locale of Object.keys(languages)) {
     for (const key of Object.keys(portuguese)) {

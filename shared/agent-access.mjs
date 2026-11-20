@@ -1,4 +1,4 @@
-export const agentEndpoint = 'https://kioski.bittrees.org/api/mcp';
+export const agentEndpoint = 'https://adega.bittrees.org/api/mcp';
 export const defaultAgentDuration = 'seven-days';
 export const agentDurations = {
   'seven-days': '7 days',

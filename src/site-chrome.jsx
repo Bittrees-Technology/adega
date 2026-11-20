@@ -34,11 +34,15 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
   }
   return <header className="masthead">
     <div className="masthead-inner">
-      <a className="wordmark" id="site-top" href={homeHref} aria-label={t('Kioski home')}><Brand /></a>
+      <a className="wordmark" id="site-top" href={homeHref} aria-label={t('Adega home')}><Brand /></a>
       <nav className="primary-nav" aria-label={t('Main navigation')}>
         <button type="button" onClick={()=>navigate('cart')} aria-current={view==='cart'?'page':undefined}>
           {t('Saved items')}{cartCount>0&&' ('+new Intl.NumberFormat(locale).format(cartCount)+')'}
         </button>
+        <a className="masthead-sell" href="/?seller=listings" onClick={event=>{
+          if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+          event.preventDefault();navigate('sell');
+        }} aria-current={view==='sell'?'page':undefined}>{t('Sell wine')}</a>
       </nav>
       <div className="header-tools" ref={tools} onKeyDown={event=>{
         if (event.key==='Escape' && event.target.closest('details[open]')) {
@@ -87,7 +91,7 @@ export function SiteFooter({homeHref,appearanceHref}) {
   }
   return <footer className="site-footer">
     <div className="site-footer-inner">
-      <a className="footer-wordmark" href={homeHref} aria-label={t('Kioski home')}><Brand /></a>
+      <a className="footer-wordmark" href={homeHref} aria-label={t('Adega home')}><Brand /></a>
       <nav className="footer-links" aria-label={t('Footer navigation')}>
         <a href={termsPath}>{t('Terms')}</a>
         <a href={privacyPath}>{t('Privacy')}</a>
@@ -102,5 +106,5 @@ export function SiteFooter({homeHref,appearanceHref}) {
 }
 
 function Brand() {
-  return <><img src="/favicon.svg" width="24" height="24" alt="" />Kioski</>;
+  return <><img src="/favicon.svg" width="24" height="24" alt="" />Adega</>;
 }

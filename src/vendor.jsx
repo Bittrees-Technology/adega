@@ -1,3 +1,4 @@
+import {bottleConditions,wineSummary} from '../shared/wine.mjs';
 import React, {useState} from 'react';
 import {ActionForm, api, Paged, path, price, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
@@ -65,7 +66,7 @@ export function VendorPhotoSettings({photoId, changed}) {
         });
         if (!response.ok) {
           const error = await response.json().catch(() => ({}));
-          throw Error(error.error || 'Kioski is temporarily unavailable.');
+          throw Error(error.error || 'Adega is temporarily unavailable.');
         }
         form.reset();
       } else {
@@ -100,7 +101,7 @@ export function VendorPhotoSettings({photoId, changed}) {
 export function Vendor({id, account, signIn, cart, revision, openListing}) {
   const {locale, t} = useLocale();
   const {result: vendor, error} = useResource(path('vendor',{id}), revision);
-  useDiscoveryHead(vendor ? vendorMetadata(vendor) : {title:error ? 'Page unavailable | Kioski' : 'Kioski'},
+  useDiscoveryHead(vendor ? vendorMetadata(vendor) : {title:error ? 'Page unavailable | Adega' : 'Adega'},
     !vendor && !error ? vendorPath(id) : undefined);
   if (error) return <p role="alert">{t(error)}</p>;
   if (!vendor) return <p role="status">{t('Loading…')}</p>;
@@ -126,7 +127,8 @@ export function Vendor({id, account, signIn, cart, revision, openListing}) {
             event.preventDefault();
             openListing(item.id);
           }}>{item.title}</a></h3>
-          <p className="listing-meta"><strong>{price(item,locale)}</strong><span>{t(item.condition)}</span></p>
+          <p className="wine-summary">{wineSummary(item.wine,t)}</p>
+          <p className="listing-meta"><strong>{price(item,locale)}</strong><span>{t(bottleConditions[item.condition] || item.condition)}</span></p>
           <CartButton item={item} cart={cart}/>
         </article></li>)}</ul>} />
     </section>

@@ -1,9 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
-  <title>Kioski</title>
-  <g fill="#000">
-    <path d="M32 3 34 9C40 16 45 18 49 13 48 19 44 23 39 23H25C20 23 16 19 15 13 19 18 24 16 30 9Z"/>
-    <path d="M25 22h14v9H25z"/>
-    <path d="M8 26c6 6 15 2 24-7 9 9 18 13 24 7-2 8-7 12-14 12H22c-7 0-12-4-14-12Z"/>
-    <path d="M16 35h6v16h20V35h6v16h4v4h-4v5H16v-5h-4v-4h4Z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <rect width="96" height="96" rx="21" fill="#631e35"/>
+  <path d="M29 22h38l3 18a22 22 0 0 1-44 0l3-18ZM48 62v13m-13 0h26" fill="none" stroke="#fff5e7" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M28 41c9-5 14-5 22 0s14 5 19 1" fill="none" stroke="#efb680" stroke-width="4" stroke-linecap="round"/>
 </svg>

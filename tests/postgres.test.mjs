@@ -17,14 +17,14 @@ import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
 import {listingTagLabel} from '../shared/listing-tags.mjs';
 import {pkce} from '../shared/sso/client.mjs';
 
-const origin = 'https://kioski.bittrees.org';
+const origin = 'https://adega.bittrees.org';
 const pgBin = process.env.PG_BIN || '';
 const dbTool = (name, args, options = {}) =>
   execFileSync(pgBin ? join(pgBin, name) : name, args, {encoding: 'utf8', ...options});
 const migration = 'migrations/001_marketplace.sql';
 
-test('Kioski marketplace runs against real Postgres with restricted runtime grants', async t => {
-  const dir = mkdtempSync('/tmp/kioski-test-');
+test('Adega marketplace runs against real Postgres with restricted runtime grants', async t => {
+  const dir = mkdtempSync('/tmp/adega-test-');
   const data = join(dir, 'data');
   const owner = process.env.USER || process.env.LOGNAME;
   const db = ['-h', dir, '-U', owner, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1'];
@@ -36,14 +36,14 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     started = true;
     dbTool('psql', [...db, '-f', migration]);
     assert.match(dbTool('psql', [...db, '-f', migration]), /already applied/);
-    dbTool('psql', [...db, '-c', 'CREATE ROLE kioski_test LOGIN; CREATE SCHEMA mercado_fixture; CREATE TABLE mercado_fixture.private_data (value text);']);
+    dbTool('psql', [...db, '-c', 'CREATE ROLE adega_test LOGIN; CREATE SCHEMA mercado_fixture; CREATE TABLE mercado_fixture.private_data (value text);']);
     const categoryMigration = 'migrations/002_category_templates.sql';
     dbTool('psql', [...db, '-c', `WITH a AS (
-      INSERT INTO kioski.accounts(identity) VALUES ('legacy@example.org') RETURNING id
+      INSERT INTO adega.accounts(identity) VALUES ('legacy@example.org') RETURNING id
     ), m AS (
-      INSERT INTO kioski.markets(owner_id,slug,name,description)
+      INSERT INTO adega.markets(owner_id,slug,name,description)
         SELECT id,'legacy','Legacy market','Preexisting market' FROM a RETURNING id
-    ) INSERT INTO kioski.categories(market_id,name) SELECT id,'Custom label' FROM m`]);
+    ) INSERT INTO adega.categories(market_id,name) SELECT id,'Custom label' FROM m`]);
     dbTool('psql', [...db, '-f', categoryMigration]);
     assert.match(dbTool('psql', [...db, '-f', categoryMigration]), /already applied/);
     const contactMigration = 'migrations/003_seller_contact.sql';
@@ -74,14 +74,14 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     dbTool('psql',[...db,'-f',socialMigration]);
     assert.match(dbTool('psql',[...db,'-f',socialMigration]),/already applied/);
     const currenciesMigration = 'migrations/012_listing_currencies.sql';
-    dbTool('psql',[...db,'-c',`INSERT INTO kioski.listings
+    dbTool('psql',[...db,'-c',`INSERT INTO adega.listings
       (seller_id,market_id,category_id,title,description,price,currency,condition,status)
-      SELECT m.owner_id,m.id,c.id,'Legacy price fixture','Legacy price fixture',4999999999.99,'EUR','used','paused'
-      FROM kioski.markets m JOIN kioski.categories c ON c.market_id=m.id WHERE m.slug='legacy'`]);
+      SELECT m.owner_id,m.id,c.id,'Legacy price fixture','Legacy price fixture',4999999999.99,'EUR','label-wear','paused'
+      FROM adega.markets m JOIN adega.categories c ON c.market_id=m.id WHERE m.slug='legacy'`]);
     dbTool('psql',[...db,'-f',currenciesMigration]);
     assert.match(dbTool('psql',[...db,'-f',currenciesMigration]),/already applied/);
     assert.equal(dbTool('psql',[...db,'-At','-c',
-      "SELECT price::text||' '||currency FROM kioski.listings WHERE title='Legacy price fixture'"]).trim(),
+      "SELECT price::text||' '||currency FROM adega.listings WHERE title='Legacy price fixture'"]).trim(),
       '4999999999.99 EUR');
     const authorizationMigration = 'migrations/013_social_authorizations.sql';
     dbTool('psql',[...db,'-f',authorizationMigration]);
@@ -89,7 +89,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const listingReportMigration = 'migrations/014_listing_reports.sql';
     dbTool('psql',[...db,'-f',listingReportMigration]);
     assert.match(dbTool('psql',[...db,'-f',listingReportMigration]),/already applied/);
-    dbTool('psql',[...db,'-c',"UPDATE kioski.accounts SET seller_name='Legacy vendor' WHERE identity='legacy@example.org'"]);
+    dbTool('psql',[...db,'-c',"UPDATE adega.accounts SET seller_name='Legacy vendor' WHERE identity='legacy@example.org'"]);
     const vendorMigration = 'migrations/015_vendor_ratings.sql';
     dbTool('psql',[...db,'-f',vendorMigration]);
     assert.match(dbTool('psql',[...db,'-f',vendorMigration]),/already applied/);
@@ -118,8 +118,12 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const agentAccessMigration = 'migrations/024_agent_access.sql';
     dbTool('psql', [...db, '-f', agentAccessMigration]);
     assert.match(dbTool('psql', [...db, '-f', agentAccessMigration]), /already applied/);
-    dbTool('psql', [...db, '-v', 'runtime_role=kioski_test', '-f', 'migrations/runtime-grants.sql']);
-    pool = new pg.Pool({host: dir, database: 'postgres', user: 'kioski_test', max: 4});
+    const wineMigration = 'migrations/025_wine_details.sql';
+    dbTool('psql', [...db, '-f', wineMigration]);
+    assert.match(dbTool('psql', [...db, '-f', wineMigration]), /already applied/);
+    dbTool('psql', [...db, '-v', 'runtime_role=adega_test', '-f', 'migrations/runtime-grants.sql']);
+    dbTool('psql', [...db, '-v', 'runtime_role=adega_test', '-f', 'migrations/025_runtime_grants.sql']);
+    pool = new pg.Pool({host: dir, database: 'postgres', user: 'adega_test', max: 4});
     const sql = async (strings, ...values) => {
       const query = strings.reduce((text, piece, index) => text + (index ? '$' + index : '') + piece, '');
       return (await pool.query(query, values)).rows;
@@ -134,7 +138,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     const pinned = [];
     let pinUnavailable = true;
     const mockCid = 'bafkreifql7zx5tfo4mns6t6zgajvxagyg7feo6s2h2oilzpc7bclbd2uaa';
-    const pinToken = 'synthetic-kioski-pin-token-for-tests';
+    const pinToken = 'synthetic-adega-pin-token-for-tests';
     let code;
     const forwarded = [];
     const phoneProofs = {};
@@ -145,18 +149,18 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     let tokenRequests = 0;
     const authTime = Date.now() - 90000;
     const app = createApp({sql, origin, env: {
-      KIOSKI_WALLET_ENABLED: '1', KIOSKI_EMAIL_API_KEY: 'synthetic-resend-key', KIOSKI_EMAIL_FROM: 'Kioski <signin@bittrees.org>',
-      KIOSKI_EMAIL_DAILY_LIMIT: '20', KIOSKI_ROLES_ENABLED: '1', KIOSKI_LISTING_FLAGS_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
+      ADEGA_WALLET_ENABLED: '1', ADEGA_EMAIL_API_KEY: 'synthetic-resend-key', ADEGA_EMAIL_FROM: 'Adega <signin@bittrees.org>',
+      ADEGA_EMAIL_DAILY_LIMIT: '20', ADEGA_ROLES_ENABLED: '1', ADEGA_LISTING_FLAGS_ENABLED: '1', BITTREES_SSO_ENABLED: '1',
       BITTREES_SSO_CLIENT_SECRET: 'test-credentials-for-fixture-only',
-      KIOSKI_TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),KIOSKI_TWILIO_API_KEY:'SK'+'2'.repeat(32),
-      KIOSKI_TWILIO_API_SECRET:'synthetic-key',KIOSKI_PHONE_VERIFICATION_DAILY_LIMIT:'5',
-      KIOSKI_SMS_FROM:'+12025550100',KIOSKI_WHATSAPP_FROM:'+12025550101',
-      KIOSKI_WHATSAPP_TEMPLATE:'HX'+'3'.repeat(32),
-      KIOSKI_TELEGRAM_BOT_USERNAME:'KioskiProofBot',KIOSKI_TELEGRAM_WEBHOOK_SECRET:telegramSecret,
-      KIOSKI_META_GRAPH_VERSION:'v25.0',KIOSKI_FACEBOOK_APP_ID:'fixture-fb',KIOSKI_FACEBOOK_APP_SECRET:'fixture-fb-secret',
-      KIOSKI_INSTAGRAM_APP_ID:'fixture-ig',KIOSKI_INSTAGRAM_APP_SECRET:'fixture-ig-secret',
-      KIOSKI_X_CLIENT_ID:'fixture-x',KIOSKI_X_CLIENT_SECRET:'fixture-x-secret',KIOSKI_X_PROFILE_VERIFY_DAILY_LIMIT:'5',
-      KIOSKI_IPFS_ADD_TOKEN: pinToken,
+      ADEGA_TWILIO_ACCOUNT_SID:'AC'+'1'.repeat(32),ADEGA_TWILIO_API_KEY:'SK'+'2'.repeat(32),
+      ADEGA_TWILIO_API_SECRET:'synthetic-key',ADEGA_PHONE_VERIFICATION_DAILY_LIMIT:'5',
+      ADEGA_SMS_FROM:'+12025550100',ADEGA_WHATSAPP_FROM:'+12025550101',
+      ADEGA_WHATSAPP_TEMPLATE:'HX'+'3'.repeat(32),
+      ADEGA_TELEGRAM_BOT_USERNAME:'AdegaProofBot',ADEGA_TELEGRAM_WEBHOOK_SECRET:telegramSecret,
+      ADEGA_META_GRAPH_VERSION:'v25.0',ADEGA_FACEBOOK_APP_ID:'fixture-fb',ADEGA_FACEBOOK_APP_SECRET:'fixture-fb-secret',
+      ADEGA_INSTAGRAM_APP_ID:'fixture-ig',ADEGA_INSTAGRAM_APP_SECRET:'fixture-ig-secret',
+      ADEGA_X_CLIENT_ID:'fixture-x',ADEGA_X_CLIENT_SECRET:'fixture-x-secret',ADEGA_X_PROFILE_VERIFY_DAILY_LIMIT:'5',
+      ADEGA_IPFS_ADD_TOKEN: pinToken,
       ROLES_FEED_SUBJECT_SECRET: 'synthetic-opaque-subject-secret-for-tests',
       ROLES_ECOSYSTEM_REQUEST_PRIVATE_KEY: rolesRequestKey.privateKey.export({format: 'pem', type: 'pkcs8'}),
       ROLES_ECOSYSTEM_DECISION_PUBLIC_KEY: keys.publicKey.export({format: 'pem', type: 'spki'})
@@ -178,12 +182,12 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       if (url === 'https://api.resend.com/emails') {
         assert.equal(options.headers.authorization, 'Bearer synthetic-resend-key');
         const email = JSON.parse(options.body);
-        assert.equal(email.from, 'Kioski <signin@bittrees.org>');
+        assert.equal(email.from, 'Adega <signin@bittrees.org>');
         if (options.headers['idempotency-key']) {
           forwarded.push(email);
           return Response.json({id:'synthetic-forward'});
         }
-        assert.ok(['O seu código de acesso ao Kioski','Verify an email address on Kioski'].includes(email.subject));
+        assert.ok(['O seu código de acesso ao Adega','Verify an email address on Adega'].includes(email.subject));
         code = email.text.match(/\b[0-9]{8}\b/)[0];
         return Response.json({id: 'synthetic'});
       }
@@ -231,7 +235,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       }
       if (url.endsWith('/api/sso/redeem')) {
         const {client_id, code_verifier, redirect_uri} = JSON.parse(options.body);
-        assert.equal(client_id, 'kioski');
+        assert.equal(client_id, 'adega');
         assert.equal(redirect_uri, origin + '/api/sso/callback');
         assert.match(code_verifier, /^[A-Za-z0-9_-]{43}$/);
         return Response.json({issuer: 'https://roles.bittrees.org', audience: client_id,
@@ -240,16 +244,16 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(url, 'https://roles.bittrees.org/api/authority/ecosystem-decision');
       if (authority === 'absent') return Response.json({}, {status: 503});
       const {request} = JSON.parse(options.body);
-      assert.equal(request.project, 'kioski');
-      assert.equal(request.source, 'kioski.bittrees.org');
+      assert.equal(request.project, 'adega');
+      assert.equal(request.source, 'adega.bittrees.org');
       const checkedAt = Date.now() - (authority === 'expired' ? 6000 : 0);
       const decision = {version: 1, issuer: 'https://roles.bittrees.org',
-        audience: authority === 'mercado' ? 'mercado.bittrees.org' : 'kioski.bittrees.org',
+        audience: authority === 'mercado' ? 'mercado.bittrees.org' : 'adega.bittrees.org',
         request, checkedAt, expiresAt: checkedAt + 5000, requiresPrivateOwnership: true,
         authoritative: true, enrolled: true, actions: ['role.catalog-manager']};
       if (authority === 'superadmin') {
         decision.actions = ['project.admin'];
-        decision.administration = {project:'kioski',model:'ecosystem',status:'current',roles:['superadmin','admin']};
+        decision.administration = {project:'adega',model:'ecosystem',status:'current',roles:['superadmin','admin']};
       }
       const signature = sign(null, Buffer.from(ecosystemDecisionMessage(decision)), keys.privateKey).toString('base64');
       return Response.json({decision, signature});
@@ -284,18 +288,18 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       stranger = client('192.0.2.4'), email = client('192.0.2.5'), shared = client('192.0.2.6');
     async function signIn(c, signer) {
       const {value: challenge, response} = await c('auth/nonce', {});
-      assert.match(response.headers.get('set-cookie'), /__Host-kioski-wallet=.*HttpOnly.*Secure/);
+      assert.match(response.headers.get('set-cookie'), /__Host-adega-wallet=.*HttpOnly.*Secure/);
       const message = createSiweMessage({address: signer.address, domain: challenge.domain, uri: challenge.uri,
-        nonce: challenge.nonce, version: '1', chainId: 1, issuedAt: new Date(challenge.issuedAt), statement: 'Sign in to Kioski.'});
+        nonce: challenge.nonce, version: '1', chainId: 1, issuedAt: new Date(challenge.issuedAt), statement: 'Sign in to Adega.'});
       const signature = await signer.signMessage({message});
-      await c('auth/wallet', {message: message.replace('kioski.bittrees.org', 'mercado.bittrees.org'), signature}, 401);
+      await c('auth/wallet', {message: message.replace('adega.bittrees.org', 'mercado.bittrees.org'), signature}, 401);
       const signed = await c('auth/wallet', {message, signature});
-      assert.match(signed.response.headers.get('set-cookie'), /__Host-kioski=.*HttpOnly.*SameSite=Lax.*Secure/);
+      assert.match(signed.response.headers.get('set-cookie'), /__Host-adega=.*HttpOnly.*SameSite=Lax.*Secure/);
       await c('auth/wallet', {message, signature}, 401);
     }
     await t.test('schema grants, session privacy, origin and authentication proofs', async () => {
       await assert.rejects(pool.query('SELECT * FROM mercado_fixture.private_data'), {code: '42501'});
-      await assert.rejects(pool.query('UPDATE kioski.schema_version SET version=5'), {code: '42501'});
+      await assert.rejects(pool.query('UPDATE adega.schema_version SET version=5'), {code: '42501'});
       await anon('health');
       assert.equal((await anon('session')).value.account, null);
       assert.equal((await anon('session')).value.photos, true);
@@ -324,7 +328,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const finished = await shared('sso/callback?state=' + state + '&code=synthetic', undefined, 303);
       assert.equal(finished.response.headers.get('location'), origin + '/');
       assert.deepEqual((await shared('session')).value.account, {seller_name: null});
-      const [record] = await sql`SELECT s.auth_time FROM kioski.sessions s JOIN kioski.accounts a
+      const [record] = await sql`SELECT s.auth_time FROM adega.sessions s JOIN adega.accounts a
         ON a.id=s.account_id WHERE a.identity='shared@example.org'`;
       assert.equal(record.auth_time.getTime(), authTime);
     });
@@ -346,14 +350,14 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
     });
 
     let market, category, listing;
-    const details = {title: 'Workshop lathe', description: 'Compact tool with a steady rest.',
-      price: '125.00', currency: 'EUR', condition: 'used'};
+    const details = {title: 'Douro Reserva', description: 'A Douro red with a mineral finish.',
+      price: '125.00', currency: 'EUR', condition: 'label-wear',wine:{producer:'Fixture Cellar',vintage:'2019',grapes:'Touriga Nacional',sweetness:'dry',volume:'750',abv:'13.5'}};
     await t.test('seller accounts, approved markets, indexed browse and listing ownership', async () => {
       const legacy = (await anon('market?slug=legacy')).value;
       const legacyCategory = (await anon('categories?market=' + legacy.id)).value.items[0];
       assert.equal(legacyCategory.template_key, null);
       assert.equal(categoryLabel(legacyCategory.name, legacyCategory.template_key, 'pt-PT'), 'Custom label');
-      await seller('seller', {name: 'Tool Exchange'});
+      await seller('seller', {name: 'Fixture Wine Shop'});
       await stranger('seller', {name: 'Another Shop'});
       const approved = (await anon('markets')).value.items;
       assert.deepEqual(approved.map(m => m.market_group).sort(), Object.keys(marketGroups).sort());
@@ -365,32 +369,37 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         assert.deepEqual(keys.sort(), [...marketGroups[entry.market_group].categories].sort());
         usedTemplates.push(...keys);
       }
-      assert.deepEqual(usedTemplates.sort(), Object.keys(categoryTemplates).sort());
-      market=approved.find(m=>m.market_group==='business');
+      assert.deepEqual([...new Set(usedTemplates)].sort(), Object.keys(categoryTemplates).sort());
+      market=approved.find(m=>m.market_group==='douro');
       assert.deepEqual((await seller('my-markets?id='+market.id)).value.items,[]);
       assert.deepEqual((await stranger('my-markets?id='+market.id)).value.items,[]);
       await anon('my-markets?id='+market.id,undefined,401);
-      assert.equal((await anon('market?slug=business-materials')).value.id,market.id);
-      assert.equal((await anon('markets?q=business')).value.items[0].id,market.id);
+      assert.equal((await anon('market?slug=douro')).value.id,market.id);
+      assert.equal((await anon('markets?q=douro')).value.items[0].id,market.id);
       await seller('markets',{slug:'tools',name:'Tools',description:'Custom marketplace'},403);
       await stranger('categories',{market:market.id,name:'Owned category'},403);
-      await seller('categories',{market:market.id,template:'tools-diy'},403);
+      await seller('categories',{market:market.id,template:'red'},403);
       await seller('update-market',{...market,name:'Changed'},403);
-      await assert.rejects(pool.query("UPDATE kioski.markets SET approved=true WHERE slug='legacy'"),{code:'42501'});
-      await assert.rejects(pool.query("INSERT INTO kioski.categories(market_id,name) VALUES ($1,'Unapproved')",[market.id]),{code:'42501'});
-      category=(await anon('categories?market='+market.id)).value.items.find(c=>c.template_key==='tools-diy');
-      assert.equal(category.name,'Tools & DIY');
-      assert.equal(categoryLabel(category.name,category.template_key,'pt-PT'),'Ferramentas e Bricolage');
-      const another=approved.find(m=>m.market_group==='creative');
-      const vinyl=(await anon('categories?market='+another.id)).value.items.find(c=>c.template_key==='vinyl-records');
-      assert.equal(categoryLabel(vinyl.name,vinyl.template_key,'zh-CN'),'黑胶唱片');
+      await assert.rejects(pool.query("UPDATE adega.markets SET approved=true WHERE slug='legacy'"),{code:'42501'});
+      await assert.rejects(pool.query("INSERT INTO adega.categories(market_id,name) VALUES ($1,'Unapproved')",[market.id]),{code:'42501'});
+      category=(await anon('categories?market='+market.id)).value.items.find(c=>c.template_key==='red');
+      assert.equal(category.name,'Red');
+      assert.equal(categoryLabel(category.name,category.template_key,'pt-PT'),'Tinto');
+      const another=approved.find(m=>m.market_group==='dao');
+      const vinyl=(await anon('categories?market='+another.id)).value.items.find(c=>c.template_key==='sparkling');
+      assert.equal(categoryLabel(vinyl.name,vinyl.template_key,'zh-CN'),'起泡葡萄酒');
       await seller('listings',{...details,market:legacy.id,category:legacyCategory.id},400);
       await seller('listings', {...details, market: another.id, category: category.id}, 400);
       await seller('listings', {...details, price: '5e2', market: market.id, category: category.id}, 400);
       listing = (await seller('listings', {...details, market: market.id, category: category.id, seller_id: randomUUID()}, 201)).value;
       const card = (await anon('listing?id=' + listing.id)).value;
-      assert.equal(card.category_template, 'tools-diy');
-      assert.equal(card.seller_name, 'Tool Exchange');
+      assert.equal(card.category_template, 'red');
+      assert.deepEqual(card.wine,details.wine);
+      assert.equal((await anon('listings?region=douro&vintage=2019&grape=Touriga&sweetness=dry')).value.items[0].id,listing.id);
+      assert.deepEqual((await anon('listings?region=dao&vintage=2019')).value.items,[]);
+      assert.deepEqual((await anon('listings?region=douro&vintage=nv')).value.items,[]);
+      await seller('listings',{...details,market:market.id,category:category.id,wine:{...details.wine,vintage:'3020'}},400);
+      assert.equal(card.seller_name, 'Fixture Wine Shop');
       assert.equal(card.seller_id, undefined);
       assert.equal(card.identity, undefined);
       const publicPath = '/listings/' + listing.id;
@@ -398,27 +407,27 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(page.status, 200);
       const markup = await page.text();
       assert.ok(markup.includes('<link rel="canonical" href="' + origin + publicPath + '">'));
-      assert.ok(markup.includes('<h1>Workshop lathe</h1>'));
-      assert.ok(markup.includes('Compact tool with a steady rest.'));
+      assert.ok(markup.includes('<h1>Douro Reserva</h1>'));
+      assert.ok(markup.includes('A Douro red with a mineral finish.'));
       const product = JSON.parse(markup.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
       assert.equal(product['@type'], 'Product');
       assert.equal(product.offers.price, '125.00');
       assert.equal(product.offers.priceCurrency, 'EUR');
       assert.equal((await discover('/?listing=' + listing.id)).headers.get('location'), origin + publicPath);
-      assert.equal((await discover('/?market=business-materials')).headers.get('location'), origin + '/markets/business-materials');
-      const marketPage = await discover('/markets/business-materials');
+      assert.equal((await discover('/?market=douro')).headers.get('location'), origin + '/markets/douro');
+      const marketPage = await discover('/markets/douro');
       assert.ok((await marketPage.text()).includes('href="' + publicPath + '"'));
-      assert.ok((await (await discover('/')).text()).includes('href="/markets/business-materials"'));
+      assert.ok((await (await discover('/')).text()).includes('href="/markets/douro"'));
       const sitemap = await discover('/sitemap.xml');
       const publicUrls = await sitemap.text();
       assert.ok(publicUrls.includes(origin + publicPath));
       assert.ok(publicUrls.includes(origin + '/vendors/' + card.vendor_id));
       const privatePage = await discover('/?thread=' + randomUUID());
       assert.equal(privatePage.headers.get('x-robots-tag'), 'noindex');
-      assert.doesNotMatch(await privatePage.text(), /Workshop lathe|rel="canonical"/);
-      const query = 'listings?market=' + market.id + '&category=' + category.id + '&q=lathe';
+      assert.doesNotMatch(await privatePage.text(), /Douro Reserva|rel="canonical"/);
+      const query = 'listings?market=' + market.id + '&category=' + category.id + '&q=Reserva';
       assert.deepEqual((await anon(query)).value.items.map(item => [item.id,item.category_template]),
-        [[listing.id,'tools-diy']]);
+        [[listing.id,'red']]);
       assert.deepEqual((await anon('listings?q=clarinet')).value.items, []);
       const own = (await stranger('my-listings')).value.items;
       assert.equal(own.length, 0);
@@ -481,7 +490,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const publicTag=(await anon('listing?id='+id)).value.tags[0];
       assert.equal(listingTagLabel(publicTag,'zh-CN'),'已修复');
       assert.equal(listingTagLabel(publicTag,'fr'),'Restored');
-      assert.equal((await anon('listings?template=tools-diy&q=restaurado')).value.items[0].id,id);
+      assert.equal((await anon('listings?template=red&q=restaurado')).value.items[0].id,id);
       assert.deepEqual((await anon('listings?template=furniture&q=restaurado')).value.items,[]);
       assert.equal((await seller('my-listing?id='+id)).value.tags[0].label,'Restored');
       assert.equal((await anon('listing?id='+id)).value.shipping,true);
@@ -512,11 +521,11 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const c=client('192.0.2.45');await signIn(c,wallet());await c('seller',{name:'Location tester'});
       const legacy=(await anon('market?slug=legacy')).value;
       assert.equal(legacy.approved,false);assert.equal(legacy.market_group,'other');
-      const m=(await anon('markets')).value.items.find(m=>m.market_group==='pantry');
-      const cat=(await anon('categories?market='+m.id)).value.items.find(c=>c.template_key==='coffee-tea');
+      const m=(await anon('markets')).value.items.find(m=>m.market_group==='alentejo');
+      const cat=(await anon('categories?market='+m.id)).value.items.find(c=>c.template_key==='white');
       let item=(await c('listings',{...details,market:m.id,category:cat.id,country:'pt',city:'Lisboa'},201)).value;
       assert.equal((await anon('listing?id='+item.id)).value.city,'Lisboa');
-      assert.deepEqual((await anon('listings?country=PT&city=LISBOA&group=pantry&template=coffee-tea')).value.items.map(row=>row.id),[item.id]);
+      assert.deepEqual((await anon('listings?country=PT&city=LISBOA&group=alentejo&template=white')).value.items.map(row=>row.id),[item.id]);
       await c('update-market',{...m,city:'Porto'},403);
       item=(await c('update-listing',{...details,...item,market:m.id,category:cat.id,country:'US',city:'New York'})).value;
       assert.deepEqual((await anon('listings?country=PT&city=Lisboa')).value.items,[]);
@@ -552,8 +561,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.match(results.find(result=>result.status==='rejected').reason.message,/409/);
       await draftSeller('my-listing?id='+draft.id,undefined,404);
       await draftSeller('listing-photo?id='+photo.id,undefined,404);
-      assert.equal((await sql`SELECT count(*)::int AS count FROM kioski.listing_images WHERE listing_id=${draft.id}`)[0].count,0);
-      await assert.rejects(sql`DELETE FROM kioski.listings WHERE id=${listing.id}`,{code:'42501'});
+      assert.equal((await sql`SELECT count(*)::int AS count FROM adega.listing_images WHERE listing_id=${draft.id}`)[0].count,0);
+      await assert.rejects(sql`DELETE FROM adega.listings WHERE id=${listing.id}`,{code:'42501'});
       const blank=(await draftSeller('create-draft',{id:randomUUID()},201)).value;
       await draftSeller('delete-draft',blank);
       await draftSeller('my-listing?id='+blank.id,undefined,404);
@@ -619,16 +628,16 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal((await seller('seller-verification')).value.statuses.telegram,'verified');
       const legacyCode = '12345678';
       const legacyRequest = randomUUID();
-      await sql`INSERT INTO kioski.seller_channel_verification
+      await sql`INSERT INTO adega.seller_channel_verification
         (account_id,channel,id,target,session_hash,proof_hash,expires_at,verified_at)
         SELECT a.id,'facebook',${legacyRequest}::uuid,${shared.facebook},s.hash,
           encode(sha256(convert_to(${legacyRequest+':'+legacyCode},'UTF8')),'hex'),now()+interval '30 minutes',NULL
-        FROM kioski.listings l JOIN kioski.accounts a ON a.id=l.seller_id
-        JOIN LATERAL (SELECT hash FROM kioski.sessions WHERE account_id=a.id AND expires_at>now() LIMIT 1) s ON true
+        FROM adega.listings l JOIN adega.accounts a ON a.id=l.seller_id
+        JOIN LATERAL (SELECT hash FROM adega.sessions WHERE account_id=a.id AND expires_at>now() LIMIT 1) s ON true
         WHERE l.id=${listing.id}
         UNION ALL
         SELECT a.id,'wechat',${randomUUID()}::uuid,${shared.wechat},'historical',NULL,now(),now()
-        FROM kioski.listings l JOIN kioski.accounts a ON a.id=l.seller_id WHERE l.id=${listing.id}`;
+        FROM adega.listings l JOIN adega.accounts a ON a.id=l.seller_id WHERE l.id=${listing.id}`;
       const retired = ['wechat','facebook','instagram','twitter'];
       for (const channel of retired) {
         await seller('seller-verification',{channel,action:'start'},400);
@@ -741,7 +750,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await seller('thread?id=' + thread);
       await stranger('moderate', {id: listing.id, hidden: false, reason: 'Review complete'});
       await anon('listing?id=' + listing.id);
-      assert.equal((await sql`SELECT count(*)::int AS n FROM kioski.moderation_audit`)[0].n, 2);
+      assert.equal((await sql`SELECT count(*)::int AS n FROM adega.moderation_audit`)[0].n, 2);
       authority = 'superadmin';
       assert.equal((await stranger('roles/access')).value.superadmin, true);
       const change = {action:'revoke',wallet:buyerWallet.address};
@@ -822,8 +831,8 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.equal(buyerGrant.grant.expires_at,null);
       const {grants} = (await buyerClient(settings)).value;
       assert.deepEqual(grants.find(grant=>grant.id===buyerGrant.grant.id),buyerGrant.grant);
-      assert.equal((await sql`SELECT isfinite(expires_at) AS finite FROM kioski.agent_grants WHERE id=${buyerGrant.grant.id}`)[0].finite,false);
-      assert.equal((await sql`SELECT credential_hash FROM kioski.agent_grants WHERE id=${sellerGrant.grant.id}`)[0].credential_hash.length,64);
+      assert.equal((await sql`SELECT isfinite(expires_at) AS finite FROM adega.agent_grants WHERE id=${buyerGrant.grant.id}`)[0].finite,false);
+      assert.equal((await sql`SELECT credential_hash FROM adega.agent_grants WHERE id=${sellerGrant.grant.id}`)[0].credential_hash.length,64);
       await buyerClient(settings,{action:'revoke',id:sellerGrant.grant.id},404);
       await sellerClient(settings,{action:'revoke',id:buyerGrant.grant.id},404);
 
@@ -837,7 +846,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
         assert.match(response.headers.get('cache-control'),/no-store/);
         return data;
       }
-      const call = (grant,name,args) => rpc(grant.token,'tools/call',{name:'kioski.'+name,arguments:args});
+      const call = (grant,name,args) => rpc(grant.token,'tools/call',{name:'adega.'+name,arguments:args});
       const success = async (grant,name,args) => {
         const {result,error} = await call(grant,name,args);
         assert.ok(result && !result.isError,JSON.stringify(result ?? error));
@@ -848,7 +857,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await rpc(sellerGrant.token,'tools/list',{},403,{origin:'https://example.org'});
       await rpc(sellerGrant.token,'tools/list',{},403,{cookie:'irrelevant=1'});
       assert.equal((await rpc(sellerGrant.token,'initialize',{protocolVersion:'2025-11-25'})).result.protocolVersion,'2025-11-25');
-      assert.ok((await rpc(sellerGrant.token,'tools/list',{})).result.tools.some(tool=>tool.name==='kioski.publish_draft'));
+      assert.ok((await rpc(sellerGrant.token,'tools/list',{})).result.tools.some(tool=>tool.name==='adega.publish_draft'));
       const draftId = randomUUID();
       await denied(buyerGrant,'create_draft',{id:draftId});
       const draft = await success(sellerGrant,'create_draft',{id:draftId});
@@ -879,7 +888,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await denied(buyerGrant,'get_listing',{id:draftId});
       await buyerClient(settings,{action:'revoke',id:buyerGrant.grant.id});
       await rpc(buyerGrant.token,'tools/list',{},401);
-      dbTool('psql',[...db,'-c',`UPDATE kioski.agent_grants SET expires_at=now()-interval '1 second' WHERE id='${readGrant.grant.id}'`]);
+      dbTool('psql',[...db,'-c',`UPDATE adega.agent_grants SET expires_at=now()-interval '1 second' WHERE id='${readGrant.grant.id}'`]);
       await rpc(readGrant.token,'tools/list',{},401);
       await denied(otherListings,'list_conversations',{});
     });
@@ -936,7 +945,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await stranger('review-listing-report',{...review,id:second.id,version:second.version,hidden:true});
       await anon('listing?id='+id,undefined,404);
       assert.deepEqual((await stranger('listing-reports')).value.items,[]);
-      assert.deepEqual(await sql`SELECT hidden FROM kioski.moderation_audit WHERE listing_id=${id} ORDER BY id`,
+      assert.deepEqual(await sql`SELECT hidden FROM adega.moderation_audit WHERE listing_id=${id} ORDER BY id`,
         [{hidden:false},{hidden:true}]);
       authority = 'absent';
     });
@@ -945,12 +954,12 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const original = (await anon('listing?id='+listing.id)).value;
       const vendor = original.vendor_id;
       assert.ok(vendor);
-      const legacy = (await sql`SELECT vendor_id FROM kioski.accounts WHERE seller_name='Legacy vendor'`)[0];
+      const legacy = (await sql`SELECT vendor_id FROM adega.accounts WHERE seller_name='Legacy vendor'`)[0];
       assert.equal((await anon('vendor?id='+legacy.vendor_id)).value.name,'Legacy vendor');
-      const profile = (await seller('seller',{name:'Tool Exchange',bio:'Independent tools <shop>'})).value;
+      const profile = (await seller('seller',{name:'Fixture Wine Shop',bio:'Independent tools <shop>'})).value;
       assert.equal(profile.vendor_id,vendor);
       const {value} = await anon('vendor?id='+vendor);
-      assert.deepEqual(value,{id:vendor,name:'Tool Exchange',bio:'Independent tools <shop>',website:null,photo_id:null,rating:{average:null,count:0}});
+      assert.deepEqual(value,{id:vendor,name:'Fixture Wine Shop',bio:'Independent tools <shop>',website:null,photo_id:null,rating:{average:null,count:0}});
       assert.ok((await anon('listings?vendor='+vendor)).value.items.some(item=>item.id===listing.id));
       const publicPage = await discover('/vendors/'+vendor);
       assert.equal(publicPage.status,200);
@@ -979,12 +988,12 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
 
     await t.test('seller website and resized public photo are optional, scoped, and removable', async () => {
       const vendor = (await seller('session')).value.account.vendor_id;
-      const website = 'https://example.org/workshop?ref=kioski&section=shop';
+      const website = 'https://example.org/workshop?ref=adega&section=shop';
       for (const invalid of ['javascript:alert(1)', 'https://user:password@example.org', 'https://example.org/\npath']) {
-        await seller('seller', {name:'Tool Exchange', website:invalid}, 400);
+        await seller('seller', {name:'Fixture Wine Shop', website:invalid}, 400);
       }
-      await seller('seller', {name:'Tool Exchange', website});
-      await seller('seller', {name:'Tool Exchange'});
+      await seller('seller', {name:'Fixture Wine Shop', website});
+      await seller('seller', {name:'Fixture Wine Shop'});
       assert.equal((await anon('vendor?id=' + vendor)).value.website, website);
       const original = await sharp({create:{width:800,height:600,channels:3,background:'#222'}})
         .jpeg().withMetadata({orientation:6}).toBuffer();
@@ -1013,13 +1022,13 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       await anon('vendor-photo?id=' + replacement);
       await seller('remove-vendor-photo', {});
       await anon('vendor-photo?id=' + replacement, undefined, 404);
-      await seller('seller', {name:'Tool Exchange', website:''});
+      await seller('seller', {name:'Fixture Wine Shop', website:''});
       const cleared = (await anon('vendor?id=' + vendor)).value;
       assert.equal(cleared.website, null);
       assert.equal(cleared.photo_id, null);
     });
 
-    await t.test('public reports preserve visibility and only live Kioski authority may review or hide', async () => {
+    await t.test('public reports preserve visibility and only live Adega authority may review or hide', async () => {
       const reporter = client('192.0.2.90');
       const submit = 'public-report';
       const queue = 'public-reports';
@@ -1061,7 +1070,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.deepEqual((await stranger(queue)).value.items,[]);
       await stranger('moderate',{id:listing.id,hidden:false,reason:'Review complete; restore listing.'});
       await anon('listing?id='+listing.id);
-      assert.equal((await sql`SELECT COUNT(*)::int AS count FROM kioski.moderation_audit
+      assert.equal((await sql`SELECT COUNT(*)::int AS count FROM adega.moderation_audit
         WHERE listing_id=${listing.id} AND reason='Hide after review.'`)[0].count,1);
       assert.equal((await discover('/report?listing='+listing.id)).headers.get('x-robots-tag'),'noindex');
       authority = 'absent';
@@ -1140,7 +1149,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       assert.deepEqual((await buyer('chat-forward')).value,{eligible:true,enabled:false,canVerifyEmail:true,email:address});
       await buyer('chat-forward',{enabled:true});
       const deliveryCount = forwarded.length;
-      const thread = (await buyer('contact',{listing:listing.id,message:'Can I see the lathe?',messageId:randomUUID()},201)).value.thread_id;
+      const thread = (await buyer('contact',{listing:listing.id,message:'Can I see the label?',messageId:randomUUID()},201)).value.thread_id;
       await seller('reply',{thread,message:'Yes, this afternoon.',messageId:randomUUID()},201);
       assert.equal(forwarded.length,deliveryCount+1);
       assert.equal(forwarded.at(-1).to,address);
@@ -1157,7 +1166,7 @@ test('Kioski marketplace runs against real Postgres with restricted runtime gran
       const same = (await seller('listings',{...details,title:'Same seller item',price:'15.00',currency:'USD',
         market:market.id,category:category.id},201)).value;
       const draft = (await stranger('create-draft',{id:randomUUID()},201)).value;
-      await stranger('seller',{name:'Tool Exchange'});
+      await stranger('seller',{name:'Fixture Wine Shop'});
       const read = 'cart-items?ids=' + [listing.id,listing.id.toUpperCase(),same.id,other.id,draft.id,randomUUID()].join(',');
       const response = (await anon(read)).value.items;
       assert.equal(response.length,3);

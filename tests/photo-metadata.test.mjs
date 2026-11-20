@@ -9,7 +9,7 @@ import {readVendorPhoto} from '../lib/vendor-photo.mjs';
 const pixels = {create:{width:120,height:80,channels:4,background:'#c0ffee80'}};
 const xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/">' +
   '<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">' +
-  '<rdf:Description xmlns:t="urn:kioski:test" t:note="Private note"/></rdf:RDF></x:xmpmeta>';
+  '<rdf:Description xmlns:t="urn:adega:test" t:note="Private note"/></rdf:RDF></x:xmpmeta>';
 
 function taggedPhoto(format) {
   return sharp(pixels).withMetadata({orientation:6}).withExifMerge({
@@ -65,7 +65,7 @@ test('photo reads and IPFS reject stored metadata and unrecognized WebP chunks',
     const findImage = async () => [{image:encoded}];
     await assert.rejects(readListingPhoto(findImage,null,query),{status:404});
     await assert.rejects(readVendorPhoto(findImage,query),{status:404});
-    const pin = createPhotoPinner(async () => [{id,thumb:encoded,detail:encoded}],{KIOSKI_IPFS_ADD_TOKEN:'t'.repeat(32)},
+    const pin = createPhotoPinner(async () => [{id,thumb:encoded,detail:encoded}],{ADEGA_IPFS_ADD_TOKEN:'t'.repeat(32)},
       () => assert.fail('Unsafe photo reached the IPFS upload gateway'));
     await pin(id,id,1);
   }

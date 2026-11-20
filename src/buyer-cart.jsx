@@ -108,7 +108,7 @@ export function BuyerCart({cart,open,browse,revision}) {
       <button type="button" onClick={()=>setAttempt(value=>value+1)}>{t('Retry')}</button>
     </>}
     {ids&&result&&!error&&<>
-      {groups.size>0&&<p className="muted">{t('Use Kioski Chat to arrange payment and delivery with each seller.')}</p>}
+      {groups.size>0&&<p className="muted">{t('Use Adega Chat to arrange payment and delivery with each seller.')}</p>}
       {[...groups].map(([group,items])=><section key={group} className="cart-group">
         <h2>{items[0].seller_name}</h2>
         <ul className="cart-items">

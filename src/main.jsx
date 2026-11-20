@@ -24,7 +24,8 @@ import {DiscoveryHead,useDiscoveryHead} from './discovery-head.jsx';
 import {marketGroups} from '../shared/market-directory.mjs';
 import {LocationLabel} from './location-fields.jsx';
 import {readLocation,saveLocation} from './location-menu.jsx';
-import {MarketDirectory} from './market-directory.jsx';
+import {bottleConditions,sweetnessLevels,wineSummary} from '../shared/wine.mjs';
+import {WineDetails} from './wine.jsx';
 import {AppearanceSettings,useAppearance} from './appearance.jsx';
 import {AgentAccess} from './agent-access.jsx';
 import './style.css';
@@ -45,7 +46,7 @@ function SignIn({methods, onSignIn}) {
     catch (error) { setNotice(error.message); }
     finally { setBusy(false); }
   }
-  const emailControl = methods.email ? <EmailSignIn {...{email, code, challenge, busy, t}}
+  const emailControl = methods.email ? <EmailSignIn {...{email, code, challenge, busy}}
     onEmailChange={setEmail} onCodeChange={setCode}
     onReset={() => {setChallenge(''); setCode(''); setNotice('');}}
     onSubmit={event => {
@@ -61,9 +62,9 @@ function SignIn({methods, onSignIn}) {
         }
       });
     }} /> : null;
-  const wallet = methods.wallet ? <EthereumSignIn t={t} busy={busy} onClick={() => run(async () => {
+  const wallet = methods.wallet ? <EthereumSignIn label={t('Sign in with Ethereum')} busy={busy} onClick={() => run(async () => {
     const provider = window.ethereum;
-    if (!provider?.request) throw Error('Open Kioski in a browser with an Ethereum wallet.');
+    if (!provider?.request) throw Error('Open Adega in a browser with an Ethereum wallet.');
     const [address] = await provider.request({method: 'eth_requestAccounts'});
     if (!address) throw Error('Select an account in your wallet.');
     const [{signInProof}, challenge] = await Promise.all([
@@ -75,11 +76,11 @@ function SignIn({methods, onSignIn}) {
   const returnTo = location.pathname + location.search;
   const shared = sso.result?.configured ? <p><a href={path('/api/sso/start', {mode: 'resume', return_to: returnTo})}>
     {t('Continue with Bittrees')}</a></p> : null;
-  return <LoginPanel product="Kioski" t={t} email={emailControl} wallet={wallet}
+  return <LoginPanel product="Adega" icon="/favicon.svg" title={t('Sign in')} email={emailControl} wallet={wallet}
     description={t(emailControl && wallet ? 'Use your email address or Ethereum wallet.' : wallet ? 'Use your Ethereum wallet.' :
       emailControl ? 'Use your email address.' : 'Use a shared Bittrees session.')}
     notice={notice ? <span role="status">{t(notice)}</span> : null}
-    footer={<>{shared}<p>{t('Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list goods.')}</p>
+    footer={<>{shared}<p>{t('Your first sign-in creates a buyer account. You can add a seller profile when you’re ready to list wine.')}</p>
       <p><a href={privacyPath}>{t(privacyTitle)}</a></p>
       {!emailControl && !wallet && !shared && <p>{t('Account sign-in is currently unavailable.')}</p>}</>} />;
 }
@@ -88,103 +89,113 @@ function MarketPicker({market,select}) {
   const {t}=useLocale();
   const {result,error}=useResource('markets');
   return <div className="picker">
-    <label>{t('Market')}<select aria-label={t('Market')} value={market?.approved?market.id:''}
+    <label>{t('Wine region')}<select aria-label={t('Wine region')} value={market?.approved?market.id:''}
       onChange={event=>select(result?.items.find(item=>item.id===event.target.value)||null)}>
-      <option value="">{t('Choose an approved market')}</option>
+      <option value="">{t('Choose a wine region')}</option>
       {result?.items.map(item=><option key={item.id} value={item.id}>{t(marketGroups[item.market_group]?.label||item.name)}</option>)}
     </select></label>
     {error&&<p role="alert">{t(error)}</p>}
-    {market&&!market.approved&&<p role="status">{t('Choose an approved market to publish this listing.')}</p>}
+    {market&&!market.approved&&<p role="status">{t('Choose a wine region and type.')}</p>}
   </div>;
 }
 
 function CategoryPicker({market, category, select, revision}) {
   const {locale, t} = useLocale();
   if (!market) return null;
-  if (category) return <p><strong>{categoryLabel(category.name, category.template_key, locale)}</strong> <button type="button" onClick={() => select(null)}>{t('Change category')}</button></p>;
+  if (category) return <p><strong>{categoryLabel(category.name, category.template_key, locale)}</strong> <button type="button" onClick={() => select(null)}>{t('Change wine type')}</button></p>;
   return <Paged key={market.id} route="categories" query={{market: market.id}} cursor="after" revision={revision}
-    empty="This market has no categories yet." render={items => <ul className="tags" aria-label={t('Categories')}>
+    empty="This region has no wine types yet." render={items => <ul className="tags" aria-label={t('Wine types')}>
       {items.map(item => <li key={item.id}><button type="button" onClick={() => select(item)}>{categoryLabel(item.name, item.template_key, locale)}</button></li>)}</ul>} />;
 }
 
 function Browse({open,revision,cart,place,changeLocation}) {
   const {locale,t}=useLocale();
-  const [address,setAddress]=useState(()=>publicRoute(location).market);
+  const address=publicRoute(location).market;
   const selected=useResource(address?path('market',{slug:address}):null);
-  const [picked,setPicked]=useState(null);
-  const market = picked || (address ? selected.result : null);
+  const market=selected.result;
+  const isHome=!address;
   useDiscoveryHead(address && !market?.approved ?
-    {title:selected.error || market ? 'Page unavailable | Kioski' : 'Kioski'} : browseMetadata(market),
+    {title:selected.error || market ? 'Page unavailable | Adega' : 'Adega'} : browseMetadata(market),
     address && !market && !selected.error ? marketPath(address) : undefined);
-  const [category,setCategory]=useState(null);
   const [template,setTemplate]=useState(()=>{
     const key=new URLSearchParams(location.search).get('template');
     return Object.hasOwn(categoryTemplates,key)?key:'';
   });
+  const [region,setRegion]=useState('');
   const [search,setSearch]=useState('');
-  const heading=useRef(null);
-  function navigate(target, href) {
-    const current = location.pathname + location.search + location.hash;
-    if (current !== href) history.pushState(null, '', href);
-    setAddress(null);
-    setPicked(target.market || null);
-    setTemplate(target.template || '');
-    setCategory(null);
-    setSearch('');
-    requestAnimationFrame(() => {
-      heading.current?.focus({preventScroll:true});
-      window.scrollTo(0, 0);
-    });
-  }
-  const directoryHref = path('/', place);
-  const marketHref = market => path(marketPath(market.slug), place);
-  const categoryHref = template => path('/', {...place, template});
-  if (!address && !market && !template) return <section className="market-directory" id="market-directory">
-    <header className="directory-heading"><h1 ref={heading} tabIndex={-1}>{t('Markets')}</h1></header>
-    <MarketDirectory revision={revision} {...{marketHref,categoryHref}}
-      selectMarket={market => navigate({market}, marketHref(market))}
-      selectTemplate={template => navigate({template}, categoryHref(template))}/>
-  </section>;
-
-  const title = category ? categoryLabel(category.name,category.template_key,locale) :
-    categoryTemplates[template]?.[locale] || t(marketGroups[market?.market_group]?.label || market?.name || 'Listings');
-  return <section className="listings directory-listings" id="listings">
-    <header className="directory-heading">
-      <h1 ref={heading} tabIndex={-1}>{title}</h1>
-      <a href={directoryHref} onClick={event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        navigate({}, directoryHref);
-      }}>{t('All markets')}</a>
-    </header>
-    {selected.error && <p role="alert">{t(selected.error)}</p>}
-    {address && !market && !selected.error && <p role="status">{t('Loading…')}</p>}
-    {(market || template) && <>
-      {place.country&&<div className="browse-context"><LocationLabel {...place}/>
-        <button type="button" onClick={changeLocation}>{t('Change location')}</button></div>}
-      <div className="browse-controls"><Search label={t('Search listings')} maxLength={120} onSearch={setSearch}/>
-        {market&&<CategoryPicker market={market} category={category} select={setCategory} revision={revision}/>}</div>
-      <Paged key={[market?.id,category?.id,template,search,place.country,place.city].join('/')} route="listings" revision={revision}
-        query={{market:market?.id,category:category?.id,template:market?null:template,q:search,...place}}
-        empty="No listings here yet." render={items=><ul className="listing-list">{items.map(item=><li key={item.id}><article>
-          {item.cover&&<ListingPhoto photo={item.cover}/>}
-          <p className="muted">{t(item.market)} / {categoryLabel(item.category,item.category_template,locale)}</p>
-          <h3><a href={path(listingPath(item.id), place)} onClick={event=>{
-            if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
-            event.preventDefault();open(item.id);
-          }}>{item.title}</a></h3>
-          <p className="description">{item.description}</p><ListingTags tags={item.tags}/>
-          <p className="listing-meta"><strong>{price(item,locale)}</strong><span>{t(item.condition)}</span></p>
-          <LocationLabel country={item.country} city={item.city}/><CartButton item={item} cart={cart}/>
-        </article></li>)}</ul>}/>
-    </>}
-  </section>;
+  const [vintage,setVintage]=useState('');
+  const [grape,setGrape]=useState('');
+  const [sweetness,setSweetness]=useState('');
+  const query={market:market?.id,region,template,q:search,vintage,grape,sweetness,...place};
+  const updateType = type => {
+    const url=path(address?marketPath(address):'/', {...place,template:type});
+    history.replaceState(history.state,'',url);
+    setTemplate(type);
+  };
+  return <>
+    {isHome && <section className="adega-hero" aria-labelledby="adega-title">
+      <div className="adega-hero-copy">
+        <h1 id="adega-title">{t('The wine marketplace')}</h1>
+        <p>{t('Discover bottles by region, grape and vintage. Connect directly with sellers.')}</p>
+        <a href="#listings" className="adega-hero-link">{t('Browse wines')}</a>
+      </div>
+    </section>}
+    <section className="listings directory-listings wine-catalog" id="listings">
+      <header className="directory-heading">
+        {isHome ? <h2>{t('Explore wines')}</h2> : <h1>{t(market?.name || 'Wine region')}</h1>}
+        {!isHome&&<a href={path('/',place)}>{t('All wine regions')}</a>}
+      </header>
+      {selected.error && <p role="alert">{t(selected.error)}</p>}
+      {address && !market && !selected.error && <p role="status">{t('Loading…')}</p>}
+      {(isHome || market?.approved) && <>
+        <div className="wine-type-options" aria-label={t('Wine types')}>
+          <button type="button" aria-pressed={!template} onClick={()=>updateType('')}>{t('All wines')}</button>
+          {Object.keys(categoryTemplates).map(type=><button type="button" key={type} aria-pressed={template===type}
+            onClick={()=>updateType(type)}>{categoryLabel(type,type,locale)}</button>)}
+        </div>
+        <div className="browse-controls wine-filters">
+          <Search label={t('Search wines')} maxLength={120} onSearch={setSearch}/>
+          {isHome&&<label>{t('Wine region')}<select value={region} onChange={event=>setRegion(event.target.value)}>
+            <option value="">{t('All wine regions')}</option>
+            {Object.entries(marketGroups).map(([key,{label}])=><option value={key} key={key}>{t(label)}</option>)}
+          </select></label>}
+          <Search label={t('Vintage year or NV')} maxLength={4} onSearch={setVintage}/>
+          <label>{t('Sweetness')}<select value={sweetness} onChange={event=>setSweetness(event.target.value)}>
+            <option value="">{t('Any sweetness')}</option>
+            {Object.entries(sweetnessLevels).map(([key,label])=><option value={key} key={key}>{t(label)}</option>)}
+          </select></label>
+          <Search label={t('Grape variety')} maxLength={80} onSearch={setGrape}/>
+        </div>
+        {place.country&&<div className="browse-context"><LocationLabel {...place}/>
+          <button type="button" onClick={changeLocation}>{t('Change location')}</button></div>}
+        <Paged key={JSON.stringify(query)} route="listings" revision={revision} query={query}
+          empty="No wines match these filters." render={items=><ul className="listing-list">{items.map(item=><li key={item.id}><article>
+            {item.cover&&<ListingPhoto photo={item.cover}/>}
+            <p className="muted">{item.wine?.origin || t(item.market)} / {categoryLabel(item.category,item.category_template,locale)}</p>
+            <h3><a href={path(listingPath(item.id), place)} onClick={event=>{
+              if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+              event.preventDefault();open(item.id);
+            }}>{item.title}</a></h3>
+            <p className="wine-summary">{wineSummary(item.wine,t)}</p>
+            <p className="description">{item.description}</p><ListingTags tags={item.tags}/>
+            <p className="listing-meta"><strong>{price(item,locale)}</strong><span>{t(bottleConditions[item.condition] || item.condition)}</span></p>
+            <LocationLabel country={item.country} city={item.city}/><CartButton item={item} cart={cart}/>
+          </article></li>)}</ul>}/>
+      </>}
+    </section>
+    {isHome && <nav className="wine-region-links" aria-label={t('Wine regions')}>
+      <h2>{t('Browse by region')}</h2>
+      <ul>{Object.entries(marketGroups).map(([key,{label}])=><li key={key}>
+        <a href={path(marketPath(key),place)}>{t(label)}</a>
+      </li>)}</ul>
+    </nav>}
+  </>;
 }
 
 function Listing({listing, account, signIn, openThread, changed, cart, canFlag, openVendor}) {
   const {locale, t} = useLocale();
   const {result: item, error} = useResource(path('listing', {id: listing}));
-  useDiscoveryHead(item ? listingMetadata(item) : {title:error ? 'Page unavailable | Kioski' : 'Kioski'},
+  useDiscoveryHead(item ? listingMetadata(item) : {title:error ? 'Page unavailable | Adega' : 'Adega'},
     !item && !error ? listingPath(listing) : undefined);
   const [messageId] = useState(() => crypto.randomUUID());
   const [flagged, setFlagged] = useState(false);
@@ -201,9 +212,10 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
   return <article className="panel">
     <p className="muted">{t(item.market)} / {categoryLabel(item.category, item.category_template, locale)}</p>
     <h1>{item.title}</h1>
-    <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{t(item.condition)}</span></p>
+    <p className="listing-meta"><strong>{price(item, locale)}</strong><span>{wineSummary(item.wine,t)}</span></p>
     {item.photos?.length>0 && <div className="listing-gallery">{item.photos.map(photo=><ListingPhoto key={photo.id} photo={photo} size="detail"/>)}</div>}
     <p className="description">{item.description}</p>
+    <WineDetails wine={item.wine} condition={item.condition}/>
     <ListingTags tags={item.tags}/>
     <p><LocationLabel country={item.country} city={item.city}/></p>
     {item.pickup_area&&<p>{t('Pickup area')} {item.pickup_area}</p>}
@@ -218,13 +230,13 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
       }}>{t('View seller profile')}</a>}
     </div>
     <section className="subsection" id="chat" ref={chat} tabIndex={-1}>
-      <h2>{t('Kioski Chat')}</h2>
+      <h2>{t('Adega Chat')}</h2>
       {account ? <><ActionForm button="Send message" onSubmit={async data => {
         const value = await api('contact', {data: {listing, messageId, message: data.message}});
         changed(); openThread(value.thread_id);
       }}>
         <label>{t('Your message')}<textarea name="message" required minLength={2} maxLength={2000} rows={4} /></label>
-        <p className="muted">{t('Your message goes to the seller’s Kioski inbox.')}</p>
+        <p className="muted">{t('Your message goes to the seller’s Adega inbox.')}</p>
       </ActionForm>
         <ListingContactOptions listing={listing} title={item.title} />
       </> : <button type="button" className="primary" onClick={signIn}>{t('Sign in to contact seller')}</button>}
@@ -237,7 +249,7 @@ function Listing({listing, account, signIn, openThread, changed, cart, canFlag, 
 
 function ListingPlacement({market,category,selectMarket,selectCategory,locked}) {
   const {t}=useLocale();
-  return <fieldset className="listing-fields" disabled={locked}><legend>{t('Market and category')}</legend>
+  return <fieldset className="listing-fields" disabled={locked}><legend>{t('Region and wine type')}</legend>
     <MarketPicker market={market} select={selectMarket}/>
     {market?.approved&&<CategoryPicker market={market} category={category} select={selectCategory}/>}
   </fieldset>;
@@ -477,11 +489,11 @@ function App() {
   const homeHref = path('/', place);
   return <>
     {view !== 'browse' && view !== 'vendor' && <DiscoveryHead metadata={{
-      terms:{title:termsTitle+' | Kioski',text:termsIntro,canonical:absolute(termsPath)},
-      privacy:{title:privacyTitle+' | Kioski',text:privacyIntro,canonical:absolute(privacyPath)},
-      report:{title:'Report a listing or seller | Kioski'},
-      moderate:{title:'Moderation | Kioski'}
-    }[view] || {title:'Kioski'}} />}
+      terms:{title:termsTitle+' | Adega',text:termsIntro,canonical:absolute(termsPath)},
+      privacy:{title:privacyTitle+' | Adega',text:privacyIntro,canonical:absolute(privacyPath)},
+      report:{title:'Report a listing or seller | Adega'},
+      moderate:{title:'Moderation | Adega'}
+    }[view] || {title:'Adega'}} />}
     <SiteHeader {...{view,account,go,signIn,signOut,place,homeHref}} onLocation={updateLocation} access={roleAccess} cartCount={cart.entries.length}/>
     <main>
       {notice && <p role="alert">{t(notice)}</p>}
@@ -506,7 +518,7 @@ function App() {
       {view === 'inbox' && account && <Inbox key={thread || 'inbox'} {...{thread, folder, openThread, revision, changed}}
         showFolder={next=>go('inbox',null,false,next)} />}
       {view === 'moderate' && account && (roleAccess?.moderation ? <Moderation /> :
-        <p role="status">{t(session.moderation && !roleAccess && !roleError ? 'Checking your account…' : 'Kioski catalog authority required')}</p>)}
+        <p role="status">{t(session.moderation && !roleAccess && !roleError ? 'Checking your account…' : 'Adega catalog authority required')}</p>)}
       {view === 'roles' && account && <RoleManagement access={roleAccess} />}
       {view === 'agent-access' && account && <AgentAccess seller={Boolean(account.seller_name)} />}
     </main>

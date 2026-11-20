@@ -1,3 +1,5 @@
+import {bottleConditions} from '../shared/wine.mjs';
+import {WineFields,WineDetails} from './wine.jsx';
 import React,{useEffect,useRef,useState} from 'react';
 import {api,Paged,path,price,Search,useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
@@ -167,11 +169,12 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,i
   const [version,setVersion]=useState(item.version);
   const [fields,setFields]=useState(()=>({
     title:item.title||'',description:item.description||'',price:item.price||'',currency:item.currency||(importing?'':'EUR'),
-    condition:item.condition||(importing?'':'used'),pickup_area:item.pickup_area||'',shipping:item.shipping||false,country:item.country||'',city:item.city||''
+    condition:item.condition||'sealed',pickup_area:item.pickup_area||'',shipping:item.shipping||false,country:item.country||'',city:item.city||''
   }));
   const [market,setMarket]=useState(()=>item.market_id?{id:item.market_id,name:item.market_name,slug:item.market_slug,approved:item.market_approved,market_group:item.market_group,country:item.market_country,city:item.market_city}:null);
   const [category,setCategory]=useState(()=>item.category_id?{id:item.category_id,name:item.category_name,template_key:item.category_template}:null);
   const [photos,setPhotos]=useState(item.photos||[]);
+  const [wine,setWine]=useState(item.wine||{});
   const [tags,setTags]=useState(item.tags||[]);
   const [preview,setPreview]=useState(false);
   const previewButton=useRef(null);
@@ -189,7 +192,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,i
   const saving=useRef(false);
   const [uploading,setUploading]=useState(false);
   const [notice,setNotice]=useState(null);
-  const snapshot=JSON.stringify({fields,market:market?.id,category:category?.id,photos,tags});
+  const snapshot=JSON.stringify({fields,market:market?.id,category:category?.id,photos,tags,wine});
   const savedSnapshot=useRef(snapshot);
   function back(){
     if(saving.current||uploading)return;
@@ -204,23 +207,26 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,i
   const amount=fields.price.replace(',','.');
   const validAmount=priceUnits(amount,fields.currency)!==null;
   const missing=!market?.approved||!category||fields.title.trim().length<2||fields.description.trim().length<2||
-    !validAmount||!['used','new','refurbished'].includes(fields.condition);
+    !validAmount||!Object.hasOwn(bottleConditions,fields.condition)||!wine.producer?.trim()||
+    !wine.vintage||market?.slug==='international'&&!wine.origin?.trim();
   async function save(publish) {
     if(saving.current||uploading)return;
-    if(publish&&missing){setNotice({error:true,text:importing?'Check the title, description, price, currency, condition, market, and category.':'Add a market, category, title, description, and valid price.'});return;}
+    if(publish&&missing){setNotice({error:true,text:'Add a region, wine type, title, description, producer, vintage, and valid price. For international wines, add the country and region of origin.'});return;}
     saving.current=true;
     setBusy(true);setNotice(null);
     try{
       const labels=tags.map(tag=>({label:tag.label.trim(),translations:Object.fromEntries(
         Object.entries(tag.translations).filter(([,value])=>value.trim())
       )})).filter(tag=>tag.label || Object.keys(tag.translations).length);
+      const wineDetails = {...wine,abv:wine.abv?.replace(',','.') || ''};
+      if(market?.slug!=='international') delete wineDetails.origin;
       if(importing){
-        await api('listings',{data:{...fields,price:amount,id:item.id,market:market.id,category:category.id,tags:labels}});
+        await api('listings',{data:{...fields,wine:wineDetails,price:amount,id:item.id,market:market.id,category:category.id,tags:labels}});
         onPublished();
         return;
       }
       const response=await api(draft?(publish?'publish-draft':'save-draft'):'update-listing',{data:{
-        ...fields,price:amount,id:item.id,version,market:market?.id,category:category?.id,photos,tags:labels
+        ...fields,wine:wineDetails,price:amount,id:item.id,version,market:market?.id,category:category?.id,photos,tags:labels
       }});
       setVersion(response.version);
       savedSnapshot.current=snapshot;
@@ -240,14 +246,15 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,i
     <form className="editor-form" onSubmit={event=>{event.preventDefault();if(!importing)void save(true);}}>
       {importing ? <p className="muted">{t('Add photos from Edit after publishing.')}</p> :
         <PhotoEditor id={item.id} photos={photos} onChange={setPhotos} enabled={enabled} onBusy={setUploading} locked={locked}/>}
-      <fieldset className="listing-fields" disabled={busy}><legend>{t('Item details')}</legend>
+      <fieldset className="listing-fields" disabled={busy}><legend>{t('Listing details')}</legend>
         <label>{t('Title')}<input name="title" value={fields.title} maxLength={120} onChange={update}/></label>
         <label>{t('Description')}<textarea name="description" value={fields.description} maxLength={3000} rows={5} onChange={update}/></label>
-        <label>{t('Condition')}<select name="condition" value={fields.condition} onChange={update}>
+        <label>{t('Bottle condition')}<select name="condition" value={fields.condition} onChange={update}>
           {importing&&<option value="">{t('Choose a condition')}</option>}
-          <option value="used">{t('Used')}</option><option value="new">{t('New')}</option><option value="refurbished">{t('Refurbished')}</option>
+          {Object.entries(bottleConditions).map(([key,label])=><option key={key} value={key}>{t(label)}</option>)}
         </select></label>
       </fieldset>
+      <WineFields value={wine} onChange={setWine} locked={locked} international={market?.slug==='international'}/>
       <TagEditor tags={tags} change={setTags} locked={locked}/>
       <fieldset className="listing-fields" disabled={busy}><legend>{t('Price and delivery')}</legend>
         <div className="fields">
@@ -273,7 +280,7 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,i
           aria-controls="buyer-preview" onClick={()=>setPreview(value=>!value)}>{t('Preview')}</button>
         {notice&&<p role={notice.error?'alert':'status'} className={notice.error?'error':'success'}>{t(notice.text)}</p>}
       </div>
-      {ipfsPhotos&&photos.length>0&&<p className="muted">{t('Public photos may remain on IPFS after you remove them from Kioski.')}</p>}
+      {ipfsPhotos&&photos.length>0&&<p className="muted">{t('Public photos may remain on IPFS after you remove them from Adega.')}</p>}
     </form>
     </div>
     <aside className={'buyer-preview'+(preview?' preview-open':'')} aria-label={t('Buyer preview')}
@@ -282,9 +289,10 @@ function ListingEditor({item,enabled,ipfsPhotos,ListingPlacement,onExit,onSave,i
         <button type="button" className="preview-close" onClick={closePreview}>{t('Hide preview')}</button>
       </div>
       {photos[0]&&<ListingPhoto photo={photos[0]} size="detail"/>}
-      <h3>{fields.title||t('Untitled item')}</h3>
+      <h3>{fields.title||t('Untitled wine')}</h3>
       {validAmount&&<strong>{price({...fields,price:amount},locale)}</strong>}
       <p className="description">{fields.description}</p>
+      <WineDetails wine={wine} condition={fields.condition}/>
       <ListingTags tags={tags.filter(tag=>tag.label.trim())}/>
       <LocationLabel country={fields.country||market?.country} city={fields.country?fields.city:market?.city}/>
       {fields.pickup_area&&<p>{t('Pickup area')} {fields.pickup_area}</p>}
@@ -374,7 +382,7 @@ export function ListingWorkspace({revision,changed,enabled,ipfsPhotos,ListingPla
         return <li key={item.id} className="inventory-row">
           <div className="inventory-summary">
             {item.cover?<ListingPhoto photo={item.cover}/>:<span className="photo-placeholder" aria-hidden="true"/>}
-            <div className="inventory-title"><strong>{item.title||t('Untitled item')}</strong>
+            <div className="inventory-title"><strong>{item.title||t('Untitled wine')}</strong>
               {item.market&&<span className="muted">{t(item.market)}</span>}</div>
           </div>
           <div className="inventory-status">

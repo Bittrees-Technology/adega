@@ -1,21 +1,20 @@
 :root {
   color-scheme: light dark;
-  font-family: "Trebuchet MS", system-ui, sans-serif;
+  font-family: system-ui, sans-serif;
   color: var(--ink);
-  background: light-dark(#f8f8f8,#161616);
-  --ink: light-dark(#111,#f1f1f1);
-  --muted: light-dark(#555,#b7b7b7);
-  --paper: light-dark(#fff,#202020);
-  --edge: light-dark(#ddd,#444);
-  --control-edge: light-dark(#777,#888);
-  --shade: light-dark(#eee,#303030);
-  --logo-invert: 0;
+  background: light-dark(#f8f4ed,#1c1619);
+  --ink: light-dark(#291d22,#f6ede8);
+  --muted: light-dark(#6c555e,#c8b5bd);
+  --paper: light-dark(#fffcf8,#261e23);
+  --edge: light-dark(#e5d9d2,#51404a);
+  --control-edge: light-dark(#986f7e,#9a7c8b);
+  --shade: light-dark(#f3e8e8,#39262f);
+  --wine-ink: light-dark(#631e35,#f3abc1);
+  --wine-button: light-dark(#631e35,#efaac0);
+  --wine-button-text: light-dark(#fff7f2,#301321);
 }
 :root[data-appearance="light"] { color-scheme:light; }
-:root[data-appearance="dark"] { color-scheme:dark; --logo-invert:1; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-appearance="light"]) { --logo-invert:1; }
-}
+:root[data-appearance="dark"] { color-scheme:dark; }
 * { box-sizing: border-box; }
 body { margin: 0; }
 #root { min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; }
@@ -26,8 +25,8 @@ button { cursor: pointer; color: var(--ink); background: var(--paper); padding: 
 button:hover { background: var(--shade); }
 button:disabled { cursor: wait; opacity: .75; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
-.primary:hover { background:light-dark(#333,#ccc); }
+.primary { background: var(--wine-button); border-color: var(--wine-button); color: var(--wine-button-text); }
+.primary:hover { background:light-dark(#511328,#ffd0dd); }
 input, textarea, select { width: 100%; min-width: 0; background: var(--paper); color: var(--ink); padding: .62rem .7rem; }
 textarea { resize: vertical; }
 p { line-height: 1.55; overflow-wrap: anywhere; }
@@ -40,7 +39,6 @@ h2 { font-size: 1.35rem; }
 .wordmark { color: var(--ink); font-size: 1.45rem; font-weight: 800; text-decoration: none; letter-spacing: -.035em; }
 .wordmark, .footer-wordmark { display:inline-flex; align-items:center; gap:.3em; }
 .wordmark img, .footer-wordmark img { flex:none; }
-.wordmark img, .footer-wordmark img, .bt-login-icon { filter:invert(var(--logo-invert)); }
 .masthead .wordmark { grid-area:brand; justify-self:start; }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem; }
 nav button:not(.primary) { border-color: transparent; }
@@ -464,7 +462,7 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .location-menu-actions { display:flex; flex-wrap:wrap; gap:.5rem; margin-block-start:1rem; }
 .location-menu-content button, .location-menu-content input, .location-menu-content select { min-height:44px; }
 .location-menu-content button:not(.primary) { border-color:var(--control-edge); }
-.location-menu-content .primary { color:var(--paper); }
+.location-menu-content .primary { color:var(--wine-button-text); }
 .location-menu > summary { min-height:44px; }
 .location-menu > summary::after { flex:none; }
 .location-selection {
@@ -501,38 +499,78 @@ label { display: grid; gap: .35rem; font-weight: 650; }
 .appearance-options button { min-height:44px; }
 .appearance-options button[aria-pressed="true"] { background:var(--ink); color:var(--paper); border-color:var(--ink); }
 
-/* Keep the shared sign-in layout and adapt its palette within Kioski. */
-.sign-in .bt-login-panel {
-  color-scheme:inherit;
-  background:light-dark(#fff,#202321);
-  --bt-ink:light-dark(#172a26,#edf6f0);
-  --bt-muted:light-dark(#53655d,#bac9c0);
-  --bt-line:light-dark(#d9e3dd,#64796e);
-  --bt-dark:light-dark(#075137,#a6e6c0);
-}
-.sign-in .bt-login-panel :is(input:not([type=checkbox]),select,button[type=button]:not(.text-button)),
-.sign-in .bt-login-panel .bt-login-wallet .bt-login-ethereum-submit { background:light-dark(#fff,#202321); }
-.sign-in .bt-login-panel input::placeholder { color:light-dark(#69796f,#a6b6ac); }
-.sign-in .bt-login-panel input:disabled { background:light-dark(#f3f7f5,#292f2b); }
-.sign-in .bt-login-panel button[type=button]:not(:disabled):hover {
-  background:light-dark(#eef6f1,#2a3a31);
-  color:var(--bt-dark);
-}
-.sign-in .bt-login-panel .bt-login-email button:not([type=button]):not(:disabled):hover {
-  background:light-dark(#075137,#126549);
-}
-.sign-in .bt-login-panel :is(button,a,input,select,summary):focus-visible {
-  outline-color:light-dark(#157a50,#8be2b0);
-}
-.sign-in .bt-login-panel [role=alert] {
-  color:light-dark(#a32b28,#ffc2bd);
-  background:light-dark(#fff3f2,#432625);
-  border-color:light-dark(#edcbc8,#9c5c57);
-}
-.sign-in .bt-login-context { color:light-dark(#53655d,#bac9c0); }
-.sign-in .bt-login-context a { color:light-dark(#075137,#a6e6c0); }
 
 .public-report { max-width:38rem; margin-inline:auto; }
 .public-report-review .form { max-width:34rem; }
 .public-report-review code { overflow-wrap:anywhere; }
 .report-link { display:inline-flex; align-items:center; min-height:44px; }
+
+.wordmark, .footer-wordmark { font-family: Georgia, serif; letter-spacing:-.04em; }
+.wordmark { font-size:1.65rem; }
+.masthead-sell {
+  display:inline-flex; align-items:center; min-height:2.5rem; padding:.45rem .65rem;
+  color:var(--wine-ink); text-decoration:none; white-space:nowrap; border-radius:.45rem;
+}
+.masthead-sell:hover { background:var(--shade); }
+.masthead-sell[aria-current="page"] { text-decoration:underline; }
+
+.adega-hero {
+  display:grid; align-items:center; min-height:clamp(19rem,34vw,28rem);
+  color:#fff8ee; background:#372330 url('/douro-valley.webp') 60% center / cover;
+  border-radius:.85rem; overflow:hidden; margin-block-end:1.5rem;
+}
+.adega-hero-copy {
+  display:grid; align-content:center; justify-items:start; min-height:inherit;
+  padding:clamp(1.4rem,5vw,4.2rem);
+  background:linear-gradient(90deg,#231417ec 0%,#292019b8 35%,#251d1630 70%,transparent 100%);
+}
+.adega-hero h1 {
+  max-width:12ch; margin:0; font-family:Georgia,serif; font-weight:500;
+  font-size:clamp(2.55rem,6vw,5.15rem); line-height:.99; letter-spacing:-.05em;
+}
+.adega-hero p { margin:.9rem 0 1.4rem; max-width:35ch; color:#f8ecdf; }
+.adega-hero-link {
+  display:inline-flex; align-items:center; min-height:44px; padding:.55rem 1rem;
+  border-radius:.45rem; background:#fff6e9; color:#4b1428; font-weight:650; text-decoration:none;
+}
+.adega-hero-link:hover { background:#f2dbc7; }
+.adega-hero-link:focus-visible { outline-color:#fff6e9; }
+
+.wine-catalog { margin-block-end:1.5rem; }
+.wine-catalog .directory-heading :is(h1,h2), .wine-region-links h2 {
+  margin:0; font:500 clamp(1.65rem,3.5vw,2.3rem)/1.14 Georgia,serif;
+}
+.wine-type-options { display:flex; flex-wrap:wrap; gap:.45rem; margin-block-end:1.2rem; }
+.wine-type-options button {
+  min-height:44px; padding-inline:.8rem; border-color:var(--edge); border-radius:999px;
+}
+.wine-type-options button[aria-pressed="true"] {
+  background:var(--wine-button); color:var(--wine-button-text); border-color:var(--wine-button); font-weight:650;
+}
+.wine-filters {
+  display:grid; align-items:end; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  gap:.85rem; margin-block-end:1rem;
+}
+.wine-filters :is(.search,label) { min-width:0; }
+.wine-filters label { display:grid; gap:.35rem; }
+.wine-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.8rem; }
+.wine-vintage .shipping-choice { margin-block-start:.25rem; font-size:.9rem; }
+.wine-specs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr)); margin:1rem 0; gap:.85rem; }
+.wine-specs > div { border-top:1px solid var(--edge); padding-block-start:.45rem; min-width:0; }
+.wine-specs dt { color:var(--muted); font-size:.85rem; }
+.wine-specs dd { margin:0; overflow-wrap:anywhere; }
+.wine-summary { color:var(--wine-ink); font-size:.9rem; margin-block:.4rem; }
+.wine-summary:empty { display:none; }
+.wine-region-links { display:block; padding:0 .2rem 1rem; }
+.wine-region-links ul {
+  list-style:none; display:grid; grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));
+  padding:0; column-gap:1rem;
+}
+.wine-region-links a { display:flex; align-items:center; min-height:44px; border-bottom:1px solid var(--edge); text-decoration:none; }
+.wine-region-links a:hover { color:var(--wine-ink); text-decoration:underline; }
+@media (max-width:36rem) {
+  .masthead-sell { min-height:44px; padding-inline:.45rem; }
+  .wine-fields { grid-template-columns:1fr; }
+  .adega-hero { background-position:61% center; }
+  .adega-hero-copy { background:linear-gradient(90deg,#231417ef,#251d164d); }
+}

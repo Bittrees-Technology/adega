@@ -10,7 +10,7 @@ export function RoleManagement({access}) {
   const [hash, setHash] = useState('');
   const [controllerCall, setControllerCall] = useState(null);
   const emailOption=role==='admin'&&access?.emailAdminReady;
-  if (!access?.admin) return <p role="alert">{t('Kioski administration required.')}</p>;
+  if (!access?.admin) return <p role="alert">{t('Adega administration required.')}</p>;
 
   async function submit(data) {
     setHash('');
@@ -56,7 +56,7 @@ export function RoleManagement({access}) {
     {controllerCall && <label>{t('TLD contract call')}<textarea readOnly rows={5}
       value={JSON.stringify(controllerCall, null, 2)} /></label>}
     {hash && <p><a href={'https://etherscan.io/tx/' + hash}>{t('View transaction')}</a></p>}
-    <p><a href="https://roles.bittrees.org/role-management?project=kioski">{t('View Kioski in Roles')}</a></p>
+    <p><a href="https://roles.bittrees.org/role-management?project=adega">{t('View Adega in Roles')}</a></p>
     <p><a href="https://tld.bittrees.org">{t('Superadmin approvals in TLD')}</a></p>
   </section>;
 }

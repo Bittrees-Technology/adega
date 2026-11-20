@@ -3,7 +3,7 @@ import {useLocale} from './locale.jsx';
 import {LocationFields} from './location-fields.jsx';
 import {countryCodes,locationLabel} from '../shared/market-directory.mjs';
 
-const preference = 'kioski-location';
+const preference = 'adega-location';
 
 function normalizeLocation(rawCountry, rawCity) {
   const code = typeof rawCountry === 'string' ? rawCountry.toUpperCase() : '';

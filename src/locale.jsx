@@ -2,7 +2,7 @@ import React, {createContext, useContext, useEffect, useState} from 'react';
 import {languages, translate} from './translations.mjs';
 
 const Locale = createContext(null);
-const preference = 'kioski-language';
+const preference = 'adega-language';
 
 export function LocaleProvider({children}) {
   const [locale, setLocale] = useState(() => {

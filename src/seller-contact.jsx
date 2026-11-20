@@ -32,7 +32,7 @@ function ContactForm({initial,canVerifyEmail}) {
     setSaved(await api('seller-contact', {data:{version:saved.version, options}}));
   }
   return <>
-    <p>{t('Kioski Chat is the default. To offer direct email, save an address and verify it. Only signed-in buyers can see it.')}</p>
+    <p>{t('Adega Chat is the default. To offer direct email, save an address and verify it. Only signed-in buyers can see it.')}</p>
     <ActionForm button="Save contact email" complete="Contact email saved." onSubmit={save}>
       <label>{t('Contact email')}
         <input name="email" defaultValue={initial.options.email || ''} maxLength={254}
@@ -81,7 +81,7 @@ export function ListingContactOptions({listing, title}) {
   const email = result?.emailVerified ? result.options.email : null;
   const available = optionalChannels.filter(channel => result?.options[channel.key]);
   if (!email && !available.length) return null;
-  const draft = t('Hi, I’m interested in {listing} on Kioski. Is it still available?')
+  const draft = t('Hi, I’m interested in {listing} on Adega. Is it still available?')
     .replace('{listing}', () => title.replace(/\s+/g, ' '));
   const [local, domain] = email?.split('@') || [];
   return <div className="listing-contact-options">

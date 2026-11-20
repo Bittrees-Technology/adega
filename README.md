@@ -1,6 +1,6 @@
-# Kioski
+# Adega
 
-Kioski is a Bittrees marketplace for goods. Markets and categories live in
+Adega is a Bittrees wine marketplace. Markets and categories live in
 PostgreSQL and the storefront loads them in pages. Buyers and sellers can
 arrange a sale in a private conversation. Checkout, shipping, and payment
 custody are outside this release.
@@ -10,21 +10,25 @@ JPY, MXN, SGD, Bitcoin (BTC), satoshis (sats), or Ether (ETH). BTC supports
 eight decimal places and ETH eighteen. Sats and JPY use whole units.
 Cart totals are calculated separately for each denomination.
 
-The language menu supports English, European Portuguese, Spanish, French,
-German, and Simplified Chinese. Market owners can add any of the 32 suggested
-goods categories or enter a custom name. Buyers can browse suggested categories
-across markets and see their labels in the selected language. Sellers can add up
-to five searchable tags to a listing and supply translations. If a tag has no
-translation for the selected language, buyers see its original label.
+The catalog starts with 14 Portuguese wine regions and an International
+option. Wine types include red, white, rosé, sparkling, fortified, orange,
+dessert and alcohol-free. Buyers can filter by region, type, vintage, grape
+and sweetness. The seller’s pickup location is independent of the wine
+region.
+
+Publish with a producer and vintage year (or non-vintage). International wines
+also need a country and region of origin. Optional details include grapes,
+appellation, sweetness, bottle size, ABV and bottle count. Listings and CSV
+imports use the same validation. Sellers may list sealed bottles or sealed cases.
 
 Sellers can add external contact details from **Sell → Seller contact
 options**. Signed-in buyers can reveal the saved options on an active
 listing. Clear a field and save to remove it. The settings are independent
-of the seller’s sign-in email. The buyer cart opens Kioski Chat first.
+of the seller’s sign-in email. The buyer cart opens Adega Chat first.
 
 From an inbox conversation, sellers can block a buyer across their listings
 and report a selected incoming message. The report queue is available to
-authorized Kioski moderators and includes the selected message and reason.
+authorized Adega moderators and includes the selected message and reason.
 Email-authenticated accounts can turn on forwarding to the sign-in address.
 Wallet accounts can verify a private forwarding address from the same inbox.
 This address does not grant sign-in or roles. Forwarding shares the existing
@@ -40,30 +44,30 @@ exact saved value and channel. Changing or clearing a value revokes its proof.
   must confirm the exact saved profile before the badge appears. Facebook
   covers Pages the seller manages. Instagram covers professional accounts.
   Provider access tokens are used for the ownership check and are not stored.
-  Kioski uses its existing email and wallet sign-in.
-  - Facebook uses `KIOSKI_FACEBOOK_APP_ID`, `KIOSKI_FACEBOOK_APP_SECRET`,
-    and `KIOSKI_META_GRAPH_VERSION`, with approved `pages_show_list` and
+  Adega uses its existing email and wallet sign-in.
+  - Facebook uses `ADEGA_FACEBOOK_APP_ID`, `ADEGA_FACEBOOK_APP_SECRET`,
+    and `ADEGA_META_GRAPH_VERSION`, with approved `pages_show_list` and
     `pages_read_engagement`. Register
-    `https://kioski.bittrees.org/api/social-verification/facebook/callback`.
-  - Instagram uses `KIOSKI_INSTAGRAM_APP_ID`, `KIOSKI_INSTAGRAM_APP_SECRET`,
-    and `KIOSKI_META_GRAPH_VERSION`, with approved `instagram_business_basic`.
-    Register `https://kioski.bittrees.org/api/social-verification/instagram/callback`.
-  - X uses `KIOSKI_X_CLIENT_ID`, `KIOSKI_X_CLIENT_SECRET`, and
-    `KIOSKI_X_PROFILE_VERIFY_DAILY_LIMIT` with `tweet.read users.read`.
-    Register `https://kioski.bittrees.org/api/social-verification/twitter/callback`.
+    `https://adega.bittrees.org/api/social-verification/facebook/callback`.
+  - Instagram uses `ADEGA_INSTAGRAM_APP_ID`, `ADEGA_INSTAGRAM_APP_SECRET`,
+    and `ADEGA_META_GRAPH_VERSION`, with approved `instagram_business_basic`.
+    Register `https://adega.bittrees.org/api/social-verification/instagram/callback`.
+  - X uses `ADEGA_X_CLIENT_ID`, `ADEGA_X_CLIENT_SECRET`, and
+    `ADEGA_X_PROFILE_VERIFY_DAILY_LIMIT` with `tweet.read users.read`.
+    Register `https://adega.bittrees.org/api/social-verification/twitter/callback`.
     Enable it only within an approved X API spend allowance.
-- **Telegram.** Configure `KIOSKI_TELEGRAM_BOT_USERNAME` and
-  `KIOSKI_TELEGRAM_WEBHOOK_SECRET` and register the bot's webhook at
+- **Telegram.** Configure `ADEGA_TELEGRAM_BOT_USERNAME` and
+  `ADEGA_TELEGRAM_WEBHOOK_SECRET` and register the bot's webhook at
   `/api/seller-verification/telegram` with that secret and message updates.
   The seller opens the challenge link and starts a private chat with the bot
   from the exact saved username.
-- **SMS and WhatsApp.** Configure `KIOSKI_TWILIO_ACCOUNT_SID`,
-  `KIOSKI_TWILIO_API_KEY`, `KIOSKI_TWILIO_API_SECRET`, and
-  `KIOSKI_PHONE_VERIFICATION_DAILY_LIMIT` for the approved Twilio account.
-  Set `KIOSKI_SMS_FROM` to the approved SMS sender number.
-  Set `KIOSKI_WHATSAPP_FROM` and `KIOSKI_WHATSAPP_TEMPLATE` to the
+- **SMS and WhatsApp.** Configure `ADEGA_TWILIO_ACCOUNT_SID`,
+  `ADEGA_TWILIO_API_KEY`, `ADEGA_TWILIO_API_SECRET`, and
+  `ADEGA_PHONE_VERIFICATION_DAILY_LIMIT` for the approved Twilio account.
+  Set `ADEGA_SMS_FROM` to the approved SMS sender number.
+  Set `ADEGA_WHATSAPP_FROM` and `ADEGA_WHATSAPP_TEMPLATE` to the
   approved WhatsApp sender number and authentication template SID.
-  Kioski sends separate codes through the named channels.
+  Adega sends separate codes through the named channels.
 
 ## Local validation
 
@@ -76,7 +80,7 @@ are simulated. The tests use freshly generated wallets.
 
 To use the UI locally, run the migration on an isolated local database, apply
 the runtime grants to its test login, then run `npm run dev` with
-`KIOSKI_LOCAL_DATABASE_URL` pointing at that login. Open
+`ADEGA_LOCAL_DATABASE_URL` pointing at that login. Open
 `http://127.0.0.1:5173`. Local development enables wallet sign-in and leaves
 email and Roles integrations disabled.
 
@@ -86,15 +90,14 @@ email and Roles integrations disabled.
 | --- | --- |
 | Visitor | Browse and search public markets and active listings |
 | Verified buyer | Contact a seller, read and reply in their own conversations |
-| Seller profile | Create markets, manage listings owned by the account, and read conversations for those listings |
-| Market owner | Add categories to the market |
-| Kioski catalog manager or wallet Admin | Hide or restore listings with an audit reason and a fresh signed Roles decision |
-| Kioski wallet Superadmin | Assign or revoke Admin from Kioski, and prepare Superadmin requests for root Safe approval in TLD |
+| Seller profile | Manage listings owned by the account and read conversations for those listings |
+| Adega catalog manager or wallet Admin | Hide or restore listings with an audit reason and a fresh signed Roles decision |
+| Adega wallet Superadmin | Assign or revoke Admin from Adega, and prepare Superadmin requests for root Safe approval in TLD |
 
-A verified identity creates a Kioski account at first sign-in. Email and wallet
+A verified identity creates a Adega account at first sign-in. Email and wallet
 identities are separate unless the user arrives through the same verified
 identity. A seller cannot assign roles, edit another seller's listing, or undo
-moderation. Staff roles do not grant access to private conversations. Kioski
+moderation. Staff roles do not grant access to private conversations. Adega
 stores session token digests, preserves original authentication time, and keeps
 account identities out of public catalog responses.
 
@@ -105,20 +108,20 @@ which of your capabilities to grant. Buyers and sellers can grant conversation
 read and send access separately. Sellers can also grant access to manage and
 publish their own listings.
 
-Use the Streamable HTTP endpoint `https://kioski.bittrees.org/api/mcp` in an
+Use the Streamable HTTP endpoint `https://adega.bittrees.org/api/mcp` in an
 MCP client that supports a custom bearer token. Save the one-time token in the
 client's secret store and send it in the `Authorization: Bearer` header to
-Kioski. The Bittrees MCP catalog provides tool discovery and passes no account
-permission to Kioski. The account owner can choose **7 days** or **Until revoked**
-when creating a connection. Revoke either type from the same Kioski page.
+Adega. The Bittrees MCP catalog provides tool discovery and passes no account
+permission to Adega. The account owner can choose **7 days** or **Until revoked**
+when creating a connection. Revoke either type from the same Adega page.
 
 Read the current listing version before editing. Generate one UUID per new
 draft or chat message and retain it for safe retries. Create the seller profile
-and upload photos through the Kioski site.
+and upload photos through the Adega site.
 
 ## Deployment
 
-1. Confirm spending authorization for Kioski on the existing Vercel and Neon
+1. Confirm spending authorization for Adega on the existing Vercel and Neon
    accounts. Use a dedicated database or separate schema and a dedicated
    restricted login. The runtime login must have no privileges on Mercado
    or other application schemas. Never use an owner credential at runtime.
@@ -126,67 +129,71 @@ and upload photos through the Kioski site.
    migration owner and the direct database connection.
 
    ```sh
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/001_marketplace.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/002_category_templates.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/003_seller_contact.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/004_listing_workspace.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/005_listing_photo_bytes.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/006_listing_photo_ipfs.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/007_listing_tags.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/008_chat_safety.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/009_contact_email.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/010_seller_channel_verification.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/011_social_contact_proofs.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/012_listing_currencies.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/013_social_authorizations.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/014_listing_reports.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/015_vendor_ratings.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/016_delete_listing_drafts.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/017_market_directory.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/018_approved_markets.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/019_expand_approved_markets.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/020_vendor_profile_media.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/021_account_appearance.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/022_public_reports.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/023_chat_inbox.sql
-   psql "$KIOSKI_MIGRATION_URL" -f migrations/024_agent_access.sql
-   psql "$KIOSKI_MIGRATION_URL" -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/001_marketplace.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/002_category_templates.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/003_seller_contact.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/004_listing_workspace.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/005_listing_photo_bytes.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/006_listing_photo_ipfs.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/007_listing_tags.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/008_chat_safety.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/009_contact_email.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/010_seller_channel_verification.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/011_social_contact_proofs.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/012_listing_currencies.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/013_social_authorizations.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/014_listing_reports.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/015_vendor_ratings.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/016_delete_listing_drafts.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/017_market_directory.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/018_approved_markets.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/019_expand_approved_markets.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/020_vendor_profile_media.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/021_account_appearance.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/022_public_reports.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/023_chat_inbox.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/024_agent_access.sql
+   psql "$ADEGA_MIGRATION_URL" -f migrations/025_wine_details.sql
+   psql "$ADEGA_MIGRATION_URL" -v runtime_role=adega_runtime -f migrations/runtime-grants.sql
+   for grants in migrations/[0-9]*_runtime_grants.sql; do
+     psql "$ADEGA_MIGRATION_URL" -v runtime_role=adega_runtime -f "$grants"
+   done
    ```
 
 3. Start and finish the Mac checkout using `nasdev`. Publish the tested
-   commit from NAS to `Bittrees-Technology/kioski` with the reviewed upstream
+   commit from NAS to `Bittrees-Technology/adega` with the reviewed upstream
    tip using `nasdev publish --repo CHECKOUT --branch main --expected SHA --release-approved`.
    Link only that repository to a separate project in the `bittrees-tech`
    Vercel team, with Node 24,
-   the committed Vite settings, and a pooled `KIOSKI_DATABASE_URL`. Bind
-   `kioski.bittrees.org` to that project. The API uses that hostname for
+   the committed Vite settings, and a pooled `ADEGA_DATABASE_URL`. Bind
+   `adega.bittrees.org` to that project. The API uses that hostname for
    cookie and origin checks. Enable native wallet sign-in for verified
    Ethereum externally owned accounts. For email sign-in, set
-   `KIOSKI_EMAIL_FROM` to `Kioski <signin@bittrees.org>` and
-   `KIOSKI_EMAIL_API_KEY` to a Kioski-specific Resend sending credential
-   scoped to the verified `bittrees.org` domain. Set `KIOSKI_EMAIL_DAILY_LIMIT`
+   `ADEGA_EMAIL_FROM` to `Adega <signin@bittrees.org>` and
+   `ADEGA_EMAIL_API_KEY` to a Adega-specific Resend sending credential
+   scoped to the verified `bittrees.org` domain. Set `ADEGA_EMAIL_DAILY_LIMIT`
    within the account's existing sending allowance (supported range 1 to 100).
-4. Register client ID `kioski`, origin `https://kioski.bittrees.org`, and the
-   exact callback `https://kioski.bittrees.org/api/sso/callback` with the
+4. Register client ID `adega`, origin `https://adega.bittrees.org`, and the
+   exact callback `https://adega.bittrees.org/api/sso/callback` with the
    Roles issuer. The current issuer allowlist needs a reviewed change for
-   this client. Use a dedicated Kioski client secret and put only its digest
+   this client. Use a dedicated Adega client secret and put only its digest
    in the broker registration. Enable shared sign-in after verifying both
    session directions and logout. The app can sign in locally while the broker
    registration is pending.
-5. Register `kioski.bittrees.org` in Roles and enroll the Kioski project and
-   catalog manager definition in TLD. Install a dedicated Kioski request key,
+5. Register `adega.bittrees.org` in Roles and enroll the Adega project and
+   catalog manager definition in TLD. Install a dedicated Adega request key,
    its matching public key in Roles, and the Roles decision public key in
-   Kioski. Root Safe approval is required for Superadmin appointments. Roles
+   Adega. Root Safe approval is required for Superadmin appointments. Roles
    indexes finalized Admin and Superadmin events from the same registry.
-   Admin and Superadmin both have moderation access. The Kioski Catalog Manager
-   role grants standalone moderation. A Kioski Superadmin can prepare a wallet
+   Admin and Superadmin both have moderation access. The Adega Catalog Manager
+   role grants standalone moderation. A Adega Superadmin can prepare a wallet
    assignment for this role from Manage roles → Moderator.
    Verify an authorized production reviewer before setting
-   `KIOSKI_LISTING_FLAGS_ENABLED=1`. Signed-in users can then flag listings to
+   `ADEGA_LISTING_FLAGS_ENABLED=1`. Signed-in users can then flag listings to
    hide them immediately. The private Moderation queue records decisions to
    clear flags or keep listings hidden. The public `/report` form sends listing
    and seller profile reports to the moderation queue without changing visibility.
-   Decisions must apply to `ecosystem.kioski` and `project:kioski`. The
+   Decisions must apply to `ecosystem.adega` and `project:adega`. The
    Mercado scope and credentials are independent.
 6. Check the Vercel production commit and build output against the NAS release.
    Check the domain and `GET /api/health`, then exercise sign-in, publish a
@@ -195,15 +202,15 @@ and upload photos through the Kioski site.
    Pause the test listing afterward. Verify the release with the deploy owner.
 
 For maintenance, a scoped migration operator can remove expired sessions,
-challenges, and quota rows from the Kioski schema. Schedule maintenance only
+challenges, and quota rows from the Adega schema. Schedule maintenance only
 through an approved existing workflow. Preserve listings, accounts, messages,
-and moderation history. If a release fails, roll back the Kioski deployment
+and moderation history. If a release fails, roll back the Adega deployment
 and retain the schema and data for reconciliation.
 
 ## Listing photos
 
 Sellers signed in by email or Ethereum wallet can upload photos for their own
-listings. Processed versions are stored in the existing Kioski database.
+listings. Processed versions are stored in the existing Adega database.
 Accept up to six JPEG, PNG, or WebP photos per listing, each no larger
 than 3 MB and 40 megapixels. Images are oriented and re-encoded as WebP at
 1600 and 480 pixels maximum edge without enlargement or embedded metadata.
@@ -212,12 +219,12 @@ photos to their owner, and published photos only while the listing is visible.
 The first ordered photo is the cover. Old unattached uploads are reclaimed
 when the seller next uploads to the listing.
 
-With a server-only `KIOSKI_IPFS_ADD_TOKEN` for the Bittrees upload gateway,
+With a server-only `ADEGA_IPFS_ADD_TOKEN` for the Bittrees upload gateway,
 publishing, editing, or resuming a visible listing also attempts to pin its
 attached WebP versions. Failed pins leave the listing published and retry on
 the next edit or resume. Buyer pages load known CIDs directly from the Bittrees
 read gateway and use the existing photo endpoint on load failure. Public CIDs
-may remain readable outside Kioski after removal. Drafts and unattached uploads
+may remain readable outside Adega after removal. Drafts and unattached uploads
 are excluded. Existing published listings without CIDs use the database path
 until their next edit or resume.
 ## Search discovery
@@ -235,7 +242,7 @@ listing links redirect to their canonical paths.
 - `/llms.txt` describes the public marketplace and points to the same sitemap.
   Search and AI crawlers can also read the public HTML directly.
 
-Submit `https://kioski.bittrees.org/sitemap.xml` through the verified Google
+Submit `https://adega.bittrees.org/sitemap.xml` through the verified Google
 Search Console property. Use URL Inspection to check the homepage and an active
 listing, then review indexing coverage and Core Web Vitals once Google has
 collected data. Listing titles and descriptions are seller-authored. The

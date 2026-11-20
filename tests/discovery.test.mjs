@@ -12,8 +12,8 @@ test('the public homepage has one canonical URL and a branded large sharing card
   const result = await render('/?country=PT&city=Lisbon', async () => [{slug:'tools',name:'Tools'}]);
   const markup = await result.text();
   assert.equal(result.status, 200);
-  assert.match(markup, /rel="canonical" href="https:\/\/kioski\.bittrees\.org\/"/);
-  assert.match(markup, /property="og:image" content="https:\/\/kioski\.bittrees\.org\/social-preview\.png"/);
+  assert.match(markup, /rel="canonical" href="https:\/\/adega\.bittrees\.org\/"/);
+  assert.match(markup, /property="og:image" content="https:\/\/adega\.bittrees\.org\/social-preview\.png"/);
   assert.match(markup, /property="og:image:width" content="1200"/);
   assert.match(markup, /name="twitter:card" content="summary_large_image"/);
   assert.match(markup, /rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
@@ -23,7 +23,7 @@ test('seller-supplied text stays inert in the public document and structured dat
   const title = 'Desk </script><svg onload="alert(1)"> & $&';
   const result = await render('/listings/' + listing, async () => [{
     id:listing, title, description:title, market_slug:'tools', market:'Tools',
-    category:'Used goods', condition:'used', price:'20.00', currency:'EUR', photos:[]
+    category:'Used goods', condition:'label-wear', price:'20.00', currency:'EUR', photos:[]
   }]);
   assert.equal(result.status, 200);
   const markup = await result.text();

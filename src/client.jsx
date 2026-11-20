@@ -8,7 +8,7 @@ export async function api(path, {data, signal} = {}) {
     ...(data === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)})
   });
   const value = await response.json().catch(() => ({}));
-  if (!response.ok) throw Object.assign(Error(value.error || 'Kioski is temporarily unavailable.'), {status: response.status});
+  if (!response.ok) throw Object.assign(Error(value.error || 'Adega is temporarily unavailable.'), {status: response.status});
   return value;
 }
 

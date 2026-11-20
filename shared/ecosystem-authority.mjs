@@ -12,7 +12,7 @@ export const ecosystemSources={
  news:{host:'news.bittrees.org',roles:['moderator','editor','admin','super_admin']},
  crm:{host:'crm.bittrees.org',roles:[]},autonote:{host:'autonote.bittrees.org',roles:[]},
  insights:{host:'insights.bittrees.org',roles:['administrator']},
- kioski:{host:'kioski.bittrees.org',roles:['catalog_manager']},
+ adega:{host:'adega.bittrees.org',roles:['catalog_manager']},
  mercado:{host:'mercado.bittrees.org',roles:['owner','admin','dealer_manager','support','catalog_manager','offer_manager','vendor_manager']},
  mail:{host:'mail.bittrees.org',roles:['super_admin','mail_admin','auditor']},
  tld:{host:'bittrees-tld.vercel.app',roles:[]},mcp:{host:'mcp.bittrees.org',roles:[]},
@@ -22,7 +22,7 @@ export const ecosystemSources={
 export const scopeFor=project=>'ecosystem.'+project;
 export const resourceFor=project=>'project:'+project;
 const legacyActions={gov:['community.roles.manage','community.moderation.manage','rooms.manage','rooms.propose'],research:['community.roles.manage','community.moderation.manage','rooms.manage','rooms.propose'],capital:['snapshot.refresh'],roles:['directory.read']};
-export const actionsFor=project=>[...(project==='kioski'?['role.email-admin','role.email-admin-manage']:[]),...(legacyActions[project]||[]),'project.admin','tier.partner','tier.junior-partner','tier.associate',...ecosystemSources[project].roles.map(role=>'role.'+role.replaceAll('_','-'))];
+export const actionsFor=project=>[...(project==='adega'?['role.email-admin','role.email-admin-manage']:[]),...(legacyActions[project]||[]),'project.admin','tier.partner','tier.junior-partner','tier.associate',...ecosystemSources[project].roles.map(role=>'role.'+role.replaceAll('_','-'))];
 export const ecosystemRequestMessage=r=>'Bittrees ecosystem authority request v1\n'+canonical(r);
 export const ecosystemDecisionMessage=d=>'Bittrees ecosystem authority decision v1\n'+canonical(d);
 export function verifyEcosystemSignature(message,signature,pem){

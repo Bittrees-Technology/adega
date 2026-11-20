@@ -1,10 +1,10 @@
-# Kioski
+# Adega
 
-> A marketplace for goods. Browse approved markets and public listings. Sign in to list goods or message a seller privately.
+> A wine marketplace. Browse wine regions and public listings. Sign in to list wine or message a seller privately.
 
-- [Marketplace](https://kioski.bittrees.org/): Choose a market or category, then browse listings with optional country and city filters.
-- [Public sitemap](https://kioski.bittrees.org/sitemap.xml): Canonical URLs for approved markets, published listings, and seller profiles with public listings.
-- [Terms of Use](https://kioski.bittrees.org/terms): Marketplace rules and reporting.
-- [Privacy Notice](https://kioski.bittrees.org/privacy): How Kioski handles account and marketplace data.
+- [Marketplace](https://adega.bittrees.org/): Choose a market or category, then browse listings with optional country and city filters.
+- [Public sitemap](https://adega.bittrees.org/sitemap.xml): Canonical URLs for wine regions, published listings, and seller profiles with public listings.
+- [Terms of Use](https://adega.bittrees.org/terms): Marketplace rules and reporting.
+- [Privacy Notice](https://adega.bittrees.org/privacy): How Adega handles account and marketplace data.
 
-Listing descriptions, prices, and fulfillment terms are supplied by sellers and may change. Kioski helps buyers and sellers connect directly.
+Listing descriptions, prices, and fulfillment terms are supplied by sellers and may change. Adega helps buyers and sellers connect directly.

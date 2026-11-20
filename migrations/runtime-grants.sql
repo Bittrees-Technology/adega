@@ -1,20 +1,20 @@
 \set ON_ERROR_STOP on
--- psql -v runtime_role=kioski_runtime -f migrations/runtime-grants.sql
+-- psql -v runtime_role=adega_runtime -f migrations/runtime-grants.sql
 BEGIN;
-GRANT USAGE ON SCHEMA kioski TO :"runtime_role";
-GRANT SELECT ON ALL TABLES IN SCHEMA kioski TO :"runtime_role";
-GRANT INSERT ON kioski.accounts, kioski.sessions, kioski.challenges, kioski.quotas,
-  kioski.markets, kioski.categories, kioski.listings, kioski.threads,
-  kioski.messages, kioski.moderation_audit TO :"runtime_role";
-GRANT UPDATE (identity,seller_name,contact_options,contact_version) ON kioski.accounts TO :"runtime_role";
-GRANT UPDATE (attempts) ON kioski.challenges TO :"runtime_role";
-GRANT UPDATE ON kioski.quotas TO :"runtime_role";
+GRANT USAGE ON SCHEMA adega TO :"runtime_role";
+GRANT SELECT ON ALL TABLES IN SCHEMA adega TO :"runtime_role";
+GRANT INSERT ON adega.accounts, adega.sessions, adega.challenges, adega.quotas,
+  adega.markets, adega.categories, adega.listings, adega.threads,
+  adega.messages, adega.moderation_audit TO :"runtime_role";
+GRANT UPDATE (identity,seller_name,contact_options,contact_version) ON adega.accounts TO :"runtime_role";
+GRANT UPDATE (attempts) ON adega.challenges TO :"runtime_role";
+GRANT UPDATE ON adega.quotas TO :"runtime_role";
 GRANT UPDATE (title,description,price,currency,condition,category_id,status,moderated,version)
-  ON kioski.listings TO :"runtime_role";
-GRANT UPDATE (body) ON kioski.messages TO :"runtime_role";
-GRANT UPDATE (buyer_id) ON kioski.threads TO :"runtime_role";
-GRANT DELETE ON kioski.sessions,kioski.challenges TO :"runtime_role";
-GRANT USAGE ON ALL SEQUENCES IN SCHEMA kioski TO :"runtime_role";
+  ON adega.listings TO :"runtime_role";
+GRANT UPDATE (body) ON adega.messages TO :"runtime_role";
+GRANT UPDATE (buyer_id) ON adega.threads TO :"runtime_role";
+GRANT DELETE ON adega.sessions,adega.challenges TO :"runtime_role";
+GRANT USAGE ON ALL SEQUENCES IN SCHEMA adega TO :"runtime_role";
 COMMIT;
 \ir 004_runtime_grants.sql
 \ir 006_runtime_grants.sql

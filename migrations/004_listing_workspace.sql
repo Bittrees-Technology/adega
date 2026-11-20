@@ -3,11 +3,11 @@ BEGIN;
 SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '30s';
 SELECT pg_advisory_xact_lock(1120535361);
-SELECT EXISTS (SELECT 1 FROM kioski.schema_version WHERE version = 4) AS applied \gset
+SELECT EXISTS (SELECT 1 FROM adega.schema_version WHERE version = 4) AS applied \gset
 \if :applied
-\echo Kioski migration 004 already applied
+\echo Adega migration 004 already applied
 \else
-ALTER TABLE kioski.listings
+ALTER TABLE adega.listings
   DROP CONSTRAINT listings_status_check,
   DROP CONSTRAINT listings_title_check,
   DROP CONSTRAINT listings_description_check,
@@ -33,9 +33,9 @@ ALTER TABLE kioski.listings
      AND price IS NOT NULL AND currency IS NOT NULL AND condition IS NOT NULL)
   ),
   ADD CONSTRAINT listings_category_market_check CHECK (category_id IS NULL OR market_id IS NOT NULL);
-CREATE TABLE kioski.listing_images (
+CREATE TABLE adega.listing_images (
   id uuid PRIMARY KEY,
-  listing_id uuid NOT NULL REFERENCES kioski.listings (id),
+  listing_id uuid NOT NULL REFERENCES adega.listings (id),
   slot smallint NOT NULL CHECK (slot BETWEEN 1 AND 12),
   width integer NOT NULL CHECK (width BETWEEN 1 AND 1600),
   height integer NOT NULL CHECK (height BETWEEN 1 AND 1600),
@@ -43,6 +43,6 @@ CREATE TABLE kioski.listing_images (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (listing_id,slot)
 );
-INSERT INTO kioski.schema_version VALUES (4);
+INSERT INTO adega.schema_version VALUES (4);
 \endif
 COMMIT;

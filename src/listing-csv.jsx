@@ -1,3 +1,4 @@
+import {bottleConditions,wineFields} from '../shared/wine.mjs';
 import React, {useEffect, useRef, useState} from 'react';
 import {api, path} from './client.jsx';
 import {useLocale} from './locale.jsx';
@@ -8,10 +9,11 @@ import {listingCsvByteLimit, parseListingCsv} from '../shared/listing-csv.mjs';
 async function prepareItem(row, signal) {
   const country = row.country?.toUpperCase();
   const currency = row.currency.toUpperCase();
-  const condition = row.condition.toLowerCase();
+  const condition = row.condition?.toLowerCase() || 'sealed';
   const item = {...row, status:'draft', country:countryCodes.includes(country) ? country : '',
     currency:currencyPrecision(currency)===null ? '' : currency,
-    condition:['used','new','refurbished'].includes(condition) ? condition : '',
+    condition:Object.hasOwn(bottleConditions,condition) ? condition : '',
+    wine:Object.fromEntries(Object.keys(wineFields).filter(key=>row[key]).map(key=>[key,row[key]])),
     shipping:/^(true|yes|1)$/i.test(row.shipping ?? '')};
   if (!row.market || !/^[a-z0-9-]{1,48}$/i.test(row.market)) return item;
   try {
@@ -95,9 +97,9 @@ export function ListingCsv({Editor, ListingPlacement, changed, onClose}) {
   return <section className="seller-workspace csv-workspace" aria-labelledby="csv-heading">
     <h2 id="csv-heading" tabIndex={-1} ref={heading}>{t('Import listings from CSV')}</h2>
     {!rows.length ? <>
-      <p>{t('Download the template, replace the example, and add up to 30 goods. Review and publish each item separately.')}</p>
-      <p className="muted">{t('Leave market and category blank to choose them during review. Use a currency code and a two-letter country code.')}</p>
-      <a className="profile-link" href="/listing-template.csv" download="kioski-listing-template.csv">{t('Download CSV template')}</a>
+      <p>{t('Download the template, replace the example, and add up to 30 wines. Review and publish each item separately.')}</p>
+      <p className="muted">{t('Use a region slug and wine type, or choose both during review. Use nv for non-vintage and a two-letter code for the seller’s country.')}</p>
+      <a className="profile-link" href="/listing-template.csv" download="adega-listing-template.csv">{t('Download CSV template')}</a>
       <label>{t('Choose CSV file')}<input type="file" accept=".csv,text/csv" disabled={loading} onChange={load}/></label>
       {loading&&<p role="status">{t('Please wait…')}</p>}
       {error&&<p role="alert" className="error">{t(error)}</p>}

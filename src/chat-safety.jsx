@@ -61,7 +61,7 @@ export function SellerChatControls({thread,result,changed,reportMessage,clearRep
         clearReport();
         changed();
       }}>
-      <p>{t('Kioski moderators will see the selected message and your reason.')}</p>
+      <p>{t('Adega moderators will see the selected message and your reason.')}</p>
       <blockquote>{reportMessage.body}</blockquote>
       <label>{t('Reason')}<textarea name="reason" minLength={2} maxLength={500} required rows={2}/></label>
       <button type="button" onClick={clearReport}>{t('Cancel')}</button>

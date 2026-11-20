@@ -90,7 +90,7 @@ export function AgentAccess({seller}) {
     <div className="agent-access-grid">
       {connection ? <section className="agent-setup" aria-labelledby="agent-setup-heading">
         <h2 id="agent-setup-heading" ref={setupTitle} tabIndex={-1}>{t('Connect your MCP client')}</h2>
-        <p>{t('Save this token in your client’s secret settings as its bearer token. Kioski shows it only here.')}</p>
+        <p>{t('Save this token in your client’s secret settings as its bearer token. Adega shows it only here.')}</p>
         <CopyField label="MCP server URL" value={agentEndpoint} buttonLabel="Copy URL" onCopy={setCopied}/>
         <CopyField label="Bearer token" value={connection.token} buttonLabel="Copy token" onCopy={setCopied}/>
         <p className="agent-feedback muted" role="status">{t(copied)}</p>

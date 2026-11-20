@@ -1,4 +1,4 @@
-import {emailAdminRoleId,emailAdminSubject,kioskiProjectId} from '../shared/kioski-email-admin.mjs';
+import {emailAdminRoleId,emailAdminSubject,adegaProjectId} from '../shared/adega-email-admin.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {decodeFunctionData, encodeAbiParameters, getAddress, keccak256, parseAbi, parseAbiParameters, toBytes} from 'viem';
@@ -9,14 +9,14 @@ const actor = '0x' + 'a'.repeat(40);
 const target = '0x' + 'b'.repeat(40);
 const now = Date.parse('2026-11-11T12:00:00Z');
 const decision = {authoritative:true,enrolled:true,expiresAt:now+5000,actions:['project.admin'],
-  administration:{project:'kioski',model:'ecosystem',status:'current',roles:['superadmin','admin']}};
+  administration:{project:'adega',model:'ecosystem',status:'current',roles:['superadmin','admin']}};
 const abi = parseAbi([
   'function assignRole(bytes32 project, bytes32 subject, bytes32 role, uint64 expiresAt)',
   'function assignAdmin(bytes32 project,address wallet,uint64 expiresAt)',
   'function appointSuperadmin(bytes32 project,address wallet,uint64 expiresAt)',
 ]);
 
-test('Kioski management and admin moderation require a current verified wallet', () => {
+test('Adega management and admin moderation require a current verified wallet', () => {
   assert.equal(managementAccess('seller@example.org',decision,now).admin,false);
   assert.equal(managementAccess(actor,{...decision,enrolled:false},now).superadmin,false);
   assert.equal(managementAccess(actor,decision,now+5000).admin,false);
@@ -39,7 +39,7 @@ test('Admin, Superadmin and the project Catalog Manager can moderate independent
   assert.equal(managementAccess(actor,moderator,now).superadmin,false);
 });
 
-test('a Superadmin can prepare an exact Kioski Admin change and an unsigned root request', () => {
+test('a Superadmin can prepare an exact Adega Admin change and an unsigned root request', () => {
   const access = managementAccess(actor,decision,now);
   const expiresAt = Math.floor(now/1000)+3600;
   const admin = prepareRoleChange(access,{role:'admin',wallet:target,action:'assign',expiresAt},now);
@@ -47,22 +47,22 @@ test('a Superadmin can prepare an exact Kioski Admin change and an unsigned root
   assert.equal(admin.transaction.from,actor);
   assert.deepEqual(decodeFunctionData({abi,data:admin.transaction.data}),{
     functionName:'assignAdmin',
-    args:[keccak256(toBytes('bittrees.project.kioski.v1')),getAddress(target),BigInt(expiresAt)],
+    args:[keccak256(toBytes('bittrees.project.adega.v1')),getAddress(target),BigInt(expiresAt)],
   });
   const moderator = prepareRoleChange(access,{role:'moderator',wallet:target,action:'assign',expiresAt},now);
   assert.equal(moderator.transaction.from,actor);
   assert.deepEqual(decodeFunctionData({abi,data:moderator.transaction.data}),{
     functionName:'assignRole',
-    args:[kioskiProjectId,keccak256(encodeAbiParameters(parseAbiParameters('string,address'),
+    args:[adegaProjectId,keccak256(encodeAbiParameters(parseAbiParameters('string,address'),
       ['bittrees.wallet.v1',getAddress(target)])),
-      keccak256(toBytes('bittrees.project.kioski.role.catalog_manager.v1')),BigInt(expiresAt)],
+      keccak256(toBytes('bittrees.project.adega.role.catalog_manager.v1')),BigInt(expiresAt)],
   });
   const root = prepareRoleChange(access,{role:'superadmin',wallet:target,action:'revoke'},now);
   assert.equal(root.transaction,undefined);
   assert.equal(root.controllerCall.to,admin.transaction.to);
   assert.deepEqual(decodeFunctionData({abi,data:root.controllerCall.data}),{
     functionName:'appointSuperadmin',
-    args:[keccak256(toBytes('bittrees.project.kioski.v1')),getAddress(target),0n],
+    args:[keccak256(toBytes('bittrees.project.adega.v1')),getAddress(target),0n],
   });
   assert.throws(() => prepareRoleChange(access,{role:'admin',wallet:actor,action:'revoke'},now), {status:400});
   assert.throws(() => prepareRoleChange(access,{role:'admin',wallet:target,action:'assign',expiresAt:1},now), {status:400});
@@ -90,7 +90,7 @@ test('only a wallet Superadmin can prepare an opaque email assignment after defi
   const result=prepareRoleChange(active,body,now,secret);
   assert(!JSON.stringify(result).includes(email));
   assert.deepEqual(decodeFunctionData({abi,data:result.transaction.data}),{
-    functionName:'assignRole',args:[kioskiProjectId,emailAdminSubject(email,secret),emailAdminRoleId,BigInt(expiresAt)],
+    functionName:'assignRole',args:[adegaProjectId,emailAdminSubject(email,secret),emailAdminRoleId,BigInt(expiresAt)],
   });
   assert.throws(()=>prepareRoleChange(active,{...body,role:'superadmin'},now,secret),{status:403});
   assert.equal(decodeFunctionData({abi,data:prepareRoleChange(active,{...body,action:'revoke'},now,secret).transaction.data}).args[3],0n);

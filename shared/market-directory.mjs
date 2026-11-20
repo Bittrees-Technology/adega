@@ -1,13 +1,23 @@
+import {categoryTemplates} from './category-templates.mjs';
+
+const categories = Object.freeze(Object.keys(categoryTemplates));
+
 export const marketGroups = Object.freeze({
-  home: {label:'Home & living',categories:['home-garden','furniture','appliances','kitchen-dining','lighting','plants-seeds']},
-  electronics: {label:'Electronics & media',categories:['electronics','computers','phones-tablets','cameras-audio','books-media','video-games-consoles']},
-  personal: {label:'Fashion & family',categories:['fashion-accessories','jewelry-watches','beauty-care','baby-kids','toys-games','pet-supplies','luggage-travel']},
-  mobility: {label:'Sports & mobility',categories:['auto-parts','bikes-mobility','sports-outdoors']},
-  creative: {label:'Art & collectibles',categories:['art-collectibles','handmade-goods','vintage-antiques','craft-supplies','sewing-textiles','music-instruments','vinyl-records']},
-  business: {label:'Business & materials',categories:['office-business','tools-diy','building-materials']},
-  pantry: {label:"Pantry & beverages",categories:["shelf-stable-groceries", "coffee-tea", "snacks-sweets", "sauces-seasonings", "non-alcoholic-drinks"]},
-  farm: {label:"Farm & ranch",categories:["farm-equipment", "irrigation-supplies", "fencing-enclosures", "livestock-poultry-supplies", "harvest-storage"]},
-  events: {label:"Events & celebrations",categories:["party-kits", "wedding-decor", "event-furniture-displays", "gift-wrap-favors", "event-signs-banners"]}
+  'douro': {label:'Douro', categories},
+  'vinho-verde': {label:'Vinho Verde', categories},
+  'dao': {label:'Dão', categories},
+  'bairrada': {label:'Bairrada', categories},
+  'alentejo': {label:'Alentejo', categories},
+  'lisboa': {label:'Lisboa', categories},
+  'tejo': {label:'Tejo', categories},
+  'setubal': {label:'Península de Setúbal', categories},
+  'algarve': {label:'Algarve', categories},
+  'beira-interior': {label:'Beira Interior', categories},
+  'tras-os-montes': {label:'Trás-os-Montes', categories},
+  'tavora-varosa': {label:'Távora-Varosa', categories},
+  'madeira': {label:'Madeira', categories},
+  'acores': {label:'Açores', categories},
+  'international': {label:'International', categories},
 });
 
 // ISO 3166-1 country codes are stored independently of the selected interface language.

@@ -1,5 +1,7 @@
-const required = ['title', 'description', 'price', 'currency', 'condition'];
-const columns = [...required, 'market', 'category', 'country', 'city', 'pickup_area', 'shipping'];
+import {wineFields} from './wine.mjs';
+
+const required = ['title', 'description', 'price', 'currency'];
+const columns = [...required, 'condition', ...Object.keys(wineFields), 'market', 'category', 'country', 'city', 'pickup_area', 'shipping'];
 export const listingCsvRowLimit = 30;
 export const listingCsvByteLimit = 512 * 1024;
 
@@ -21,7 +23,7 @@ export function parseListingCsv(source) {
     endCell();
     if (cells.some(Boolean)) records.push(cells);
     cells = [];
-    if (records.length > listingCsvRowLimit + 1) throw Error('Keep the CSV to 30 goods per file.');
+    if (records.length > listingCsvRowLimit + 1) throw Error('Keep the CSV to 30 wines per file.');
   }
 
   for (let i = 0; i < csv.length; i++) {

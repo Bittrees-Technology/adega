@@ -1,49 +1,49 @@
 {
   "schema": "bittrees.app-tools.v1",
   "version": 1,
-  "projectId": "kioski",
+  "projectId": "adega",
   "canonicalDiscovery": "https://mcp.bittrees.org/mcp",
   "connections": [
     {
-      "projectId": "kioski",
+      "projectId": "adega",
       "transport": "mcp",
-      "endpoint": "https://kioski.bittrees.org/api/mcp",
+      "endpoint": "https://adega.bittrees.org/api/mcp",
       "setup": {
         "authentication": "bearer",
-        "authorizeAt": "https://kioski.bittrees.org/?settings=agent-access",
-        "environmentName": "KIOSKI_MCP_TOKEN"
+        "authorizeAt": "https://adega.bittrees.org/?settings=agent-access",
+        "environmentName": "ADEGA_MCP_TOKEN"
       },
       "verification": "source-inspected",
-      "source": "https://github.com/Bittrees-Technology/kioski/blob/main/lib/mcp.mjs",
+      "source": "https://github.com/Bittrees-Technology/adega/blob/main/lib/mcp.mjs",
       "operations": {
         "read": [
-          "kioski.list_markets",
-          "kioski.list_categories",
-          "kioski.search_listings",
-          "kioski.get_listing",
-          "kioski.list_my_listings",
-          "kioski.get_my_listing",
-          "kioski.list_conversations",
-          "kioski.read_conversation"
+          "adega.list_markets",
+          "adega.list_categories",
+          "adega.search_listings",
+          "adega.get_listing",
+          "adega.list_my_listings",
+          "adega.get_my_listing",
+          "adega.list_conversations",
+          "adega.read_conversation"
         ],
         "create": [
-          "kioski.create_draft",
-          "kioski.contact_seller",
-          "kioski.reply"
+          "adega.create_draft",
+          "adega.contact_seller",
+          "adega.reply"
         ],
         "update": [
-          "kioski.save_draft",
-          "kioski.update_listing",
-          "kioski.change_listing_state"
+          "adega.save_draft",
+          "adega.update_listing",
+          "adega.change_listing_state"
         ],
         "publish": [
-          "kioski.publish_draft"
+          "adega.publish_draft"
         ],
         "delete": [
-          "kioski.delete_draft"
+          "adega.delete_draft"
         ]
       },
-      "boundary": "The account owner creates a revocable token in Kioski under Account → Agent access. Pass it as the bearer credential to Kioski. Kioski checks the grant and listing ownership or conversation membership on every call."
+      "boundary": "The account owner creates a revocable token in Adega under Account → Agent access. Pass it as the bearer credential to Adega. Adega checks the grant and listing ownership or conversation membership on every call."
     }
   ]
 }

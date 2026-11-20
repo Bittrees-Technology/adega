@@ -12,7 +12,7 @@ export function PublicReport() {
   const target = uuid(listing) ? reportedPath('listing', listing) : uuid(vendor) ? reportedPath('vendor', vendor) : '';
   return <section className="panel public-report">
     <h1>{t('Report a listing or seller')}</h1>
-    <p>{t('Send a report to Kioski moderators. You can report without signing in.')}</p>
+    <p>{t('Send a report to Adega moderators. You can report without signing in.')}</p>
     <ActionForm button="Send report" complete="Report sent for review." onSubmit={async (data, form) => {
       await api('public-report', {data});
       form.elements.reason.value = '';

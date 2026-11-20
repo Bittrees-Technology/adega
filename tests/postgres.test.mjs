@@ -12,7 +12,6 @@ import {createApp} from '../lib/app.mjs';
 import {discovery} from '../lib/discovery.mjs';
 import {ecosystemDecisionMessage} from '../shared/ecosystem-authority.mjs';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
-import {featuredWineRegions} from '../shared/market-directory.mjs';
 import {ipfsPhotoUrl} from '../shared/listing-media.mjs';
 import {listingTagLabel} from '../shared/listing-tags.mjs';
 import {pkce} from '../shared/sso/client.mjs';
@@ -368,9 +367,6 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       assert.equal(directory.countries.length,38);
       assert.equal(directory.regions.filter(entry=>entry.origin_country).length,224);
       assert(directory.regions.some(entry=>entry.slug==='international'&&!entry.origin_country));
-      for (const [country,slug] of Object.entries(featuredWineRegions)) {
-        assert(directory.regions.some(entry=>entry.slug===slug&&entry.origin_country===country));
-      }
       const approved = (await anon('markets?origin_country=PT')).value.items;
       assert.equal(approved.length,14);
       assert(approved.every(m => m.approved && m.origin_country==='PT' && m.country===null));
@@ -427,11 +423,12 @@ test('Adega marketplace runs against real Postgres with restricted runtime grant
       assert.equal((await discover('/?market=douro')).headers.get('location'), origin + '/markets/douro');
       const marketPage = await discover('/markets/douro');
       assert.ok((await marketPage.text()).includes('href="' + publicPath + '"'));
-      assert.ok((await (await discover('/')).text()).includes('href="/markets/douro"'));
+      assert.match(await (await discover('/')).text(), /<h1>A world of wine<\/h1>/);
       const sitemap = await discover('/sitemap.xml');
       const publicUrls = await sitemap.text();
       assert.ok(publicUrls.includes(origin + publicPath));
       assert.ok(publicUrls.includes(origin + '/countries/fr'));
+      assert.ok(publicUrls.includes(origin + '/markets/douro'));
       assert.ok(publicUrls.includes(origin + '/vendors/' + card.vendor_id));
       const privatePage = await discover('/?thread=' + randomUUID());
       assert.equal(privatePage.headers.get('x-robots-tag'), 'noindex');

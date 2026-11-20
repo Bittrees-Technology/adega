@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {Paged, path, price, useResource} from './client.jsx';
 import {useLocale} from './locale.jsx';
 import {categoryLabel, categoryTemplates} from '../shared/category-templates.mjs';
-import {countryCodes, countryName, featuredWineRegions, openRegionSlug, wineOriginLabel} from '../shared/market-directory.mjs';
+import {countryCodes, countryName, openRegionSlug, wineOriginLabel} from '../shared/market-directory.mjs';
 import {listingPath, marketPath, publicRoute, wineCountryPath} from '../shared/public-routes.mjs';
 import {bottleConditions, sweetnessLevels, wineSummary} from '../shared/wine.mjs';
 import {fiatCurrencies, cryptoCurrencies, currencySymbol} from '../shared/currencies.mjs';
@@ -20,33 +20,6 @@ const currencies = [...fiatCurrencies.toSorted(), ...Object.keys(cryptoCurrencie
 function initialFilters() {
   const params = new URLSearchParams(location.search);
   return Object.fromEntries(filterNames.map(key=>[key,params.get(key) || '']));
-}
-
-function CountryDirectory({directory,place}) {
-  const {locale,t} = useLocale();
-  if (!directory) return null;
-  const featured = Object.keys(featuredWineRegions).filter(code=>directory.countries.includes(code));
-  const remaining = directory.countries.filter(code=>!featured.includes(code))
-    .toSorted((a,b)=>countryName(a,locale).localeCompare(countryName(b,locale),locale));
-  return <section className="country-directory" id="origins" aria-labelledby="origin-heading">
-    <div className="origin-heading">
-      <h2 id="origin-heading">{t('Browse by origin')}</h2>
-      <p>{t('Find the country where the wine was made.')}</p>
-    </div>
-    <ul className="featured-origins">{featured.map(code=>{
-      const example=directory.regions.find(region=>region.slug===featuredWineRegions[code]);
-      return <li key={code}><a href={path(wineCountryPath(code),place)}>
-        <strong>{countryName(code,locale)}</strong>
-        <span>{example?.name}</span>
-      </a></li>;
-    })}</ul>
-    {remaining.length>0 && <details className="more-origins">
-      <summary>{t('More wine countries')}</summary>
-      <nav className="regional-links" aria-label={t('More wine countries')}>
-        <ul>{remaining.map(code=><li key={code}><a href={path(wineCountryPath(code),place)}>{countryName(code,locale)}</a></li>)}</ul>
-      </nav>
-    </details>}
-  </section>;
 }
 
 function WineCards({items,cart,place,open}) {
@@ -129,16 +102,13 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
       <div className="world-intro-copy">
         <h1 id="adega-title">{t('A world of wine')}</h1>
         <p>{t('Discover bottles by country, region, grape and vintage. Connect directly with sellers.')}</p>
-        <div className="world-intro-actions">
-          <a className="primary world-action" href="#listings">{t('Browse wines')}</a>
-          <a className="world-action" href="#origins">{t('Explore origins')}</a>
-        </div>
+        <a className="primary world-action" href="#listings">{t('Browse wines')}</a>
       </div>
       <div className="world-intro-photo" aria-hidden="true"/>
     </section>}
     {directory.error&&<p className="error" role="alert">{t(directory.error)}</p>}
     {!isHome && <header className="region-page-heading">
-      <nav aria-label={t('Wine origins')}><a href={path('/',place)+'#origins'}>{t('All origins')}</a>
+      <nav aria-label={t('Wine origins')}><a href={path('/',place)+'#listings'}>{t('All origins')}</a>
         {market?.origin_country&&<a href={path(wineCountryPath(market.origin_country),place)}>{countryName(market.origin_country,locale)}</a>}
       </nav>
       <h1>{invalidCountry ? t('Page unavailable') : wineCountry ? t('Wines from {country}').replace('{country}',countryName(wineCountry,locale)) : market?.name || t('Wine region')}</h1>
@@ -200,6 +170,5 @@ export function Browse({open,revision,cart,place,changeLocation,clearLocation}) 
           <p className="wine-catalog-empty" role="status">{t('Choose a country to see wines.')}</p>}
       </>}
     </section>
-    {isHome&&<CountryDirectory directory={directory.result} place={place}/>}
   </>;
 }

@@ -9,7 +9,7 @@ const vendor = '10000000-1000-4000-8000-100000000002';
 const render = (path, sql) => discovery(sql, new URL(path, canonicalOrigin), () => template);
 
 test('the public homepage has one canonical URL and a branded large sharing card', async () => {
-  const result = await render('/?country=PT&city=Lisbon', async () => [{slug:'douro',name:'Douro',origin_country:'PT'}]);
+  const result = await render('/?country=PT&city=Lisbon', () => assert.fail('homepage queried the directory'));
   const markup = await result.text();
   assert.equal(result.status, 200);
   assert.match(markup, /rel="canonical" href="https:\/\/adega\.bittrees\.org\/"/);

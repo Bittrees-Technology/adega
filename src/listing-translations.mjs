@@ -9,10 +9,6 @@ export const listingTranslations = {
 
   "A world of wine": ["Um mundo de vinhos", "Un mundo de vinos", "Un monde de vins", "Eine Welt voller Wein", "世界葡萄酒市场"],
   "Discover bottles by country, region, grape and vintage. Connect directly with sellers.": ["Descubra vinhos por país, região, casta e colheita. Fale diretamente com os vendedores.", "Descubre vinos por país, región, uva y añada. Habla directamente con los vendedores.", "Découvrez des vins par pays, région, cépage et millésime. Contactez directement les vendeurs.", "Entdecken Sie Weine nach Land, Region, Rebsorte und Jahrgang. Kontaktieren Sie Anbieter direkt.", "按国家、产区、葡萄品种和年份探索葡萄酒，直接联系卖家。"],
-  "Explore origins": ["Explorar origens", "Explorar orígenes", "Explorer les origines", "Herkunft entdecken", "探索产地"],
-  "Browse by origin": ["Explorar por origem", "Explorar por origen", "Parcourir par origine", "Nach Herkunft stöbern", "按产地浏览"],
-  "Find the country where the wine was made.": ["Encontre o país onde o vinho foi produzido.", "Encuentra el país donde se elaboró el vino.", "Trouvez le pays où le vin a été produit.", "Wählen Sie das Erzeugerland.", "查找葡萄酒的生产国。"],
-  "More wine countries": ["Mais países produtores", "Más países productores", "Plus de pays producteurs", "Weitere Weinländer", "更多葡萄酒生产国"],
   "Wine origins": ["Origens do vinho", "Orígenes del vino", "Origines des vins", "Weinherkunft", "葡萄酒产地"],
   "All origins": ["Todas as origens", "Todos los orígenes", "Toutes les origines", "Alle Herkunftsländer", "所有产地"],
   "Wines from {country}": ["Vinhos de {country}", "Vinos de {country}", "Vins de {country}", "Weine aus {country}", "来自{country}的葡萄酒"],

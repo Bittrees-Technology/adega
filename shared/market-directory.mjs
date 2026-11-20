@@ -11,11 +11,6 @@ export function countryName(country,locale='en') {
 }
 
 export const openRegionSlug = 'international';
-export const featuredWineRegions = {
-  PT:'douro', FR:'fr-bordeaux', IT:'it-piemonte', ES:'es-rioja', US:'us-napa-valley',
-  AR:'ar-mendoza', ZA:'za-stellenbosch', AU:'au-barossa-valley', NZ:'nz-marlborough'
-};
-
 export function wineOriginLabel(listing,locale='en') {
   const region = listing.market_slug === openRegionSlug ? listing.wine?.origin || listing.market : listing.market;
   return locationLabel(listing.origin_country,region,locale);

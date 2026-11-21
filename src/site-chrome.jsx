@@ -4,7 +4,7 @@ import {useLocale} from './locale.jsx';
 import {privacyPath} from '../shared/privacy.mjs';
 import {termsPath} from '../shared/terms.mjs';
 import {moderationPath,reportPath} from '../shared/report-routes.mjs';
-import {originsPath,vendorPath} from '../shared/public-routes.mjs';
+import {vendorPath} from '../shared/public-routes.mjs';
 
 export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,place,onLocation,homeHref}) {
   const {locale,t} = useLocale();
@@ -90,7 +90,6 @@ export function SiteFooter({homeHref,appearanceHref}) {
     <div className="site-footer-inner">
       <a className="footer-wordmark" href={homeHref} aria-label={t('Adega home')}><Brand /></a>
       <nav className="footer-links" aria-label={t('Footer navigation')}>
-        <a href={originsPath}>{t('Wine origins')}</a>
         <a href={termsPath}>{t('Terms')}</a>
         <a href={privacyPath}>{t('Privacy')}</a>
         <a href={appearanceHref}>{t('Appearance')}</a>

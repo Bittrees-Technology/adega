@@ -20,7 +20,7 @@ test('the public homepage has one canonical URL and a branded large sharing card
   assert.match(markup, /name="twitter:card" content="summary_large_image"/);
   assert.match(markup, /rel="apple-touch-icon" href="\/apple-touch-icon\.png"/);
   assert.match(markup, /name="google-site-verification"/);
-  assert.match(markup, /href="\/origins"/);
+  assert.doesNotMatch(markup, /href="\/origins"/);
 });
 
 test('localized homepages have reciprocal alternates and campaign URLs canonicalize without noindex', async () => {

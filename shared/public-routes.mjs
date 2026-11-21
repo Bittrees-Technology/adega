@@ -1,4 +1,4 @@
-import {languages} from './languages.mjs';
+import {requestedLocale} from './languages.mjs';
 
 export const originsPath = '/origins';
 export const catalogFilters = ['origin_country','region','q','template','vintage','grape','variety','blend','sweetness'];
@@ -20,9 +20,7 @@ export function isMarketHome(url) {
 }
 
 export function requestedHomeLocale(url) {
-  if (!isMarketHome(url)) return null;
-  const locale = new URLSearchParams(url.search).get('lang');
-  return Object.hasOwn(languages, locale) ? locale : null;
+  return isMarketHome(url) ? requestedLocale(url.search) : null;
 }
 
 export function homeLanguagePath(locale) {

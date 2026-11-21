@@ -323,7 +323,7 @@ export const wineMarketTranslations = {
   "Account": ["Account", "Аккаунт", "Cont"],
   "Legal": ["Note legali", "Правовая информация", "Informații juridice"],
   "Terms": ["Condizioni", "Условия", "Condiții"],
-  "Privacy": ["Privacy", "Конфиденциальность", "Confidențialitate"],
+  "Privacy": ["Informativa sulla privacy", "Конфиденциальность", "Confidențialitate"],
   "Back to top": ["Torna in alto", "Наверх", "Înapoi sus"],
   "Message seller": ["Scrivi al venditore", "Написать продавцу", "Trimiteți mesaj vânzătorului"],
   "Use Adega Chat to arrange payment and delivery with each seller.": ["Usa la chat di Adega per concordare il pagamento e la consegna con ciascun venditore.", "Согласуйте оплату и доставку с каждым продавцом в чате Adega.", "Folosiți mesageria Adega pentru a stabili plata și livrarea cu fiecare vânzător."],

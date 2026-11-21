@@ -1,8 +1,7 @@
 import React,{useEffect,useRef} from 'react';
 import {LocationMenu} from './location-menu.jsx';
 import {useLocale} from './locale.jsx';
-import {privacyPath} from '../shared/privacy.mjs';
-import {termsPath} from '../shared/terms.mjs';
+import {footerHref,legalLinks,reportLabel} from '../shared/footer-links.mjs';
 import {moderationPath,reportPath} from '../shared/report-routes.mjs';
 import {vendorPath} from '../shared/public-routes.mjs';
 
@@ -81,7 +80,7 @@ export function SiteHeader({view,account,access,cartCount,go,signIn,signOut,plac
 }
 
 export function SiteFooter({homeHref,appearanceHref}) {
-  const {t} = useLocale();
+  const {locale,t} = useLocale();
   function toTop() {
     document.getElementById('site-top')?.focus({preventScroll:true});
     window.scrollTo(0,0);
@@ -90,10 +89,9 @@ export function SiteFooter({homeHref,appearanceHref}) {
     <div className="site-footer-inner">
       <a className="footer-wordmark" href={homeHref} aria-label={t('Adega home')}><Brand /></a>
       <nav className="footer-links" aria-label={t('Footer navigation')}>
-        <a href={termsPath}>{t('Terms')}</a>
-        <a href={privacyPath}>{t('Privacy')}</a>
+        {legalLinks.map(([path,label]) => <a key={path} href={footerHref(path,locale)}>{t(label)}</a>)}
         <a href={appearanceHref}>{t('Appearance')}</a>
-        <a href={reportPath}>{t('Report a problem')}</a>
+        <a href={footerHref(reportPath,locale)}>{t(reportLabel)}</a>
       </nav>
       <button type="button" className="footer-top" aria-label={t('Back to top')} title={t('Back to top')} onClick={toTop}>
         <span aria-hidden="true">↑</span>

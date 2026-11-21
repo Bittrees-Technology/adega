@@ -10,3 +10,8 @@ export const languages = Object.freeze({
   ru: 'Русский',
   ro: 'Română'
 });
+
+export function requestedLocale(search) {
+  const locale = new URLSearchParams(search).get('lang');
+  return Object.hasOwn(languages, locale) ? locale : null;
+}

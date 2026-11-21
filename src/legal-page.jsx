@@ -1,4 +1,5 @@
 import React from 'react';
+import {footerHref} from '../shared/footer-links.mjs';
 import {termsContactUrl, termsIntro, termsPath, termsSections, termsTitle} from '../shared/terms.mjs';
 import {privacyIntro, privacyPath, privacySections, privacyTitle} from '../shared/privacy.mjs';
 import {reportPath} from '../shared/report-routes.mjs';
@@ -27,7 +28,7 @@ export function LegalPage({privacy}) {
         ? ' for privacy questions or to request access, correction, or deletion.'
         : ' for questions or legal notices.'}</p>
     </div>
-    {!privacy && <p><a href={reportPath}>{t('Report a listing or seller')}</a></p>}
-    <p><a href={privacy ? termsPath : privacyPath}>{t(privacy ? termsTitle : privacyTitle)}</a></p>
+    {!privacy && <p><a href={footerHref(reportPath,locale)}>{t('Report a listing or seller')}</a></p>}
+    <p><a href={footerHref(privacy ? termsPath : privacyPath,locale)}>{t(privacy ? termsTitle : privacyTitle)}</a></p>
   </article>;
 }

@@ -45,6 +45,32 @@ test('localized homepages have reciprocal alternates and campaign URLs canonical
   assert.doesNotMatch(markup,/hreflang=/);
 });
 
+test('footer links use the selected language on the first load of each destination', async () => {
+  const noDatabase = () => assert.fail('footer route queried the database');
+  const links = [
+    ['/terms','Terms','Terms of Use'],
+    ['/privacy','Privacy','Privacy Notice'],
+    ['/report','Report a problem','Report a listing or seller']
+  ];
+  for (const locale of Object.keys(languages)) {
+    const markup = await (await render(homeLanguagePath(locale),noDatabase)).text();
+    const query = locale==='en' ? '' : '?lang='+locale;
+    for (const [path,label,title] of links) {
+      const href = path+query;
+      assert.ok(markup.includes('<a href="'+href+'">'+translate(locale,label)+'</a>'), locale+' '+path);
+      const destination = await render(href,noDatabase);
+      assert.equal(destination.status,200);
+      const body = await destination.text();
+      assert.ok(body.includes('<html lang="'+locale+'">'));
+      assert.ok(body.includes('<h1>'+translate(locale,title)+'</h1>'));
+      if (path === '/report') assert.equal(destination.headers.get('x-robots-tag'),'noindex');
+      else assert.ok(body.includes('rel="canonical" href="'+canonicalOrigin+path+'"'));
+      if (path === '/terms') assert.ok(body.includes('href="/privacy'+query+'"'));
+      if (path === '/privacy') assert.ok(body.includes('href="/terms'+query+'"'));
+    }
+  }
+});
+
 test('seller-supplied text stays inert in the public document and structured data', async () => {
   const title = 'Desk </script><svg onload="alert(1)"> & $&';
   const result = await render('/listings/' + listing, async () => [{

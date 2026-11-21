@@ -14,7 +14,7 @@ test('each marketplace language covers the interface, category suggestions and v
   const sharedSpellings = {
     fr: new Set(['Description', 'Active', 'Appellation', 'International', 'Actions', 'Photos']),
     de: new Set(['Moderation', 'International', 'Website (optional)', 'Moderator']),
-    it: new Set(['Account', 'Privacy']),
+    it: new Set(['Account']),
     ro: new Set(['Moderator'])
   };
   const keys = new Set([...Object.keys(portuguese), ...Object.keys(listingTranslations)]);
